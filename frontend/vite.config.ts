@@ -1,44 +1,81 @@
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 
-function resolvePublicBase(): string {
-  const raw = process.env.VITE_BASE_PATH?.trim() || "";
-  if (!raw) {
-    return "/";
-  }
-  const normalized = raw.replace(/\/+$/, "").replace(/^\//, "");
+function resolvePublicBase(raw: string): string {
+  if (!raw) return "/";
+
+  const normalized = raw
+    .replace(/\/+$/, "")
+    .replace(/^\//, "");
+
   return `/${normalized}/`;
 }
 
-/** Laragon vhost — API lives under backend/public (not project root). */
-const devProxyTarget =
-  process.env.VITE_PROXY_TARGET?.trim() ||
-  "http://app:8000";
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
 
-export default defineConfig({
-  base: resolvePublicBase(),
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "src"),
-    },
-  },
-  appType: "spa",
-  server: {
-    host: "0.0.0.0",
-    port: parseInt(process.env.PORT || "5173", 10),
-    strictPort: true,
-    proxy: {
-      "/api": {
-        target: devProxyTarget,
-        changeOrigin: true,
+  const proxyTarget = env.VITE_PROXY_TARGET?.trim();
+
+  const hmrClientPort = env.VITE_HMR_CLIENT_PORT
+    ? Number(env.VITE_HMR_CLIENT_PORT)
+    : undefined;
+
+  return {
+    base: resolvePublicBase(env.VITE_BASE_PATH || ""),
+
+    plugins: [react(), tailwindcss()],
+
+    resolve: {
+      alias: {
+        "@": path.resolve(import.meta.dirname, "src"),
       },
     },
-  },
-  preview: {
-    host: "0.0.0.0",
-    port: parseInt(process.env.PORT || "5173", 10),
-  },
+
+    appType: "spa",
+
+    server: {
+      host: "0.0.0.0",
+      port: 5173,
+      strictPort: true,
+
+      allowedHosts: [
+        "localhost",
+        "127.0.0.1",
+        "paciano.com",
+        "www.paciano.com",
+        "api.paciano.com",
+      ],
+
+      ...(hmrClientPort
+        ? {
+            hmr: {
+              clientPort: hmrClientPort,
+            },
+          }
+        : {}),
+
+      watch: {
+        usePolling: true,
+        interval: 1000,
+      },
+
+      ...(proxyTarget
+        ? {
+            proxy: {
+              "/api": {
+                target: proxyTarget,
+                changeOrigin: true,
+              },
+            },
+          }
+        : {}),
+    },
+
+    preview: {
+      host: "0.0.0.0",
+      port: 5173,
+    },
+  };
 });
