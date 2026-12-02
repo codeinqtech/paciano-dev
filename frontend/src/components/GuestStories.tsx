@@ -172,8 +172,11 @@ import {
   
         setVisibleCards(visible);
   
-        const calculatedWidth = (width - gap * (visible - 1)) / visible;
-  
+        let calculatedWidth = (width - gap * (visible - 1)) / visible;
+        if (totalCards === 1) {
+          calculatedWidth = Math.min(calculatedWidth, 300);
+        }
+
         setCardWidth(Math.max(calculatedWidth, 0));
       };
   
@@ -1176,7 +1179,7 @@ import {
 
         {activeVideo?.video_url ? (
           <div
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Guest review video"

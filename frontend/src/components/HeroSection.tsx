@@ -12,6 +12,7 @@ import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 import leafImage from "@/images/hh.png";
 import logoImage from "@/images/paciano-logo.png";
 import contactLeafIcon from "@/images/contact/paciano-leaf-gold-transparent.png";
+import { toAppPath } from "@/lib/appBase";
 
 const HERO_VIDEO_SRC = `${
   import.meta.env.BASE_URL
@@ -1592,6 +1593,9 @@ via-[#020603]/10
             >
               <button
                 type="button"
+                onClick={() => {
+                  window.location.assign(toAppPath("/about"));
+                }}
                 //   className="
                 //     group
 

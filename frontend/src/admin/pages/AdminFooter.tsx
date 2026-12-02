@@ -52,7 +52,7 @@ type LocationInfoRow = {
 };
 
 const TABS: { id: TabId; label: string; icon: typeof LayoutGrid }[] = [
-  { id: "brand", label: "Brand text", icon: LayoutGrid },
+  { id: "brand", label: "Address & intro", icon: LayoutGrid },
   { id: "map", label: "Map card", icon: MapPin },
   { id: "social", label: "Social media", icon: Share2 },
   { id: "mapRows", label: "Map info rows", icon: ListTree },

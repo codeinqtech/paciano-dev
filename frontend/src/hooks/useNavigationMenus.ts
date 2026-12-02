@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 import { resolveNavUrl } from "@/lib/resolveNavUrl";
 import { homeHref, toAppPath } from "@/lib/appBase";
 
@@ -66,13 +71,21 @@ function mapRow(row: ApiRow): NavLinkItem {
 
 export function useNavigationMenus(): NavLinkItem[] {
   const [links, setLinks] = useState<NavLinkItem[]>(FALLBACK);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
+  const refetch = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     const base = getApiBaseUrl();
 
-    fetch(`${base}/navigation-menus`, { headers: { Accept: "application/json" } })
+    fetch(
+      withCmsCacheBust(`${base}/navigation-menus`),
+      cmsFetchInit(controller.signal),
+    )
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: ApiRow[] }) => {
+        if (controller.signal.aborted) return;
         const rows = body.data ?? [];
         if (rows.length === 0) return;
         setLinks(rows.map(mapRow));
@@ -81,6 +94,13 @@ export function useNavigationMenus(): NavLinkItem[] {
         /* keep fallback */
       });
   }, []);
+
+  useEffect(() => {
+    refetch();
+    return () => abortRef.current?.abort();
+  }, [refetch]);
+
+  useCmsAutoRefresh(refetch);
 
   return links;
 }

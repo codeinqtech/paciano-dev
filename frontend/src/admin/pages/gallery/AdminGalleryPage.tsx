@@ -46,10 +46,10 @@ export function AdminGalleryPage() {
   const [pageForm, setPageForm] = useState({
     hero_title: "",
     hero_subtitle: "",
-    all_moments_label: "",
+    closing_line_primary: "",
+    closing_line_accent: "",
   });
   const [heroBanner, setHeroBanner] = useState<File | null>(null);
-  const [closingImage, setClosingImage] = useState<File | null>(null);
   const [pageSaving, setPageSaving] = useState(false);
 
   const [categories, setCategories] = useState<
@@ -62,6 +62,7 @@ export function AdminGalleryPage() {
     label: "",
     icon_prefix: "",
     sort_order: "",
+    is_active: true,
   });
   const [categoryModalSaving, setCategoryModalSaving] = useState(false);
   const [categoryDeleteBusyId, setCategoryDeleteBusyId] = useState<
@@ -119,7 +120,8 @@ export function AdminGalleryPage() {
       setPageForm({
         hero_title: res.data.page?.hero_title ?? "",
         hero_subtitle: res.data.page?.hero_subtitle ?? "",
-        all_moments_label: res.data.page?.all_moments_label ?? "",
+        closing_line_primary: res.data.page?.closing_line_primary ?? "",
+        closing_line_accent: res.data.page?.closing_line_accent ?? "",
       });
       const cats = res.data.categories ?? [];
       setCategories(cats);
@@ -145,10 +147,8 @@ export function AdminGalleryPage() {
       const fd = new FormData();
       Object.entries(pageForm).forEach(([k, v]) => fd.append(k, v));
       if (heroBanner) fd.append("hero_banner", heroBanner);
-      if (closingImage) fd.append("closing_image", closingImage);
       await apiUpload("/admin/gallery/page", fd);
       setHeroBanner(null);
-      setClosingImage(null);
       toast.success("Gallery page saved");
       await load();
     } catch (e) {
@@ -160,7 +160,12 @@ export function AdminGalleryPage() {
   };
 
   const openCategoryCreate = () => {
-    setCategoryForm({ label: "", icon_prefix: "", sort_order: "" });
+    setCategoryForm({
+      label: "",
+      icon_prefix: "",
+      sort_order: "",
+      is_active: true,
+    });
     setCategoryModal("create");
   };
 
@@ -169,6 +174,7 @@ export function AdminGalleryPage() {
       label: row.label,
       icon_prefix: row.icon_prefix ?? "",
       sort_order: String(row.sort_order ?? ""),
+      is_active: row.is_active !== false,
     });
     setCategoryModal(row.id);
   };
@@ -184,9 +190,11 @@ export function AdminGalleryPage() {
         label: string;
         icon_prefix?: string;
         sort_order?: number;
+        is_active?: boolean;
       } = {
         label: categoryForm.label.trim(),
         icon_prefix: categoryForm.icon_prefix.trim(),
+        is_active: categoryForm.is_active,
       };
       if (categoryForm.sort_order.trim() !== "") {
         payload.sort_order = Number(categoryForm.sort_order);
@@ -334,7 +342,7 @@ export function AdminGalleryPage() {
       subtitle="Hero banner, filter labels, and moment images for /gallery."
       wide={tab !== "hero"}
       tabs={[
-        { id: "hero", label: "Hero & closing", icon: Sparkles },
+        { id: "hero", label: "Hero & copy", icon: Sparkles },
         { id: "categories", label: "Filter buttons", icon: LayoutGrid },
         { id: "upload", label: "Add image", icon: ImagePlus },
         { id: "list", label: "Image list", icon: List },
@@ -352,18 +360,6 @@ export function AdminGalleryPage() {
             onFileChange={setHeroBanner}
           />
           <div>
-            <Field label="All Moments button label">
-              <input
-                className={inputClass}
-                value={pageForm.all_moments_label}
-                onChange={(e) =>
-                  setPageForm((f) => ({
-                    ...f,
-                    all_moments_label: e.target.value,
-                  }))
-                }
-              />
-            </Field>
             <Field label="Main heading">
               <input
                 className={inputClass}
@@ -382,7 +378,32 @@ export function AdminGalleryPage() {
                 }
               />
             </Field>
+            <Field label='Closing line — “Some places stay with you,”'>
+              <input
+                className={inputClass}
+                value={pageForm.closing_line_primary}
+                onChange={(e) =>
+                  setPageForm((f) => ({
+                    ...f,
+                    closing_line_primary: e.target.value,
+                  }))
+                }
+              />
+            </Field>
+            <Field label='Closing line — “long after you leave.”'>
+              <input
+                className={inputClass}
+                value={pageForm.closing_line_accent}
+                onChange={(e) =>
+                  setPageForm((f) => ({
+                    ...f,
+                    closing_line_accent: e.target.value,
+                  }))
+                }
+              />
+            </Field>
           </div>
+          {/*
           <AdminImageUpload
             title="Closing landscape (bottom of gallery)"
             file={closingImage}
@@ -390,6 +411,7 @@ export function AdminGalleryPage() {
             optional
             onFileChange={setClosingImage}
           />
+          */}
           <button
             type="button"
             disabled={pageSaving}
@@ -433,6 +455,7 @@ export function AdminGalleryPage() {
                       <th className="px-4 py-3">Icon</th>
                       <th className="px-4 py-3">Order</th>
                       <th className="px-4 py-3">Slug</th>
+                      <th className="px-4 py-3">Active</th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -458,6 +481,9 @@ export function AdminGalleryPage() {
                         </td>
                         <td className="px-4 py-3 text-xs text-[#657067]">
                           {row.slug}
+                        </td>
+                        <td className="px-4 py-3 text-[#565b59]">
+                          {row.is_active === false ? "Hidden" : "Shown"}
                         </td>
                         <td className="space-x-2 px-4 py-3 text-right">
                           <button
@@ -535,6 +561,21 @@ export function AdminGalleryPage() {
             />
           </Field>
           {typeof categoryModal === "number" ? (
+            <label className="flex items-center gap-2 text-sm text-[#332C26]">
+              <input
+                type="checkbox"
+                checked={categoryForm.is_active}
+                onChange={(e) =>
+                  setCategoryForm((f) => ({
+                    ...f,
+                    is_active: e.target.checked,
+                  }))
+                }
+              />
+              Show this filter on the live gallery (max 9 active)
+            </label>
+          ) : null}
+          {typeof categoryModal === "number" ? (
             <p className="text-xs admin-card-muted">
               Slug:{" "}
               {categories.find((c) => c.id === categoryModal)?.slug ?? "—"} (not
@@ -563,14 +604,16 @@ export function AdminGalleryPage() {
                   )
                 }
               >
-                {categories.length === 0 ? (
+                {categories.filter((c) => c.is_active !== false).length === 0 ? (
                   <option value="">No categories</option>
                 ) : (
-                  categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))
+                  categories
+                    .filter((c) => c.is_active !== false)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))
                 )}
               </select>
             </Field>
@@ -713,11 +756,13 @@ export function AdminGalleryPage() {
                 }))
               }
             >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
+              {categories
+                .filter((c) => c.is_active !== false)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
             </select>
           </Field>
           <Field label="Title (hover caption, optional)">
