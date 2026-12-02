@@ -377,7 +377,7 @@ export default function AdminHomepage() {
     try {
       const fd = new FormData();
       fd.append("reviewer_name", reviewForm.reviewer_name.trim());
-      fd.append("location", "");
+      fd.append("location", (reviewForm.location ?? "").trim());
       if (reviewForm.display_title.trim()) {
         fd.append("display_title", reviewForm.display_title.trim());
       }

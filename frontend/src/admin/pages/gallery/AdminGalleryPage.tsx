@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Save,
+  Quote,
   Sparkles,
   Trash2,
   X,
@@ -32,11 +33,17 @@ import {
   inputClass,
   saveCardButtonClass,
 } from "../../components/AdminSectionLayout";
+import {
+  GalleryFilterIconGlyph,
+  GalleryFilterIconSelect,
+  galleryFilterIconLabel,
+} from "./galleryFilterIconUi";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 
 type GalleryItemRow = GalleryContentCms["items"][number];
 type GalleryCategoryRow = GalleryContentCms["categories"][number];
 
-type TabId = "hero" | "categories" | "upload" | "list";
+type TabId = "hero" | "closing" | "categories" | "upload" | "list";
 
 export function AdminGalleryPage() {
   const [tab, setTab] = useState<TabId>("hero");
@@ -50,6 +57,7 @@ export function AdminGalleryPage() {
     closing_line_accent: "",
   });
   const [heroBanner, setHeroBanner] = useState<File | null>(null);
+  const [closingImage, setClosingImage] = useState<File | null>(null);
   const [pageSaving, setPageSaving] = useState(false);
 
   const [categories, setCategories] = useState<
@@ -91,6 +99,11 @@ export function AdminGalleryPage() {
     return [...categories].sort(
       (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
     );
+  }, [categories]);
+
+  const atCategoryLimit = useMemo(() => {
+    const activeCount = categories.filter((c) => c.is_active !== false).length;
+    return activeCount >= 9;
   }, [categories]);
 
   const sortedItems = useMemo(() => {
@@ -147,9 +160,12 @@ export function AdminGalleryPage() {
       const fd = new FormData();
       Object.entries(pageForm).forEach(([k, v]) => fd.append(k, v));
       if (heroBanner) fd.append("hero_banner", heroBanner);
+      if (closingImage) fd.append("closing_image", closingImage);
       await apiUpload("/admin/gallery/page", fd);
       setHeroBanner(null);
+      setClosingImage(null);
       toast.success("Gallery page saved");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };
@@ -160,6 +176,12 @@ export function AdminGalleryPage() {
   };
 
   const openCategoryCreate = () => {
+    if (atCategoryLimit) {
+      toast.error(
+        "You cannot add a new category. Remove or hide an existing one first (max 9 active on the site).",
+      );
+      return;
+    }
     setCategoryForm({
       label: "",
       icon_prefix: "",
@@ -188,12 +210,15 @@ export function AdminGalleryPage() {
     try {
       const payload: {
         label: string;
-        icon_prefix?: string;
+        icon_prefix?: string | null;
         sort_order?: number;
         is_active?: boolean;
       } = {
         label: categoryForm.label.trim(),
-        icon_prefix: categoryForm.icon_prefix.trim(),
+        icon_prefix:
+          categoryForm.icon_prefix.trim() === ""
+            ? null
+            : categoryForm.icon_prefix.trim(),
         is_active: categoryForm.is_active,
       };
       if (categoryForm.sort_order.trim() !== "") {
@@ -213,6 +238,7 @@ export function AdminGalleryPage() {
         toast.success("Category updated");
       }
       setCategoryModal(null);
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };
@@ -236,6 +262,7 @@ export function AdminGalleryPage() {
         method: "DELETE",
       });
       toast.success("Category removed");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };
@@ -267,6 +294,7 @@ export function AdminGalleryPage() {
       fd.append("image", uploadFile);
       await apiUpload("/admin/gallery/items", fd);
       toast.success("Image added");
+      notifyCmsUpdated();
       setUploadTitle("");
       setUploadAltText("");
       setUploadFile(null);
@@ -300,6 +328,7 @@ export function AdminGalleryPage() {
       if (editImage) fd.append("image", editImage);
       await apiUpload(`/admin/gallery/items/${editItem.id}`, fd);
       toast.success("Image updated");
+      notifyCmsUpdated();
       setEditItem(null);
       setEditImage(null);
       await load();
@@ -312,13 +341,13 @@ export function AdminGalleryPage() {
   };
 
   const removeItem = async (row: GalleryItemRow) => {
-    if (!window.confirm(`Remove this gallery image${row.title ? `: ${row.title}` : ""}?`)) {
-      return;
-    }
+    const label = row.title?.trim() || "this image";
+    if (!window.confirm(`Remove “${label}”?`)) return;
     setDeleteBusyId(row.id);
     try {
       await apiRequest(`/admin/gallery/items/${row.id}`, { method: "DELETE" });
       toast.success("Image removed");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };
@@ -342,7 +371,12 @@ export function AdminGalleryPage() {
       subtitle="Hero banner, filter labels, and moment images for /gallery."
       wide={tab !== "hero"}
       tabs={[
-        { id: "hero", label: "Hero & copy", icon: Sparkles },
+        { id: "hero", label: "Hero", icon: Sparkles },
+        {
+          id: "closing",
+          label: "Closing quote",
+          icon: Quote,
+        },
         { id: "categories", label: "Filter buttons", icon: LayoutGrid },
         { id: "upload", label: "Add image", icon: ImagePlus },
         { id: "list", label: "Image list", icon: List },
@@ -378,40 +412,16 @@ export function AdminGalleryPage() {
                 }
               />
             </Field>
-            <Field label='Closing line — “Some places stay with you,”'>
-              <input
-                className={inputClass}
-                value={pageForm.closing_line_primary}
-                onChange={(e) =>
-                  setPageForm((f) => ({
-                    ...f,
-                    closing_line_primary: e.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <Field label='Closing line — “long after you leave.”'>
-              <input
-                className={inputClass}
-                value={pageForm.closing_line_accent}
-                onChange={(e) =>
-                  setPageForm((f) => ({
-                    ...f,
-                    closing_line_accent: e.target.value,
-                  }))
-                }
-              />
-            </Field>
           </div>
-          {/*
-          <AdminImageUpload
+          
+          {/* <AdminImageUpload
             title="Closing landscape (bottom of gallery)"
             file={closingImage}
             existingUrl={cms?.page?.closing_image_url}
             optional
             onFileChange={setClosingImage}
-          />
-          */}
+          /> */}
+         
           <button
             type="button"
             disabled={pageSaving}
@@ -428,13 +438,83 @@ export function AdminGalleryPage() {
         </div>
       ) : null}
 
+      {tab === "closing" ? (
+        <div className="admin-card max-w-2xl space-y-6 rounded-2xl p-6">
+          <div>
+            <h3 className="text-sm font-semibold admin-page-title">
+              Quote over the bottom landscape
+            </h3>
+            <p className="mt-2 text-sm admin-card-muted">
+              This is the only editable text in the closing section on{" "}
+              <code className="text-xs">/gallery</code>. The “A Place to
+              Remember” label and photo are fixed in the design.
+            </p>
+          </div>
+          <Field label="First line">
+            <input
+              className={inputClass}
+              placeholder="Some places stay with you,"
+              value={pageForm.closing_line_primary}
+              onChange={(e) =>
+                setPageForm((f) => ({
+                  ...f,
+                  closing_line_primary: e.target.value,
+                }))
+              }
+            />
+          </Field>
+          <Field label="Second line">
+            <input
+              className={inputClass}
+              placeholder="long after you leave."
+              value={pageForm.closing_line_accent}
+              onChange={(e) =>
+                setPageForm((f) => ({
+                  ...f,
+                  closing_line_accent: e.target.value,
+                }))
+              }
+            />
+          </Field>
+          <button
+            type="button"
+            disabled={pageSaving}
+            onClick={savePage}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#5F7138] px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            {pageSaving ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            Save closing quote
+          </button>
+        </div>
+      ) : null}
+
       {tab === "categories" ? (
         <div className="space-y-6">
-          <div className="flex justify-end">
+          <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {atCategoryLimit ? (
+              <p className="text-sm text-[#7a3a32] sm:max-w-lg sm:text-left">
+                You cannot add a new category while 9 are already shown on the
+                gallery. Remove or hide an existing category to add another.
+              </p>
+            ) : (
+              <p className="hidden text-sm admin-card-muted sm:block sm:flex-1">
+                Up to 9 active filter buttons on /gallery.
+              </p>
+            )}
             <button
               type="button"
+              disabled={atCategoryLimit}
               onClick={openCategoryCreate}
-              className="inline-flex items-center gap-2 rounded-xl admin-btn-gold px-4 py-2 text-sm font-semibold"
+              title={
+                atCategoryLimit
+                  ? "Maximum 9 active categories — remove or hide one first"
+                  : undefined
+              }
+              className="inline-flex items-center gap-2 rounded-xl admin-btn-gold px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus className="h-4 w-4" />
               Add category
@@ -474,7 +554,14 @@ export function AdminGalleryPage() {
                           {row.label}
                         </td>
                         <td className="px-4 py-3 text-[#565b59]">
-                          {row.icon_prefix?.trim() || "—"}
+                          <span className="inline-flex items-center gap-2">
+                            <GalleryFilterIconGlyph
+                              symbol={row.icon_prefix ?? ""}
+                            />
+                            <span className="text-xs text-[#657067]">
+                              {galleryFilterIconLabel(row.icon_prefix)}
+                            </span>
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-[#565b59]">
                           {row.sort_order}
@@ -538,16 +625,12 @@ export function AdminGalleryPage() {
               required
             />
           </Field>
-          <Field label="Icon prefix (optional character before label)">
-            <input
-              className={inputClass}
-              value={categoryForm.icon_prefix}
-              placeholder="⌂"
-              onChange={(e) =>
-                setCategoryForm((f) => ({ ...f, icon_prefix: e.target.value }))
-              }
-            />
-          </Field>
+          <GalleryFilterIconSelect
+            value={categoryForm.icon_prefix}
+            onChange={(icon_prefix) =>
+              setCategoryForm((f) => ({ ...f, icon_prefix }))
+            }
+          />
           <Field label="Sort order (optional)">
             <input
               className={inputClass}

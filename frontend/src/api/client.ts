@@ -1,20 +1,13 @@
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  getAuthToken,
+  notifyAuthExpired,
+  setAuthToken,
+} from "@/lib/adminAuthStorage";
 
 const API_BASE = getApiBaseUrl();
 
-const TOKEN_KEY = "paciano_admin_token";
-
-export function getAuthToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setAuthToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
-  }
-}
+export { getAuthToken, setAuthToken };
 
 export type ApiError = { message: string; status?: number };
 
@@ -41,6 +34,10 @@ export async function apiRequest<T>(
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
+    if (res.status === 401 && getAuthToken()) {
+      setAuthToken(null);
+      notifyAuthExpired();
+    }
     const message =
       (data as { message?: string }).message ||
       (data as { errors?: Record<string, string[]> }).errors?.login?.[0] ||
@@ -95,6 +92,10 @@ export async function apiUpload<T>(
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
+    if (res.status === 401 && getAuthToken()) {
+      setAuthToken(null);
+      notifyAuthExpired();
+    }
     const message =
       (data as { message?: string }).message ||
       Object.values(
