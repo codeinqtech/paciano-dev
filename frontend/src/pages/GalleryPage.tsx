@@ -87,24 +87,24 @@ export default function GalleryPage() {
       return STATIC_GALLERY;
     }
 
-    return data.items.map((item, index) => {
-      const fallback = STATIC_GALLERY[index % STATIC_GALLERY.length];
-      return {
-        id: `gallery-${item.id}`,
-        src: item.image_url ?? fallback.src,
-        alt: item.alt_text?.trim() || fallback.alt,
-        category: item.category_label ?? fallback.category,
-        title: item.title ?? fallback.title,
-      };
-    });
+    return data.items.map((item) => ({
+      id: `gallery-${item.id}`,
+      src: item.image_url ?? "",
+      alt: item.alt_text?.trim() || item.title?.trim() || "Gallery image",
+      category: item.category_label?.trim() || "Uncategorized",
+      categoryId: item.category_id,
+      title: item.title ?? undefined,
+    })).filter((row) => row.src.length > 0);
   }, [data]);
 
   const filterCategories = useMemo(() => {
     if (!data?.categories?.length) return undefined;
-    return data.categories.map((c) => ({
-      label: c.label,
-      icon_prefix: c.icon_prefix,
-    }));
+    return data.categories
+      .filter((c) => c.is_active !== false)
+      .map((c) => ({
+        label: c.label,
+        icon_prefix: c.icon_prefix,
+      }));
   }, [data]);
 
   useEffect(() => {
@@ -124,6 +124,8 @@ export default function GalleryPage() {
           allMomentsLabel={data?.page?.all_moments_label ?? undefined}
           filterCategories={filterCategories}
           closingImageUrl={data?.page?.closing_image_url}
+          closingLinePrimary={data?.page?.closing_line_primary}
+          closingLineAccent={data?.page?.closing_line_accent}
         />
         <Footer />
       </main>
