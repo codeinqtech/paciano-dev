@@ -2,7 +2,7 @@
 
 return [
     /** Pre-compression upload cap (Laravel `max` rule uses kilobytes). */
-    'image_max_kb' => (int) env('MEDIA_IMAGE_MAX_KB', 2048),
+    'image_max_kb' => (int) env('MEDIA_IMAGE_MAX_KB', 5120),
 
     'video_max_kb' => (int) env('MEDIA_VIDEO_MAX_KB', 51200),
 

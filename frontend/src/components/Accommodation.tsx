@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useHomeContent } from "@/hooks/useHomeContent";
+import { toAppPath } from "@/lib/appBase";
 
 import riversideRoom from "@/images/river-side-room.png";
 import riversideBalcony from "@/images/river-side-room.png";
@@ -1051,12 +1052,9 @@ export default function Accommodation() {
               <button
                 type="button"
                 onClick={() => {
-                  document.getElementById("stays")?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                  });
+                  window.location.assign(toAppPath("/stay"));
                 }}
-                aria-label="Explore the Paciano collection"
+                aria-label="Explore stays at Paciano"
                 className={`
                   group
                   relative

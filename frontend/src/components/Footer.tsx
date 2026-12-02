@@ -14,22 +14,29 @@ import {
 import footerLeaf from "@/images/location-left-leaves.png";
 import { toAppPath } from "@/lib/appBase";
 import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
+import { useSiteFooter } from "@/hooks/useSiteFooter";
+import { PACIANO_GOOGLE_MAPS_PLACE_URL } from "@/lib/pacianoGoogleMaps";
 
-const exploreLinks = [
-  "Home",
-  "Stay",
-  "Experiences",
-  "Dining",
-  "Gallery",
-  "Offers",
-];
+const exploreNav = [
+  { label: "Home", href: toAppPath("/") },
+  { label: "Stay", href: toAppPath("/stay") },
+  { label: "Experiences", href: toAppPath("/about") },
+  { label: "Dining", href: toAppPath("/about") },
+  { label: "Gallery", href: toAppPath("/gallery") },
+  { label: "Events", href: toAppPath("/events") },
+] as const;
 
-const stayLinks = [
-  "Plan Your Stay",
-  "How to Reach",
-  "Location",
-  "FAQs",
-  "Contact Us",
+const stayNav: {
+  label: string;
+  href?: string;
+  external?: boolean;
+  onClick?: () => void;
+}[] = [
+  { label: "Plan Your Stay", onClick: () => requestPacianoBookingPlanner() },
+  { label: "Location", href: PACIANO_GOOGLE_MAPS_PLACE_URL, external: true },
+  { label: "Terms & Conditions", href: toAppPath("/terms-conditions") },
+  { label: "Privacy Policy", href: toAppPath("/privacy-policy") },
+  { label: "Contact Us", href: toAppPath("/contact") },
 ];
 
 const experienceLinks = [
@@ -38,21 +45,25 @@ const experienceLinks = [
   "Riverside Moments",
   "Tea Garden Visits",
   "Local Culture",
-  "Wellness & Relaxation",
+  "Bird Watching",
 ];
 
 function LuxurySocialButton({
   icon,
   label,
+  href,
   delay = 0,
 }: {
   icon: React.ReactNode;
   label: string;
+  href: string;
   delay?: number;
 }) {
   return (
     <motion.a
-      href="#"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       aria-label={label}
       initial={{
         opacity: 0,
@@ -232,14 +243,28 @@ function LuxurySocialButton({
 
 function FooterLink({
   children,
+  href = "#",
+  external = false,
+  onClick,
   delay = 0,
 }: {
   children: React.ReactNode;
+  href?: string;
+  external?: boolean;
+  onClick?: () => void;
   delay?: number;
 }) {
   return (
     <motion.a
-      href="#"
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      onClick={(e) => {
+        if (onClick) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       initial={{
         opacity: 0,
         y: 10,
@@ -331,6 +356,17 @@ export default function Footer({
   contactOverlap = false,
   homeLocationMapOverlap = false,
 }: FooterProps) {
+  const { settings, social } = useSiteFooter();
+  const footerIntro =
+    settings?.intro_paragraph?.trim() ||
+    "A quiet retreat in the heart of Dooars, shaped by forest mornings, riverside stillness and the timeless rhythm of nature. Come away from the ordinary and return to what matters.";
+  const mapsHref = PACIANO_GOOGLE_MAPS_PLACE_URL;
+  const copyrightYear = new Date().getFullYear();
+
+  const socialByPlatform = [...social].sort(
+    (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
+  );
+
   const overlapClass = contactOverlap
     ? "z-40 -mt-6 rounded-none shadow-[0_-32px_70px_rgba(0,0,0,0.55),0_-10px_28px_rgba(0,0,0,0.35)] sm:-mt-8 lg:-mt-10"
     : homeLocationMapOverlap
@@ -910,9 +946,7 @@ export default function Footer({
                   text-[#F2EBDD]/[0.68]                  
                 "
               >
-                A quiet retreat in the heart of Dooars, shaped by forest
-                mornings, riverside stillness and the timeless rhythm of nature.
-                Come away from the ordinary and return to what matters.
+                {footerIntro}
               </motion.p>
 
               {/* ====================================================
@@ -948,29 +982,32 @@ export default function Footer({
                   gap-3
                 "
               >
-                <LuxurySocialButton
-                  label="Instagram"
-                  icon={<FaInstagram />}
-                  delay={0}
-                />
-
-                <LuxurySocialButton
-                  label="Facebook"
-                  icon={<FaFacebook />}
-                  delay={0.22}
-                />
-
-                <LuxurySocialButton
-                  label="YouTube"
-                  icon={<FaYoutube />}
-                  delay={0.44}
-                />
-
-                <LuxurySocialButton
-                  label="LinkedIn"
-                  icon={<FaLinkedinIn />}
-                  delay={0.66}
-                />
+                {socialByPlatform.map((row, index) => {
+                  const platform = row.platform?.toLowerCase() ?? "";
+                  const icon =
+                    platform === "instagram" ? (
+                      <FaInstagram />
+                    ) : platform === "facebook" ? (
+                      <FaFacebook />
+                    ) : platform === "youtube" ? (
+                      <FaYoutube />
+                    ) : platform === "linkedin" ? (
+                      <FaLinkedinIn />
+                    ) : (
+                      <FaInstagram />
+                    );
+                  const label =
+                    platform.charAt(0).toUpperCase() + platform.slice(1);
+                  return (
+                    <LuxurySocialButton
+                      key={`${row.platform}-${row.id}-${index}`}
+                      label={label}
+                      href={row.url?.trim() || "#"}
+                      icon={icon}
+                      delay={index * 0.22}
+                    />
+                  );
+                })}
               </motion.div>
             </motion.div>
             {/* ======================================================
@@ -1036,9 +1073,13 @@ export default function Footer({
                 lg:items-start
               "
               >
-                {exploreLinks.map((item, index) => (
-                  <FooterLink key={item} delay={0.15 + index * 0.11}>
-                    {item}
+                {exploreNav.map((item, index) => (
+                  <FooterLink
+                    key={item.label}
+                    href={item.href}
+                    delay={0.15 + index * 0.11}
+                  >
+                    {item.label}
                   </FooterLink>
                 ))}
               </div>
@@ -1181,246 +1222,21 @@ export default function Footer({
                 lg:items-start
               "
               >
-                {stayLinks.map(
-                  (item, index) => (
-                    //               item === "Book Your Stay" ? (
-                    //                 <motion.a
-                    //                   key={item}
-                    //                   href="#"
-                    //                   initial={{
-                    //                     opacity: 0,
-                    //                     y: 12,
-                    //                   }}
-                    //                   whileInView={{
-                    //                     opacity: 1,
-                    //                     y: 0,
-                    //                   }}
-                    //                   viewport={{
-                    //                     once: true,
-                    //                     amount: 0.65,
-                    //                   }}
-                    //                   transition={{
-                    //                     duration: 0.9,
-                    //                     delay: 0.24 + index * 0.08,
-                    //                     ease: [0.22, 1, 0.36, 1],
-                    //                   }}
-                    //                   whileHover={{
-                    //                     y: -3,
-                    //                     scale: 1.025,
-                    //                   }}
-                    //                   whileTap={{
-                    //                     scale: 0.97,
-                    //                   }}
-                    //                   className="
-                    //                     group
-                    //                     relative
-                    //                     mt-2
-                    //                     inline-flex
-                    //                     h-[42px]
-                    //                     items-center
-                    //                     gap-3
-                    //                     overflow-hidden
-                    //                     rounded-full
-                    //                     border
-                    //                     border-[#C8BC82]/65
-                    //                     bg-[#C8BC82]/[0.055]
-                    //                     px-5
-                    //                     font-manrope
-                    //                     text-[11px]
-                    //                     font-medium
-                    //                     uppercase
-                    //                     tracking-[0.16em]
-                    //                     text-[#D8CB8D]
-                    //                     backdrop-blur-sm
-                    //                     shadow-[0_0_0_rgba(200,188,130,0)]
-                    //                     transition-all
-                    //                     duration-700
-                    //                     ease-[cubic-bezier(.22,1,.36,1)]
-                    //                     hover:border-[#E2D59B]
-                    //                     hover:bg-[#C8BC82]/[0.12]
-                    //                     hover:text-[#FFFDF5]
-                    //                     hover:shadow-[0_10px_35px_rgba(200,188,130,0.13)]
-                    //                   "
-                    //                 >
-                    //                   {/* =====================================================
-                    //                         SOFT INNER GLOW
-                    //                     ====================================================== */}
-
-                    //                   <motion.span
-                    //                     animate={{
-                    //                       opacity: [0.08, 0.18, 0.08],
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 4,
-                    //                       repeat: Infinity,
-                    //                       ease: "easeInOut",
-                    //                     }}
-                    //                     className="
-                    //                       pointer-events-none
-                    //                       absolute
-                    //                       inset-0
-                    //                       rounded-full
-                    //                       bg-[#E8DDAA]/[0.08]
-                    //                       blur-md
-                    //                     "
-                    //                   />
-
-                    //                   {/* =====================================================
-                    //                       MOVING LIGHT SWEEP
-                    //                   ====================================================== */}
-
-                    //                   <motion.span
-                    //                     initial={{
-                    //                       x: "-140%",
-                    //                     }}
-                    //                     animate={{
-                    //                       x: ["-140%", "180%"],
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 3.8,
-                    //                       repeat: Infinity,
-                    //                       repeatDelay: 5.5,
-                    //                       ease: [0.22, 1, 0.36, 1],
-                    //                     }}
-                    //                     className="
-                    //                         pointer-events-none
-                    //                         absolute
-                    //                         inset-y-[-40%]
-                    //                         left-0
-                    //                         w-[28%]
-                    //                         rotate-[18deg]
-                    //                         bg-gradient-to-r
-                    //                         from-transparent
-                    //                         via-[#FFF7D8]/25
-                    //                         to-transparent
-                    //                         blur-[6px]
-                    //                       "
-                    //                   />
-
-                    //                   {/* =====================================================
-                    //                         TEXT
-                    //                     ====================================================== */}
-
-                    //                   <span
-                    //                     className="
-                    //   relative
-                    //   z-10
-                    //   transition-transform
-                    //   duration-700
-                    //   ease-[cubic-bezier(.22,1,.36,1)]
-                    //   group-hover:translate-x-[-1px]
-                    // "
-                    //                   >
-                    //                     {item}
-                    //                   </span>
-
-                    //                   {/* =====================================================
-                    //                       ARROW
-                    //                   ====================================================== */}
-
-                    //                   <motion.span
-                    //                     animate={{
-                    //                       x: [0, 2, 0],
-                    //                       y: [0, -1, 0],
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 2.8,
-                    //                       repeat: Infinity,
-                    //                       ease: "easeInOut",
-                    //                     }}
-                    //                     className="
-                    //                     relative
-                    //                     z-10
-                    //                     flex
-                    //                     h-[22px]
-                    //                     w-[22px]
-                    //                     items-center
-                    //                     justify-center
-                    //                     rounded-full
-                    //                     border
-                    //                     border-[#D8CB8D]/45
-                    //                     bg-[#D8CB8D]/[0.06]
-                    //                     transition-all
-                    //                     duration-700
-                    //                     group-hover:border-[#E8DDAA]/80
-                    //                     group-hover:bg-[#D8CB8D]/[0.16]
-                    //                   "
-                    //                   >
-                    //                     <ArrowUpRight
-                    //                       size={12}
-                    //                       strokeWidth={1.35}
-                    //                       className="
-                    //                         transition-transform
-                    //                         duration-700
-                    //                         ease-[cubic-bezier(.22,1,.36,1)]
-                    //                         group-hover:translate-x-[2px]
-                    //                         group-hover:-translate-y-[2px]
-                    //                       "
-                    //                     />
-                    //                   </motion.span>
-
-                    //                   {/* =====================================================
-                    //                       BOTTOM GOLD LINE
-                    //                   ====================================================== */}
-
-                    //                   <motion.span
-                    //                     initial={{
-                    //                       scaleX: 0,
-                    //                       opacity: 0,
-                    //                     }}
-                    //                     whileHover={{
-                    //                       scaleX: 1,
-                    //                       opacity: 1,
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 0.7,
-                    //                       ease: [0.22, 1, 0.36, 1],
-                    //                     }}
-                    //                     className="
-                    //   pointer-events-none
-                    //   absolute
-                    //   bottom-0
-                    //   left-[18%]
-                    //   right-[18%]
-                    //   h-px
-                    //   origin-center
-                    //   bg-gradient-to-r
-                    //   from-transparent
-                    //   via-[#E5D79A]
-                    //   to-transparent
-                    // "
-                    //                   />
-
-                    //                   {/* =====================================================
-                    //                 OUTER HOVER RING
-                    //             ====================================================== */}
-
-                    //                   <span
-                    //                     className="
-                    //   pointer-events-none
-                    //   absolute
-                    //   inset-[-4px]
-                    //   rounded-full
-                    //   border
-                    //   border-[#D8CB8D]/0
-                    //   transition-all
-                    //   duration-700
-                    //   group-hover:border-[#D8CB8D]/20
-                    //   group-hover:scale-[1.03]
-                    // "
-                    //                   />
-                    //                 </motion.a>
-                    //               ) : (
-                    <FooterLink key={item} delay={0.35 + index * 0.11}>
-                      {item}
-                    </FooterLink>
-                  ),
-                  // ),
-                )}
+                {stayNav.map((item, index) => (
+                  <FooterLink
+                    key={item.label}
+                    href={item.href ?? mapsHref}
+                    external={item.external}
+                    onClick={item.onClick}
+                    delay={0.24 + index * 0.11}
+                  >
+                    {item.label}
+                  </FooterLink>
+                ))}
               </div>
             </motion.div>
           </motion.div>
-          
+
           {/* ==========================================================
               RIGHT EDITORIAL STATEMENT
           =========================================================== */}
@@ -1976,7 +1792,9 @@ export default function Footer({
               md:text-left
             "
             >
-              <span className="transition-colors duration-500 hover:text-[#C8BC82]">© 2025 Paciano. All rights reserved.</span>
+              <span className="transition-colors duration-500 hover:text-[#C8BC82]">
+                © {copyrightYear} Paciano. All rights reserved.
+              </span>
 
               
             <span
@@ -2044,7 +1862,7 @@ export default function Footer({
 
               
                 <a
-                  href="#"
+                  href={toAppPath("/privacy-policy")}
                   className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
                 >
                   Privacy Policy
@@ -2053,20 +1871,12 @@ export default function Footer({
                 <span className="h-3 w-px bg-[#F4EFE4]/15" />
 
                 <a
-                  href="#"
+                  href={toAppPath("/terms-and-conditions")}
                   className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
                 >
                   Terms & Conditions
                 </a>
 
-                <span className="h-3 w-px bg-[#F4EFE4]/15" />
-
-                <a
-                  href="#"
-                  className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
-                >
-                  Sitemap
-                </a>
               </div>
             </div>
           </motion.div>

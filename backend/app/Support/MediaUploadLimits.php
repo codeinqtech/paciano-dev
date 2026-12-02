@@ -6,10 +6,7 @@ class MediaUploadLimits
 {
     public static function imageMaxKb(): int
     {
-        return (int) env(
-            'IMAGE_MAX_KB',
-            config('media_upload.image_max_kb', 2048)
-        );
+        return (int) config('media_upload.image_max_kb', 5120);
     }
 
     public static function videoMaxKb(): int
@@ -32,7 +29,7 @@ class MediaUploadLimits
      */
     public static function imageFileRules(bool $nullable = true): array
     {
-        $rules = ['file', 'max:'.self::imageMaxKb()];
+        $rules = ['file', 'image', 'max:'.self::imageMaxKb()];
 
         return $nullable ? array_merge(['nullable'], $rules) : array_merge(['required'], $rules);
     }

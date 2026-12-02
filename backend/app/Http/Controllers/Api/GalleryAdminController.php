@@ -22,11 +22,31 @@ class GalleryAdminController extends Controller
             return response()->json(['success' => true, 'data' => null]);
         }
 
-        $payload = app(GalleryPublicController::class)->content()->getData(true);
+        $page = GalleryPage::singleton()->toPublicArray();
+
+        $categories = GalleryCategory::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (GalleryCategory $c) => array_merge($c->toPublicArray(), [
+                'is_active' => (bool) $c->is_active,
+            ]));
+
+        $items = GalleryItem::query()
+            ->with('category')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (GalleryItem $i) => $i->toPublicArray());
 
         return response()->json([
             'success' => true,
-            'data' => $payload['data'] ?? null,
+            'data' => [
+                'page' => $page,
+                'categories' => $categories,
+                'items' => $items,
+            ],
         ]);
     }
 
@@ -40,6 +60,8 @@ class GalleryAdminController extends Controller
             'hero_subtitle' => ['nullable', 'string', 'max:500'],
             'moments_eyebrow' => ['nullable', 'string', 'max:120'],
             'all_moments_label' => ['nullable', 'string', 'max:120'],
+            'closing_line_primary' => ['nullable', 'string', 'max:220'],
+            'closing_line_accent' => ['nullable', 'string', 'max:220'],
         ]);
 
         $page = GalleryPage::singleton();
@@ -72,6 +94,13 @@ class GalleryAdminController extends Controller
     public function storeCategory(Request $request)
     {
         $this->ensurePermission($request);
+
+        $activeCount = GalleryCategory::query()->where('is_active', true)->count();
+        if ($activeCount >= 9) {
+            return response()->json([
+                'message' => 'You can have at most 9 active filter categories.',
+            ], 422);
+        }
 
         $data = $request->validate([
             'label' => ['required', 'string', 'max:120'],
@@ -112,9 +141,7 @@ class GalleryAdminController extends Controller
     {
         $this->ensurePermission($request);
 
-        $category = GalleryCategory::query()
-            ->where('is_active', true)
-            ->findOrFail($id);
+        $category = GalleryCategory::query()->findOrFail($id);
 
         $data = $request->validate([
             'label' => ['sometimes', 'string', 'max:120'],
@@ -122,6 +149,19 @@ class GalleryAdminController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
+
+        if (
+            array_key_exists('is_active', $data)
+            && $data['is_active']
+            && ! $category->is_active
+        ) {
+            $activeCount = GalleryCategory::query()->where('is_active', true)->count();
+            if ($activeCount >= 9) {
+                return response()->json([
+                    'message' => 'You can have at most 9 active filter categories.',
+                ], 422);
+            }
+        }
 
         $category->fill($data);
         $category->save();
@@ -193,6 +233,7 @@ class GalleryAdminController extends Controller
             'title' => ['nullable', 'string', 'max:200'],
             'alt_text' => ['nullable', 'string', 'max:300'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'image' => ['nullable', 'file', 'image', 'max:5120'],
         ]);
 
         $item->fill($data);
