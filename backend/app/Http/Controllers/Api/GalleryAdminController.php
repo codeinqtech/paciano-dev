@@ -176,9 +176,14 @@ class GalleryAdminController extends Controller
     {
         $this->ensurePermission($request);
 
-        $category = GalleryCategory::query()
-            ->where('is_active', true)
-            ->findOrFail($id);
+        $category = GalleryCategory::query()->findOrFail($id);
+
+        if (! $category->is_active) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Category already removed.',
+            ]);
+        }
 
         $category->is_active = false;
         $category->save();

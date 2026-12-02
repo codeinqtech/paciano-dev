@@ -96,9 +96,9 @@ export function AdminGalleryPage() {
   const [deleteBusyId, setDeleteBusyId] = useState<number | null>(null);
 
   const sortedCategories = useMemo(() => {
-    return [...categories].sort(
-      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
-    );
+    return [...categories]
+      .filter((c) => c.is_active !== false)
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   }, [categories]);
 
   const atCategoryLimit = useMemo(() => {
@@ -262,6 +262,9 @@ export function AdminGalleryPage() {
         method: "DELETE",
       });
       toast.success("Category removed");
+      setCategories((prev) =>
+        prev.map((c) => (c.id === row.id ? { ...c, is_active: false } : c)),
+      );
       notifyCmsUpdated();
       await load();
     } catch (e) {
@@ -615,7 +618,7 @@ export function AdminGalleryPage() {
           onSave={saveCategoryModal}
           saveLabel={categoryModal === "create" ? "Add category" : "Save"}
         >
-          <Field label="Button label">
+          <Field label="Button label" required>
             <input
               className={inputClass}
               value={categoryForm.label}
@@ -677,7 +680,7 @@ export function AdminGalleryPage() {
               One image per save — category, title, and file (JPEG, PNG, or WebP,
               max 5 MB). Add more by filling the form again.
             </p>
-            <Field label="Category">
+            <Field label="Category" required>
               <select
                 className={inputClass}
                 value={uploadCategoryId}
@@ -700,7 +703,7 @@ export function AdminGalleryPage() {
                 )}
               </select>
             </Field>
-            <Field label="Title (hover caption)">
+            <Field label="Title (hover caption)" required>
               <input
                 className={inputClass}
                 value={uploadTitle}
@@ -828,7 +831,7 @@ export function AdminGalleryPage() {
           }}
           onSave={saveEdit}
         >
-          <Field label="Category">
+          <Field label="Category" required>
             <select
               className={inputClass}
               value={editForm.gallery_category_id}

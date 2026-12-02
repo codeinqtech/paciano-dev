@@ -1082,15 +1082,22 @@ function Field({
   label,
   children,
   className = "",
+  required = false,
 }: {
   label: string;
   children: ReactNode;
   className?: string;
+  required?: boolean;
 }) {
   return (
     <div className={className}>
       <label className="mb-1.5 block text-xs font-medium text-[#6E655C]">
         {label}
+        {required ? (
+          <span className="ml-0.5 text-[#8B0000]" aria-hidden="true">
+            *
+          </span>
+        ) : null}
       </label>
       {children}
     </div>

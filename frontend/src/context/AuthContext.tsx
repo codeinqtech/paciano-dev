@@ -8,7 +8,11 @@ import {
   type ReactNode,
 } from "react";
 import { apiRequest, getAuthToken, setAuthToken } from "../api/client";
-import { AUTH_EXPIRED_EVENT } from "@/lib/adminAuthStorage";
+import {
+  ADMIN_TOKEN_KEY,
+  AUTH_EXPIRED_EVENT,
+  AUTH_TOKEN_EVENT,
+} from "@/lib/adminAuthStorage";
 import { useAdminIdleLogout } from "@/hooks/useAdminIdleLogout";
 import { ROLES, type MenuId } from "../admin/data/permissions";
 
@@ -85,6 +89,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, []);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== ADMIN_TOKEN_KEY) {
+        return;
+      }
+      if (!e.newValue) {
+        setUser(null);
+        return;
+      }
+      void loadMe();
+    };
+    const onTokenUpdated = () => {
+      const token = getAuthToken();
+      if (!token) {
+        setUser(null);
+        return;
+      }
+      void loadMe();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(AUTH_TOKEN_EVENT, onTokenUpdated);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(AUTH_TOKEN_EVENT, onTokenUpdated);
+    };
+  }, [loadMe]);
 
   const login = useCallback(async (loginId: string, password: string) => {
     try {
