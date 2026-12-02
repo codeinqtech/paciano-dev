@@ -62,9 +62,14 @@
 
 .paciano-loader {
   position: relative;
-  width: min(320px, 82vw);
+  /* vmin keeps width = height so the ring never skews (e.g. landscape mobile) */
+  --loader-size: min(320px, 82vmin);
+  flex-shrink: 0;
+  width: var(--loader-size);
+  height: var(--loader-size);
   max-width: 320px;
-  aspect-ratio: 1;
+  max-height: 320px;
+  aspect-ratio: 1 / 1;
   isolation: isolate;
   opacity: 1;
   transform: scale(1);
@@ -73,9 +78,20 @@
     transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.paciano-loader-overlay--exit .paciano-loader {
+.paciano-loader-overlay--exit .paciano-loader,
+.paciano-loader-overlay--exit .paciano-page-loader {
   opacity: 0;
   transform: scale(0.97);
+}
+
+/* About page loader — same shell motion as home */
+.paciano-page-loader {
+  isolation: isolate;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .paciano-loader__artwork,
@@ -94,9 +110,16 @@
 .paciano-loader__botanical-leaf,
 .paciano-loader__letter {
   object-fit: contain;
+  object-position: center;
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
+}
+
+.paciano-loader__artwork {
+  /* Uniform scale only — no stretch inside the square frame */
+  max-width: 100%;
+  max-height: 100%;
 }
 
 /* Ring glow follows SVG circle paths — behind leaves */
@@ -109,7 +132,7 @@
 .paciano-loader__ring-layer {
   fill: none;
   stroke-linecap: round;
-  stroke-dasharray: 170 830;
+  stroke-dasharray: 250 750;
   stroke-dashoffset: 0;
 }
 
@@ -123,36 +146,36 @@
 
 .paciano-loader__ring-layer--bloom {
   stroke: rgb(195 235 101 / 0.55);
-  stroke-width: 28;
+  stroke-width: 46;
   filter: url("#paciano-glow-bloom");
 }
 
 .paciano-loader__ring-layer--soft {
-  stroke: rgb(205 236 121 / 0.72);
-  stroke-width: 14;
+  stroke: rgb(205 236 121 / 0.78);
+  stroke-width: 24;
   filter: url("#paciano-glow-soft");
 }
 
 .paciano-loader__ring-layer--core {
-  stroke: rgb(240 255 210 / 0.95);
-  stroke-width: 3.5;
+  stroke: rgb(240 255 210 / 0.98);
+  stroke-width: 7;
 }
 
 .paciano-loader__ring-layer--outer-bloom {
-  stroke: rgb(170 210 85 / 0.42);
-  stroke-width: 22;
+  stroke: rgb(170 210 85 / 0.5);
+  stroke-width: 36;
   filter: url("#paciano-glow-outer-bloom");
 }
 
 .paciano-loader__ring-layer--outer-soft {
-  stroke: rgb(185 225 95 / 0.55);
-  stroke-width: 11;
+  stroke: rgb(185 225 95 / 0.62);
+  stroke-width: 20;
   filter: url("#paciano-glow-soft");
 }
 
 .paciano-loader__ring-layer--outer-core {
-  stroke: rgb(220 245 160 / 0.75);
-  stroke-width: 2.5;
+  stroke: rgb(220 245 160 / 0.88);
+  stroke-width: 6;
 }
 
 /* Leaves sit on the ring (above glow) */
@@ -335,7 +358,8 @@
 @media (prefers-reduced-motion: reduce) {
   .paciano-loader-overlay,
   .paciano-loader-overlay::before,
-  .paciano-loader-overlay .paciano-loader {
+  .paciano-loader-overlay .paciano-loader,
+  .paciano-loader-overlay .paciano-page-loader {
     transition-duration: 0.01ms !important;
   }
 

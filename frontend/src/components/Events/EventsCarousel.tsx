@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import carouselImg1 from "@/images/events/eventBanner.png";
-import carouselImg2 from "@/images/events/wedding.png";
-import carouselImg3 from "@/images/events/corporate.jpg";
-import carouselImg4 from "@/images/events/dech-wedding.png";
-
 import {
   Mountain,
   UsersRound,
@@ -39,52 +34,21 @@ const defaultFeatures: AdvantageFeature[] = [
   { label: "Personalised Event Support", icon: Sparkles },
 ];
 
-const fallbackSlides: AdvantageSlide[] = [
-  {
-    id: "garden",
-    image: carouselImg1,
-    title: "Nature's Embrace",
-    description: "Celebrations surrounded by nature.",
-  },
-  {
-    id: "corporate",
-    image: carouselImg3,
-    title: "Inspired Gatherings",
-    description: "Spaces designed for meaningful connections.",
-  },
-  {
-    id: "dining",
-    image: carouselImg4,
-    title: "Dining Experiences",
-    description: "Thoughtfully curated culinary moments.",
-  },
-  {
-    id: "wedding",
-    image: carouselImg2,
-    title: "Beautiful Celebrations",
-    description: "A memorable setting for your special day.",
-  },
-  {
-    id: "mountains",
-    image: carouselImg2,
-    title: "Mountain Serenity",
-    description: "Unforgettable views and peaceful moments.",
-  },
-];
-
 type EventsCarouselProps = {
   slides?: EventsAdvantageSlideCms[];
 };
 
 export default function EventsCarousel({ slides: cmsSlides }: EventsCarouselProps) {
   const slides: AdvantageSlide[] = useMemo(() => {
-    if (!cmsSlides?.length) return fallbackSlides;
-    return cmsSlides.map((s, index) => ({
-      id: String(s.id),
-      image: s.image_url || fallbackSlides[index % fallbackSlides.length].image,
-      title: s.title?.trim() || "Paciano",
-      description: s.description?.trim() || undefined,
-    }));
+    if (!cmsSlides?.length) return [];
+    return cmsSlides
+      .filter((s) => s.image_url)
+      .map((s) => ({
+        id: String(s.id),
+        image: s.image_url as string,
+        title: s.title?.trim() || "",
+        description: s.description?.trim() || undefined,
+      }));
   }, [cmsSlides]);
 
   const features = defaultFeatures;

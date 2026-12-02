@@ -6,6 +6,7 @@ import leafAccent from "@/images/dining-leaf2.png";
 import leafSoft from "@/images/dining-leaf3.png";
 import leafCorner from "@/images/contact/btn-contact-leaf.png";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import { useContactPageContext } from "@/context/ContactPageContext";
 
 const FOREST = "#0E2D20";
 const GOLD = "#C8A76A";
@@ -183,7 +184,11 @@ function ContactForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
-  const [sendUsMessageText, setSendUsMessageText] = useState("");
+  const { page } = useContactPageContext();
+  const sendUsMessageText =
+    typeof page?.send_us_message_text === "string"
+      ? page.send_us_message_text
+      : "";
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -251,38 +256,6 @@ function ContactForm() {
       setSubmitting(false);
     }
   };
-
-  // Fetch Contact Page Content
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchContactPage = async () => {
-      try {
-        const response = await fetch(
-          `${getApiBaseUrl()}/contact-page`
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch contact page content.");
-        }
-
-        const result = await response.json();
-        const data = result.data ?? result;
-
-        if (!cancelled) {
-          setSendUsMessageText(data.send_us_message_text || "");
-        }
-      } catch (error) {
-        console.error("Contact Form Content API Error:", error);
-      }
-    };
-
-    fetchContactPage();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   return (
     <section
@@ -431,8 +404,7 @@ function ContactForm() {
                 sm:text-[0.9rem]
               "
             >
-              {sendUsMessageText ||
-                "Share a little about what you're looking for, and we'll be in touch to arrange something truly special."}
+              {sendUsMessageText}
             </p>
           </motion.div>
         </div>

@@ -62,7 +62,12 @@ export function useGalleryContent() {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: GalleryContentCms | null }) => {
         if (controller.signal.aborted) return;
-        if (body.data) setData(body.data);
+        if (body.data == null) return;
+        setData({
+          page: body.data.page,
+          categories: body.data.categories ?? [],
+          items: body.data.items ?? [],
+        });
       })
       .catch(() => {})
       .finally(() => {
@@ -77,5 +82,5 @@ export function useGalleryContent() {
 
   useCmsAutoRefresh(refetch);
 
-  return { data, ready };
+  return { data, ready, loading: !ready };
 }

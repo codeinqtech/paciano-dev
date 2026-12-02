@@ -38,6 +38,7 @@ Route::get('about/google-reviews', [GoogleReviewPublicController::class, 'aboutR
 Route::get('about/page', [AboutPagePublicController::class, 'show']);
 Route::get('google-profile-photo', [GoogleProfilePhotoController::class, 'show']);
 Route::get('events/content', [EventsPublicController::class, 'content']);
+Route::get('gallery/content', [GalleryPublicController::class, 'content']);
 
 Route::prefix('home')->group(function (): void {
     Route::get('banner-slides', [HomePublicController::class, 'bannerSlides']);

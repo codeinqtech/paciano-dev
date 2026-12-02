@@ -3,6 +3,15 @@ import { useEffect } from "react";
 /** How often open public pages re-fetch CMS JSON (admin changes appear without manual refresh). */
 export const CMS_REFETCH_INTERVAL_MS = 30_000;
 
+export const CMS_UPDATED_EVENT = "paciano-cms-updated";
+
+/** Call after admin CMS save so open public tabs refetch immediately. */
+export function notifyCmsUpdated(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(CMS_UPDATED_EVENT));
+  }
+}
+
 export function withCmsCacheBust(url: string): string {
   const sep = url.includes("?") ? "&" : "?";
   return `${url}${sep}_=${Date.now()}`;
