@@ -13,6 +13,7 @@ export interface GalleryImage {
 }
 
 export type GalleryFilterCategory = {
+  id?: number;
   label: string;
   icon_prefix?: string | null;
 };
@@ -233,7 +234,11 @@ export default function GalleryMoments({
 
               return (
                 <button
-                  key={filter.label}
+                  key={
+                    filter.id != null
+                      ? "cat-" + String(filter.id)
+                      : filter.label
+                  }
                   type="button"
                   onClick={() => {
                     setActiveFilter(filter.label);
@@ -245,7 +250,6 @@ export default function GalleryMoments({
                     items-center justify-center
                     whitespace-nowrap
                     rounded-full border
-                    px-2 py-2
                     font-manrope text-[12px]
                     font-semibold tracking-wide
 

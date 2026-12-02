@@ -125,5 +125,5 @@ export function useEventsContent() {
 
   useCmsAutoRefresh(refetch);
 
-  return { data, ready };
+  return { data, ready, loading: !ready };
 }

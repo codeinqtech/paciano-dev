@@ -1,6 +1,4 @@
 import { motion, useReducedMotion } from "framer-motion";
-import wedding from "@/images/events/wedding.png";
-import corporate from "@/images/events/corporate.jpg";
 import leafWhisper from "@/images/button-leaf.png";
 import leafEvents from "@/images/events/events-leaf.png";
 import contactLeafIcon from "@/images/contact/paciano-leaf-gold-transparent.png";
@@ -316,6 +314,8 @@ function EventImage({
   alt: string;
   position?: "left" | "right";
 }) {
+  if (!src.trim()) return null;
+
   return (
     <motion.div
       variants={imageReveal}
@@ -710,8 +710,8 @@ export default function EventsType({
   const corporatePreview = findPreview(previews, "corporate");
   const weddingPreview = findPreview(previews, "wedding");
 
-  const corporateImg = corporateImageUrl || corporate;
-  const weddingImg = weddingImageUrl || wedding;
+  const corporateImg = corporateImageUrl?.trim() ?? "";
+  const weddingImg = weddingImageUrl?.trim() ?? "";
 
   return (
     <section
@@ -759,20 +759,17 @@ export default function EventsType({
 
           {/* Content */}
           <EventContent
-            eyebrow={corporatePreview?.eyebrow?.trim() || "Corporate Events"}
+            eyebrow={corporatePreview?.eyebrow?.trim() ?? ""}
             title={
               <>
-                {corporatePreview?.title_main?.trim() || "Inspiring Gatherings"}
+                {corporatePreview?.title_main?.trim() ?? ""}
                 <br />
                 <em className="font-normal italic text-[#526C4E]">
-                  {corporatePreview?.title_accent?.trim() || "for Lasting Impact"}
+                  {corporatePreview?.title_accent?.trim() ?? ""}
                 </em>
               </>
             }
-            description={
-              corporatePreview?.description?.trim() ||
-              "Host corporate retreats, strategy meetings and team celebrations in a serene, nature-rich setting designed for focus, connection and growth."
-            }
+            description={corporatePreview?.description?.trim() ?? ""}
             features={corporateFeatures}
             buttonText="EXPLORE CORPORATE EVENTS"
             href={toAppPath("/events/corporate-events")}
@@ -897,22 +894,17 @@ export default function EventsType({
                 "
           >
             <EventContent
-              eyebrow={weddingPreview?.eyebrow?.trim() || "Weddings"}
+              eyebrow={weddingPreview?.eyebrow?.trim() ?? ""}
               title={
                 <>
-                  {weddingPreview?.title_main?.trim() ||
-                    "A Naturally Enchanting"}
+                  {weddingPreview?.title_main?.trim() ?? ""}
                   <br />
                   <em className="font-normal italic text-[#526C4E]">
-                    {weddingPreview?.title_accent?.trim() ||
-                      "Wedding Destination"}
+                    {weddingPreview?.title_accent?.trim() ?? ""}
                   </em>
                 </>
               }
-              description={
-                weddingPreview?.description?.trim() ||
-                "Celebrate your love amidst breathtaking mountain views, lush greenery and the warm, personalized hospitality of Paciano."
-              }
+              description={weddingPreview?.description?.trim() ?? ""}
               features={weddingFeatures}
               buttonText="EXPLORE WEDDINGS"
               href={toAppPath("/events/weddings")}
