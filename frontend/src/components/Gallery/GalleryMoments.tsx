@@ -8,6 +8,7 @@ export interface GalleryImage {
   src: string;
   alt: string;
   category: string;
+  categoryId?: number;
   title?: string;
 }
 
@@ -22,7 +23,11 @@ interface MomentsGalleryProps {
   momentsEyebrow?: string;
   filterCategories?: GalleryFilterCategory[];
   closingImageUrl?: string | null;
+  closingLinePrimary?: string | null;
+  closingLineAccent?: string | null;
 }
+
+const MOMENTS_PAGE_SIZE = 9;
 
 const DEFAULT_ALL = "All Moments";
 const DEFAULT_EYEBROW = "Explore Our Moments";
@@ -65,9 +70,12 @@ export default function GalleryMoments({
   momentsEyebrow = DEFAULT_EYEBROW,
   filterCategories = DEFAULT_FILTERS,
   closingImageUrl,
+  closingLinePrimary,
+  closingLineAccent,
 }: MomentsGalleryProps) {
   const closingSrc = closingImageUrl ?? closingLandscape;
   const [activeFilter, setActiveFilter] = useState(allMomentsLabel);
+  const [page, setPage] = useState(1);
 
   const reduceMotion = useReducedMotion();
 
@@ -83,13 +91,31 @@ export default function GalleryMoments({
     setActiveFilter(allMomentsLabel);
   }, [allMomentsLabel]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [activeFilter]);
+
   const filteredImages = useMemo(() => {
     if (activeFilter === allMomentsLabel) {
       return images;
     }
 
-    return images.filter((image) => image.category === activeFilter);
+    return images.filter(
+      (image) =>
+        image.category === activeFilter ||
+        image.category?.toLowerCase() === activeFilter.toLowerCase(),
+    );
   }, [images, activeFilter, allMomentsLabel]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredImages.length / MOMENTS_PAGE_SIZE),
+  );
+
+  const pagedImages = useMemo(() => {
+    const start = (page - 1) * MOMENTS_PAGE_SIZE;
+    return filteredImages.slice(start, start + MOMENTS_PAGE_SIZE);
+  }, [filteredImages, page]);
 
   return (
     <section
@@ -209,7 +235,10 @@ export default function GalleryMoments({
                 <button
                   key={filter.label}
                   type="button"
-                  onClick={() => setActiveFilter(filter.label)}
+                  onClick={() => {
+                    setActiveFilter(filter.label);
+                    setPage(1);
+                  }}
                   aria-pressed={isActive}
                   className={`
                     flex min-w-0 w-full
@@ -274,7 +303,7 @@ export default function GalleryMoments({
         "
         >
           <AnimatePresence mode="popLayout">
-            {filteredImages.map((image, index) => (
+            {pagedImages.map((image, index) => (
               <motion.article
                 key={image.id}
                 layout
@@ -378,6 +407,30 @@ export default function GalleryMoments({
         </motion.div>
 
         {/* EMPTY STATE */}
+        {filteredImages.length > MOMENTS_PAGE_SIZE ? (
+          <div className="mt-10 flex items-center justify-center gap-3 pb-8">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="rounded-full border border-[#d8d0bc] bg-white/50 px-4 py-2 text-xs font-semibold text-[#506044] disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span className="font-manrope text-xs text-[#657067]">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="rounded-full border border-[#50643b] bg-[#50643b] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        ) : null}
+
         {filteredImages.length === 0 && (
           <div className="py-20 text-center">
             <p
@@ -391,7 +444,11 @@ export default function GalleryMoments({
           </div>
         )}
       </div>
-      <GalleryClosing image={closingSrc} />
+      <GalleryClosing
+        image={closingSrc}
+        linePrimary={closingLinePrimary}
+        lineAccent={closingLineAccent}
+      />
     </section>
   );
 }

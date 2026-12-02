@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 
 export type EventsLandingCms = {
   hero_kicker: string | null;
@@ -90,17 +95,35 @@ export type EventsContentCms = {
 export function useEventsContent() {
   const [data, setData] = useState<EventsContentCms | null>(null);
   const [ready, setReady] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
+  const refetch = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     const base = getApiBaseUrl();
-    fetch(`${base}/events/content`, { headers: { Accept: "application/json" } })
+
+    fetch(
+      withCmsCacheBust(`${base}/events/content`),
+      cmsFetchInit(controller.signal),
+    )
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: EventsContentCms | null }) => {
+        if (controller.signal.aborted) return;
         if (body.data) setData(body.data);
       })
       .catch(() => {})
-      .finally(() => setReady(true));
+      .finally(() => {
+        if (!controller.signal.aborted) setReady(true);
+      });
   }, []);
+
+  useEffect(() => {
+    refetch();
+    return () => abortRef.current?.abort();
+  }, [refetch]);
+
+  useCmsAutoRefresh(refetch);
 
   return { data, ready };
 }

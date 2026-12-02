@@ -374,6 +374,7 @@ export default function Navbar({
                 relative
                 z-[110]
                 flex
+                lg:hidden
                 h-[48px]
                 w-[48px]
                 items-center

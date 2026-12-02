@@ -3,9 +3,19 @@ import contactLeafIcon from "@/images/contact/paciano-leaf-gold-transparent.png"
 
 interface MomentsClosingSectionProps {
   image: string;
+  linePrimary?: string | null;
+  lineAccent?: string | null;
 }
 
-export default function GalleryClosing({ image }: MomentsClosingSectionProps) {
+export default function GalleryClosing({
+  image,
+  linePrimary,
+  lineAccent,
+}: MomentsClosingSectionProps) {
+  const primary =
+    linePrimary?.trim() || "Some places stay with you,";
+  const accent =
+    lineAccent?.trim() || "long after you leave.";
   const reduceMotion = useReducedMotion();
 
   // Match this with your actual footer background.
@@ -306,7 +316,7 @@ export default function GalleryClosing({ image }: MomentsClosingSectionProps) {
                 drop-shadow-[0_3px_12px_rgba(0,0,0,0.45)]
             "
             >
-              Some places stay with you,
+              {primary}
             </motion.p>
 
             {/* SECOND LINE */}
@@ -326,7 +336,7 @@ export default function GalleryClosing({ image }: MomentsClosingSectionProps) {
                 drop-shadow-[0_3px_14px_rgba(0,0,0,0.5)]
             "
             >
-              long after you leave.
+              {accent}
             </motion.p>
 
             {/* CENTER LEAF DIVIDER */}

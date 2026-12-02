@@ -17,6 +17,8 @@ class GalleryPage extends Model
         'moments_eyebrow',
         'all_moments_label',
         'closing_image_path',
+        'closing_line_primary',
+        'closing_line_accent',
     ];
 
     public static function singleton(): self
@@ -27,6 +29,8 @@ class GalleryPage extends Model
                 'hero_eyebrow' => 'Gallery',
                 'hero_title' => 'Moments at Paciano',
                 'all_moments_label' => 'All Moments',
+                'closing_line_primary' => 'Some places stay with you,',
+                'closing_line_accent' => 'long after you leave.',
             ],
         );
     }
@@ -46,6 +50,8 @@ class GalleryPage extends Model
             'moments_eyebrow' => $this->moments_eyebrow,
             'all_moments_label' => $this->all_moments_label,
             'closing_image_url' => $media->publicUrl($this->closing_image_path),
+            'closing_line_primary' => $this->closing_line_primary,
+            'closing_line_accent' => $this->closing_line_accent,
         ];
     }
 }

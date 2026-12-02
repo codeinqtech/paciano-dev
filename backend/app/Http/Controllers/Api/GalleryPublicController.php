@@ -28,6 +28,7 @@ class GalleryPublicController extends Controller
         $items = GalleryItem::query()
             ->with('category')
             ->where('is_active', true)
+            ->whereHas('category', fn ($q) => $q->where('is_active', true))
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
