@@ -5,10 +5,11 @@ import EventsHero from "@/components/Events/EventsHero";
 import EventsType from "@/components/Events/EventsType";
 import EventsCarousel from "@/components/Events/EventsCarousel";
 import { useEventsContent } from "@/hooks/useEventsContent";
+import PacianoPublicPageShell from "@/components/PacianoPublicPageShell";
 
 export default function EventsPage() {
   const [scrolled, setScrolled] = useState(false);
-  const { data } = useEventsContent();
+  const { data, loading } = useEventsContent();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -16,8 +17,9 @@ export default function EventsPage() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
   return (
-    <>
+    <PacianoPublicPageShell loading={loading}>
       <Navbar scrolled={scrolled} activeNav="events" />
       <main className="overflow-hidden bg-[#F8F5EE]">
         <EventsHero landing={data?.landing ?? null} />
@@ -29,6 +31,6 @@ export default function EventsPage() {
         <EventsCarousel slides={data?.advantage_slides} />
         <Footer />
       </main>
-    </>
+    </PacianoPublicPageShell>
   );
 }

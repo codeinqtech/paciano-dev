@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
         $this->call(GoogleReviewsSnapshotSeeder::class);
         $this->call(EventsContentSeeder::class);
         $this->call(GalleryContentSeeder::class);
+        $this->call(PacianoLegacyContentSeeder::class);
 
         User::query()->updateOrCreate(
             ['email' => 'superadmin@paciano.local'],

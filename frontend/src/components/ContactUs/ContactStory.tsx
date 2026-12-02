@@ -1,63 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import storyImage from "@/images/contact/video-banner.png";
-import { getApiBaseUrl } from "@/lib/apiBase";
-
-/** Served from `public/videos/` (large file is not bundled at build time). */
-const contactVideoFallback = `${
-  import.meta.env.BASE_URL
-}videos/contact-video.MOV`.replace(/\/{2,}/g, "/");
+import { useContactPageContext } from "@/context/ContactPageContext";
 
 export default function ContactStory() {
+  const { page } = useContactPageContext();
   const [isPlaying, setIsPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [storyVideo, setStoryVideo] = useState(contactVideoFallback);
-  const [storyText, setStoryText] = useState(
-    "May the memories of your stay in Paciano linger long after you leave, and they stay in your heart."
-  );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchContactVideo = async () => {
-      try {
-        const response = await fetch(
-          `${getApiBaseUrl()}/contact-page`,
-          {
-            headers: {
-              Accept: "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch contact page video.");
-        }
-
-        const result = await response.json();
-        const data = result.data ?? result;
-
-        if (!cancelled) {
-          if (data.until_we_meet_video) {
-            setStoryVideo(data.until_we_meet_video);
-          }
-
-          if (data.until_we_meet_text) {
-            setStoryText(data.until_we_meet_text);
-          }
-        }
-
-      } catch (error) {
-        console.error("Contact video fetch error:", error);
-      }
-    };
-
-    fetchContactVideo();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const storyVideo =
+    typeof page?.until_we_meet_video === "string"
+      ? page.until_we_meet_video
+      : "";
+  const storyText =
+    typeof page?.until_we_meet_text === "string" ? page.until_we_meet_text : "";
+  const storyImage =
+    typeof page?.until_we_meet_poster === "string"
+      ? page.until_we_meet_poster
+      : "";
 
   const handlePlay = async () => {
     setIsPlaying(true);

@@ -1858,24 +1858,34 @@ export default function Footer({
                 >
                   Admin
                 </a>
-                <span className="hidden sm:inline h-3 w-px bg-[#F4EFE4]/15" />
+                {/* <span className="hidden sm:inline h-3 w-px bg-[#F4EFE4]/15" /> */}
 
-              
+                {/* Privacy Policy & Terms — removed from footer bar per client request
                 <a
                   href={toAppPath("/privacy-policy")}
-                  className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
+                  className="transition-colors duration-500 hover:text-[#F4EFE4] text-[13px]"
                 >
                   Privacy Policy
                 </a>
-
                 <span className="h-3 w-px bg-[#F4EFE4]/15" />
-
                 <a
                   href={toAppPath("/terms-and-conditions")}
-                  className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
+                  className="transition-colors duration-500 hover:text-[#F4EFE4] text-[13px]"
                 >
                   Terms & Conditions
                 </a>
+                */}
+
+                {/* <span className="hidden sm:inline h-3 w-px bg-[#F4EFE4]/15" /> */}
+
+                {/* <a
+                  href={PACIANO_GOOGLE_MAPS_PLACE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors duration-500 hover:text-[#F4EFE4] text-[13px]"
+                >
+                  Sitemap
+                </a> */}
 
               </div>
             </div>

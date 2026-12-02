@@ -114,6 +114,8 @@ import {
     showControls?: boolean;
     desktopCards?: number;
     tabletCards?: number;
+    /** Keep card width as if desktopCards/tabletCards are visible (e.g. postcards with 2 uploads). */
+    fixedSlotLayout?: boolean;
   };
   
   const Carousel = forwardRef<CarouselHandle, CarouselProps>(
@@ -128,6 +130,7 @@ import {
         showControls = false,
         desktopCards = 3,
         tabletCards = 2,
+        fixedSlotLayout = false,
       },
       ref,
     ) => {
@@ -165,15 +168,19 @@ import {
         let visible = 1;
   
         if (width >= 1024) {
-          visible = Math.min(desktopCards, totalCards);
+          visible = fixedSlotLayout
+            ? desktopCards
+            : Math.min(desktopCards, totalCards);
         } else if (width >= 640) {
-          visible = Math.min(tabletCards, totalCards);
+          visible = fixedSlotLayout
+            ? tabletCards
+            : Math.min(tabletCards, totalCards);
         }
-  
+
         setVisibleCards(visible);
-  
+
         let calculatedWidth = (width - gap * (visible - 1)) / visible;
-        if (totalCards === 1) {
+        if (totalCards === 1 && !fixedSlotLayout) {
           calculatedWidth = Math.min(calculatedWidth, 300);
         }
 

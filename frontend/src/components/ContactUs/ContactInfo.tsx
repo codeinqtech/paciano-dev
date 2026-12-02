@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   Mail,
   Phone,
@@ -11,10 +10,7 @@ import {
 import IconResolver from "@/components/common/icons/IconResolver";
 
 import { motion } from "framer-motion";
-import { getApiBaseUrl } from "@/lib/apiBase";
-
-import convImg1 from "@/images/contact/about-bigimg.png";
-import convOverlap from "@/images/contact/teagarden.png";
+import { useContactPageContext } from "@/context/ContactPageContext";
 import contactBottomLeaf from "@/images/contact/contact-bottom-leaf.png";
 
 const FOREST = "#0E2D20";
@@ -67,69 +63,10 @@ const getContactHref = (type: string, value: string) => {
   return "#";
 };
 
-function ContactInfo() {    
-
-  const [content, setContent] = useState<ContactInfoContent | null>(null);
-  const [contacts, setContacts] = useState<ContactDetail[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchContactData = async () => {
-      try {
-        // Contact Page API
-        const pageResponse = await fetch(
-          `${getApiBaseUrl()}/contact-page`
-        );
-
-        if (!pageResponse.ok) {
-          throw new Error("Failed to fetch contact page content.");
-        }
-
-        const pageResult = await pageResponse.json();
-        const pageData = pageResult.data ?? pageResult;
-
-        if (!cancelled) {
-          setContent(pageData);
-        }
-
-        // Contact Details API
-        const detailsResponse = await fetch(
-          `${getApiBaseUrl()}/contact-details`
-        );
-
-        if (!detailsResponse.ok) {
-          throw new Error("Failed to fetch contact details.");
-        }
-
-        const detailsResult = await detailsResponse.json();
-        const detailsData = detailsResult.data ?? detailsResult;
-
-        if (!cancelled) {
-          setContacts(
-            (Array.isArray(detailsData) ? detailsData : [])
-              .filter((item: ContactDetail) => Boolean(item.is_active))
-              .sort(
-                (a: ContactDetail, b: ContactDetail) =>
-                  a.sort_order - b.sort_order
-              )
-          );
-        }
-      } catch (error) {
-        console.error("Contact Info API Error:", error);
-      }
-    };
-
-    fetchContactData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    console.log("Contact Info Content:", content);   
-  }, [content]);
+function ContactInfo() {
+  const { page, details } = useContactPageContext();
+  const content = page as ContactInfoContent | null;
+  const contacts = details as ContactDetail[];
   
     return (
       <section      
@@ -211,7 +148,7 @@ function ContactInfo() {
             >
 
               <motion.img
-                src={content?.connect_with_us_image_one || convImg1}
+                src={content?.connect_with_us_image_one ?? ""}
                 alt="Paciano landscape"
                 className="h-full w-full object-cover object-center"
                 initial={{ scale: 1.07 }}
@@ -284,7 +221,7 @@ function ContactInfo() {
               ">
 
                 <img
-                  src={content?.connect_with_us_image_two || convOverlap}
+                  src={content?.connect_with_us_image_two ?? ""}
                   alt="Nature surrounding Paciano"
                   className="aspect-[4/5] w-full object-cover"
                 />
@@ -414,10 +351,10 @@ function ContactInfo() {
                 [@media(orientation:landscape)_and_(max-height:600px)]:text-[43px]
               "
             >
-              {content?.connect_with_us || "A Conversation"}
+              {content?.connect_with_us ?? ""}
               <br />
               <span className="italic text-[#78943f]">
-                {content?.connect_with_us_supporting_text || "Before Your Stay"}
+                {content?.connect_with_us_supporting_text ?? ""}
               </span>
             </motion.h2>
 
@@ -450,18 +387,8 @@ function ContactInfo() {
               "
             >
 
-              <p>
-                Whether you&apos;re planning a quiet retreat, a family
-                celebration, a corporate banquet, or a curated
-                experience — we&apos;re here to craft an experience
-                around what matters to you.
-              </p>
-
-              <p>
-                Reach out and let&apos;s create something meaningful
-                together, surrounded by the forests, rivers and
-                stories of Paciano.
-              </p>
+              {content?.subtitle_one ? <p>{content.subtitle_one}</p> : null}
+              {content?.subtitle_two ? <p>{content.subtitle_two}</p> : null}
 
             </motion.div>
             
@@ -597,7 +524,7 @@ function ContactInfo() {
           
 
           <motion.img
-            src={content?.connect_with_us_image_one || convImg1}
+            src={content?.connect_with_us_image_one ?? ""}
             alt=""
             className="
               h-full
@@ -734,7 +661,7 @@ function ContactInfo() {
                 }}
                 >
                   <motion.img
-                    src={content?.connect_with_us_image_one || convImg1}
+                    src={content?.connect_with_us_image_one ?? ""}
                     alt="Paciano landscape"
                     className="
                       h-full
@@ -902,7 +829,7 @@ function ContactInfo() {
                       "
                     >
                       <motion.img
-                        src={convOverlap}
+                        src={content?.connect_with_us_image_two ?? ""}
                         alt="Nature surrounding Paciano"
                         className="
                           h-full
@@ -1217,7 +1144,7 @@ function ContactInfo() {
                {content?.connect_with_us || ""}
                 <br />
                 <span className="italic text-[#78943f]">
-                  {content?.connect_with_us_supporting_text || "Before Your Stay"}
+                  {content?.connect_with_us_supporting_text ?? ""}
                 </span>
 
               </motion.h2>
@@ -1243,8 +1170,7 @@ function ContactInfo() {
                 text-[#657067]
                 "
             >
-               {content?.subtitle_one ||
-  "Whether you're planning a quiet retreat, a family celebration, a corporate banquet, or a curated experience — we're here to craft an experience around what matters to you."} 
+               {content?.subtitle_one ?? ""} 
               </motion.p>
 
               <motion.p

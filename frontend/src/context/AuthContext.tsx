@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from "react";
 import { apiRequest, getAuthToken, setAuthToken } from "../api/client";
+import { AUTH_EXPIRED_EVENT } from "@/lib/adminAuthStorage";
+import { useAdminIdleLogout } from "@/hooks/useAdminIdleLogout";
 import { ROLES, type MenuId } from "../admin/data/permissions";
 
 export type AuthUser = {
@@ -78,6 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadMe();
   }, [loadMe]);
 
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+  }, []);
+
   const login = useCallback(async (loginId: string, password: string) => {
     try {
       const res = await apiRequest<{
@@ -108,6 +116,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(null);
     setUser(null);
   }, []);
+
+  useAdminIdleLogout(Boolean(user), () => {
+    void logout();
+  });
 
   const isSuperAdmin = user?.role === ROLES.SUPERADMIN;
 
