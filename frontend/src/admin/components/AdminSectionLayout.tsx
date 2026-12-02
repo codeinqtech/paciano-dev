@@ -114,17 +114,28 @@ export function SectionShell({
   );
 }
 
+export function RequiredMark() {
+  return (
+    <span className="ml-0.5 text-[#8B0000]" aria-hidden="true">
+      *
+    </span>
+  );
+}
+
 export function Field({
   label,
   children,
+  required = false,
 }: {
   label: string;
   children: ReactNode;
+  required?: boolean;
 }) {
   return (
-    <label className="block mb-4">
-      <span className="text-sm font-medium text-[#332C26] mb-1.5 block">
+    <label className="mb-4 block">
+      <span className="mb-1.5 block text-sm font-medium text-[#332C26]">
         {label}
+        {required ? <RequiredMark /> : null}
       </span>
       {children}
     </label>
