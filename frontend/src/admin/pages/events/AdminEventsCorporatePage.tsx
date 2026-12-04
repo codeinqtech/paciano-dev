@@ -7,6 +7,7 @@ export function AdminEventsCorporatePage() {
       pageTitle="Corporate Events"
       venuesSectionLabel="OUR VENUES"
       landingSectionLabel="Corporate Events"
+      featureTypesTabLabel="Corporate formats"
     />
   );
 }

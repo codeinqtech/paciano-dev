@@ -32,8 +32,8 @@ function buildCategoryConfig(
       titleLine2: hero.title_line2 ?? "",
       description: hero.description ?? "",
       image: hero.image_url ?? "",
-      ctaText: hero.cta_text ?? "",
-      ctaHref: hero.cta_href ? toAppPath(hero.cta_href) : "",
+      ctaText: "Enquire Now",
+      ctaHref: toAppPath("/contact"),
     },
     advantage: {
       eyebrow: adv.eyebrow ?? "",
@@ -42,14 +42,14 @@ function buildCategoryConfig(
       description: adv.description ?? "",
       features: cat.experience_items.map((item) => ({
         title: item.title,
-        description: item.description ?? "",
+        description: (item.description?.trim() || item.title) ?? "",
         icon: item.icon_key ?? "sparkles",
       })),
-      images: cat.experience_items
+      images: (cat.advantage_images ?? [])
         .filter((item) => item.image_url)
         .map((item) => ({
           src: item.image_url as string,
-          alt: item.title,
+          alt: item.title ?? "",
         })),
     },
     venues: {
