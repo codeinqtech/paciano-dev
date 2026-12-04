@@ -3,14 +3,12 @@ import { motion } from "framer-motion";
 import logo from "@/images/paciano-logo.png";
 import ButtonLeaf from "@/images/footerbutton-leaf.png";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
-
+import { homeHref, toAppPath } from "@/lib/appBase";
 import { socialIconMap } from "@/utils/socialIcons";
 import { API_URL } from "@/config/api";
 
-
+import footerArchitecture from "@/images/footer-architecture.png";
 import footerLeaf from "@/images/location-left-leaves.png";
-import { toAppPath } from "@/lib/appBase";
-import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
 
 const exploreLinks = [
   "Home",
@@ -85,10 +83,8 @@ function LuxurySocialButton({
         group
         relative
         flex
-        h-[38px]
-        w-[38px]
-        lg:h-[46px]
-        lg:w-[46px]
+        h-[46px]
+        w-[46px]
         items-center
         justify-center
         rounded-full
@@ -177,8 +173,7 @@ function LuxurySocialButton({
           flex
           items-center
           justify-center
-          text-[15px]
-          lg:text-[17px]
+          text-[17px]
         "
       >
         {icon}
@@ -266,8 +261,7 @@ function FooterLink({
         items-center
 
         font-manrope
-        text-[12px]
-        lg:text-[14px]
+        text-[14px]
         font-light
         leading-[1.8]
 
@@ -332,20 +326,9 @@ type SocialLink = {
 type FooterProps = {
   /** Pull footer over the contact location panorama with a raised 3D lip */
   contactOverlap?: boolean;
-  /** Home: map card overlaps the top of the footer on mobile */
-  homeLocationMapOverlap?: boolean;
 };
 
-export default function Footer({
-  contactOverlap = false,
-  homeLocationMapOverlap = false,
-}: FooterProps) {
-  const overlapClass = contactOverlap
-    ? "z-40 -mt-6 rounded-none shadow-[0_-32px_70px_rgba(0,0,0,0.55),0_-10px_28px_rgba(0,0,0,0.35)] sm:-mt-8 lg:-mt-10"
-    : homeLocationMapOverlap
-      ? "z-20 -mt-[52px] max-md:z-40 max-md:-mt-[7.5rem] max-md:pt-[6.5rem]"
-      : "z-20 -mt-[52px]";
-
+export default function Footer({ contactOverlap = false }: FooterProps) {
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
 
   useEffect(() => {
@@ -363,8 +346,6 @@ export default function Footer({
 
         const result = await response.json();
 
-        console.log("Footer API Response:", result);
-
         if (result.success) {
           setSocialLinks(result.data?.social ?? []);
         }
@@ -376,7 +357,6 @@ export default function Footer({
     fetchSocialLinks();
   }, []);
 
-
   return (
     <>
       <footer
@@ -385,7 +365,7 @@ export default function Footer({
         overflow-hidden
         bg-[#09160F]
         text-[#F4EFE4]
-        ${overlapClass}
+        ${contactOverlap ? "z-40 -mt-6 rounded-none shadow-[0_-32px_70px_rgba(0,0,0,0.55),0_-10px_28px_rgba(0,0,0,0.35)] sm:-mt-8 lg:-mt-10" : "z-20 -mt-[52px]"}
       `}
       >
         {contactOverlap ? (
@@ -401,8 +381,8 @@ export default function Footer({
           </>
         ) : null}
         {/* ==========================================================
-    CINEMATIC FOOTER ATMOSPHERE
-=========================================================== */}
+            CINEMATIC FOOTER ATMOSPHERE
+        =========================================================== */}
 
         <motion.div
           initial={{
@@ -420,12 +400,12 @@ export default function Footer({
             ease: [0.22, 1, 0.36, 1],
           }}
           className="
-    pointer-events-none
-    absolute
-    inset-0
-    z-0
-    bg-[radial-gradient(circle_at_18%_35%,rgba(165,176,140,0.07),transparent_28%),radial-gradient(circle_at_82%_40%,rgba(200,188,130,0.055),transparent_30%)]
-  "
+            pointer-events-none
+            absolute
+            inset-0
+            z-0
+            bg-[radial-gradient(circle_at_18%_35%,rgba(165,176,140,0.07),transparent_28%),radial-gradient(circle_at_82%_40%,rgba(200,188,130,0.055),transparent_30%)]
+          "
         />
         {/* ==========================================================
           TOP BOTANICAL LIGHT
@@ -447,105 +427,12 @@ export default function Footer({
         />
 
         {/* ==========================================================
-    RIGHT CINEMATIC IMAGE
-=========================================================== */}
-
-        {/* <motion.div
-          initial={{
-            opacity: 0,
-            x: 45,
-          }}
-          whileInView={{
-            opacity: 1,
-            x: 0,
-          }}
-          viewport={{
-            once: true,
-            amount: 0.12,
-          }}
-          transition={{
-            duration: 1.8,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          className="
-    pointer-events-none
-    absolute
-    right-0
-    top-0
-    bottom-0
-    z-[1]
-    hidden
-    w-[30%]
-    overflow-hidden
-    lg:block
-  "
-        >
-          <motion.img
-            src={footerArchitecture}
-            alt=""
-            aria-hidden="true"
-            animate={{
-              scale: [1, 1.018, 1],
-              x: [0, -3, 0],
-            }}
-            transition={{
-              duration: 16,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-            className="
-      absolute
-      inset-0
-      h-full
-      w-full
-      object-cover
-      object-[72%_center]
-      opacity-[0.96]
-      saturate-[0.95]
-      contrast-[1.02]
-      brightness-[0.92]
-    "
-          />
-
-        
-          <div
-            className="
-      absolute
-      inset-y-0
-      left-0
-      w-[14%]
-      bg-gradient-to-r
-      from-[#09160F]/[0.9]
-      to-transparent
-    "
-          />
-
-        
-          <div
-            className="
-      absolute
-      inset-x-0
-      bottom-0
-      h-[18%]
-      bg-gradient-to-t
-      from-[#09160F]/[0.55]
-      to-transparent
-    "
-          />
-
-        
-          <div
-            className="
-      absolute
-      inset-0
-      bg-[linear-gradient(to_right,rgba(9,22,15,0.12),transparent_22%,transparent_88%,rgba(9,22,15,0.08))]
-    "
-          />
-        </motion.div> */}
+            RIGHT CINEMATIC IMAGE
+        =========================================================== */}
 
         {/* ==========================================================
-    LEFT BOTANICAL LEAVES
-=========================================================== */}
+            LEFT BOTANICAL LEAVES
+        =========================================================== */}
 
         <motion.img
           src={footerLeaf}
@@ -588,18 +475,18 @@ export default function Footer({
             },
           }}
           className="
-    pointer-events-none
-    absolute
-    left-[-55px]
-    bottom-[42px]
-    z-[8]
-    w-[300px]
-    max-w-none
-    rotate-[-8deg]
-    brightness-[1.18]
-    saturate-[0.82]
-    grayscale-[0.05]
-  "
+            pointer-events-none
+            absolute
+            left-[-55px]
+            bottom-[42px]
+            z-[8]
+            w-[300px]
+            max-w-none
+            rotate-[-8deg]
+            brightness-[1.18]
+            saturate-[0.82]
+            grayscale-[0.05]
+          "
         />
 
         {/* ==========================================================
@@ -607,20 +494,7 @@ export default function Footer({
       ========================================================== */}
 
         <div
-        //   className="
-        //   relative
-        //   z-20
-        //   mx-auto
-        //   w-full
-        //   max-w-[1630px]
-        //   px-6
-        //   pb-7
-        //   pt-[92px]
-        //   sm:px-10
-        //   lg:px-8
-        //   xl:px-0
-        // "
-        className="
+          className="
             relative
             z-20
             mx-auto
@@ -637,9 +511,9 @@ export default function Footer({
             lg:pt-[92px]
             xl:px-10
             2xl:px-0
-            [@media(orientation:landscape)_and_(max-height:700px)]:grid
-            [@media(orientation:landscape)_and_(max-height:700px)]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]
-            [@media(orientation:landscape)_and_(max-height:700px)]:gap-x-6
+            [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:grid
+            [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]
+            [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:gap-x-6
           "
         >
           {/* ========================================================
@@ -664,15 +538,24 @@ export default function Footer({
             }}
             // className="
             //   grid
-            //   gap-8
+            //   grid-cols-1
+            //   justify-items-center
+            //   gap-x-8
+            //   gap-y-10
+            //   text-center
+            //   sm:grid-cols-2
+            //   sm:gap-x-8
+            //   sm:gap-y-12
 
-            //   lg:grid-cols-[400px_220px_220px_220px]
-            //   lg:gap-[42px]
-
+            //   lg:grid-cols-[minmax(0,1.55fr)_repeat(3,minmax(0,1fr))]
+            //   lg:justify-items-stretch
+            //   lg:gap-x-[42px]
+            //   lg:gap-y-12
+            //   lg:text-left
             //   xl:grid-cols-[420px_230px_230px_230px]
-            //   xl:gap-[48px]
+            //   xl:gap-x-[48px]
+            //   [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:contents
             // "
-
             className="
               grid
               grid-cols-1
@@ -683,14 +566,19 @@ export default function Footer({
               sm:grid-cols-2
               sm:gap-x-8
               sm:gap-y-12
-              lg:grid-cols-[minmax(0,1.55fr)_repeat(3,minmax(0,1fr))]
+
+              lg:w-[76%]
+              lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,0.8fr))]
               lg:justify-items-stretch
-              lg:gap-x-[42px]
+              lg:gap-x-6
               lg:gap-y-12
               lg:text-left
-              xl:grid-cols-[420px_230px_230px_230px]
-              xl:gap-x-[48px]
-              [@media(orientation:landscape)_and_(max-height:700px)]:contents
+
+              xl:w-[76%]
+              xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,0.8fr))]
+              xl:gap-x-6
+
+              [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:contents
             "
           >
             {/* ======================================================
@@ -712,12 +600,6 @@ export default function Footer({
                   },
                 },
               }}
-              // className="
-              //   relative
-              //   max-w-[420px]
-              //   pt-0
-              //   lg:pl-12
-              // "
               className="
                 relative
                 flex
@@ -731,11 +613,11 @@ export default function Footer({
                 lg:items-start
                 lg:text-left
                 lg:pl-12
-                [@media(orientation:landscape)_and_(max-height:700px)]:[grid-column:2]
-                [@media(orientation:landscape)_and_(max-height:700px)]:[grid-row:1]
-                [@media(orientation:landscape)_and_(max-height:700px)]:mx-auto
-                [@media(orientation:landscape)_and_(max-height:700px)]:items-center
-                [@media(orientation:landscape)_and_(max-height:700px)]:text-center
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:[grid-column:2]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:[grid-row:1]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:mx-auto
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:items-center
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-center
               "
             >
               {/* ==================================================
@@ -766,6 +648,8 @@ export default function Footer({
                   relative
                   mt-10
                   w-fit
+                  [@media(orientation:portrait)_and_(min-width:700px)_and_(max-width:820px)]:!mt-0
+
               "
               >
                 {/* Soft atmospheric glow */}
@@ -837,7 +721,7 @@ export default function Footer({
                       w-[125px]
                       sm:w-[135px]
                       lg:w-[145px]
-                      [@media(orientation:landscape)_and_(max-height:700px)]:w-[105px]
+                      [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:w-[105px]
                       max-w-full
                       object-contain
                       opacity-95
@@ -925,19 +809,6 @@ export default function Footer({
                     },
                   },
                 }}
-                // className="
-                //   mt-[13px]
-                //   max-w-[400px]
-
-                //   font-manrope
-                //   text-[10px]
-                //   font-light
-                //   leading-[1.85]
-
-                //   text-[#F2EBDD]/[0.68]
-
-                //   sm:text-[14px]
-                // "
                 className="
                   mt-[13px]
                   w-full
@@ -947,7 +818,9 @@ export default function Footer({
                   lg:text-[14px]
                   font-light
                   leading-[1.7]
-                  text-[#F2EBDD]/[0.68]                  
+                  text-[#F2EBDD]/[0.68]
+                  [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:mb-5
+                  [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[13px]                  
                 "
               >
                 A quiet retreat in the heart of Dooars, shaped by forest
@@ -974,7 +847,13 @@ export default function Footer({
                     },
                   },
                 }}
-                className="mt-8 flex flex-wrap items-center gap-3"
+                className="
+                  mt-8
+                  flex
+                  flex-wrap
+                  items-center
+                  gap-3
+                "
               >
                 {socialLinks
                   .filter((social) => social.is_active && social.url?.trim())
@@ -996,8 +875,6 @@ export default function Footer({
                     );
                   })}
               </motion.div>
-
-            
             </motion.div>
             {/* ======================================================
                   EXPLORE
@@ -1018,12 +895,6 @@ export default function Footer({
                   },
                 },
               }}
-              // className="
-              //   relative
-              //   z-[60]
-              //   pt-[48px]
-              //   max-w-[220px]
-              // "
               className="
                 relative
                 z-[60]
@@ -1033,11 +904,11 @@ export default function Footer({
                 pt-0
                 lg:pt-[48px]
                 
-              [@media(orientation:landscape)_and_(max-height:700px)]:[grid-column:1]
-              [@media(orientation:landscape)_and_(max-height:700px)]:[grid-row:1]
-              [@media(orientation:landscape)_and_(max-height:700px)]:self-start
+              [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:[grid-column:1]
+              [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:[grid-row:1]
+              [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:self-start
               "
-              >
+            >
               <div
                 className="
                   mb-7
@@ -1047,19 +918,22 @@ export default function Footer({
                   uppercase
                   tracking-[0.38em]
                   text-[#C8BC82]
+                  [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:mb-5
+                  [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[13px]
                 "
               >
                 Explore
               </div>
 
-              <div 
-              // className="flex flex-col items-start gap-[7px]"
-              className="
+              <div
+                className="
                 flex
                 flex-col
                 items-center
                 gap-[7px]
                 lg:items-start
+                text-[11px]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[13px]
               "
               >
                 {exploreLinks.map((item, index) => (
@@ -1090,23 +964,14 @@ export default function Footer({
                   },
                 },
               }}
-              // className="
-              //   relative
-              //   z-[60]
-              //   pt-[48px]
-              //   max-w-[230px]
-              // "
               className="
                 relative
                 z-[60]
-                w-full
-                min-w-0
+                pt-[48px]
                 max-w-[230px]
-                pt-0
-                lg:pt-[48px]
-                [@media(orientation:landscape)_and_(max-height:700px)]:[grid-column:3]
-                [@media(orientation:landscape)_and_(max-height:700px)]:[grid-row:1]
-                [@media(orientation:landscape)_and_(max-height:700px)]:items-end
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:pt-0
+                [@media(orientation:portrait)_and_(min-width:768px)_and_(max-width:1024px)]:!pt-0
+                [@media(orientation:portrait)_and_(min-width:700px)_and_(max-width:820px)]:!pt-0
               "
             >
               <div
@@ -1118,14 +983,15 @@ export default function Footer({
                   uppercase
                   tracking-[0.38em]
                   text-[#C8BC82]
+                  [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:mb-5
+                  [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[12px]
                 "
               >
                 Experiences
               </div>
 
-              <div 
-              // className="flex flex-col items-start gap-[7px]"
-              className="
+              <div
+                className="
                 flex
                 flex-col
                 items-center
@@ -1161,23 +1027,18 @@ export default function Footer({
                   },
                 },
               }}
-              // className="
-              //   relative
-              //   z-[60]
-              //   pt-[48px]
-              //   max-w-[220px]
-              // "
               className="
                 relative
                 z-[60]
                 w-full
                 min-w-0
-                max-w-[220px]
+                max-w-[180px]
                 pt-0
                 lg:pt-[48px]
-                
-                [@media(orientation:landscape)_and_(max-height:700px)]:[grid-column:1]
-                [@media(orientation:landscape)_and_(max-height:700px)]:[grid-row:2]
+
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:max-w-[220px]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:[grid-column:1]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:[grid-row:2]
                 [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:1100px)]:items-start
                 [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:1100px)]:justify-self-start
                 [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:1100px)]:ml-0
@@ -1192,14 +1053,15 @@ export default function Footer({
                 uppercase
                 tracking-[0.38em]
                 text-[#C8BC82]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:mb-5
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[13px]              
               "
               >
                 Plan Your Stay
               </div>
 
-              <div 
-              // className="flex flex-col items-start gap-[7px]"
-              className="
+              <div
+                className="
                 flex
                 flex-col
                 items-center
@@ -1209,234 +1071,6 @@ export default function Footer({
               >
                 {stayLinks.map(
                   (item, index) => (
-                    //               item === "Book Your Stay" ? (
-                    //                 <motion.a
-                    //                   key={item}
-                    //                   href="#"
-                    //                   initial={{
-                    //                     opacity: 0,
-                    //                     y: 12,
-                    //                   }}
-                    //                   whileInView={{
-                    //                     opacity: 1,
-                    //                     y: 0,
-                    //                   }}
-                    //                   viewport={{
-                    //                     once: true,
-                    //                     amount: 0.65,
-                    //                   }}
-                    //                   transition={{
-                    //                     duration: 0.9,
-                    //                     delay: 0.24 + index * 0.08,
-                    //                     ease: [0.22, 1, 0.36, 1],
-                    //                   }}
-                    //                   whileHover={{
-                    //                     y: -3,
-                    //                     scale: 1.025,
-                    //                   }}
-                    //                   whileTap={{
-                    //                     scale: 0.97,
-                    //                   }}
-                    //                   className="
-                    //                     group
-                    //                     relative
-                    //                     mt-2
-                    //                     inline-flex
-                    //                     h-[42px]
-                    //                     items-center
-                    //                     gap-3
-                    //                     overflow-hidden
-                    //                     rounded-full
-                    //                     border
-                    //                     border-[#C8BC82]/65
-                    //                     bg-[#C8BC82]/[0.055]
-                    //                     px-5
-                    //                     font-manrope
-                    //                     text-[11px]
-                    //                     font-medium
-                    //                     uppercase
-                    //                     tracking-[0.16em]
-                    //                     text-[#D8CB8D]
-                    //                     backdrop-blur-sm
-                    //                     shadow-[0_0_0_rgba(200,188,130,0)]
-                    //                     transition-all
-                    //                     duration-700
-                    //                     ease-[cubic-bezier(.22,1,.36,1)]
-                    //                     hover:border-[#E2D59B]
-                    //                     hover:bg-[#C8BC82]/[0.12]
-                    //                     hover:text-[#FFFDF5]
-                    //                     hover:shadow-[0_10px_35px_rgba(200,188,130,0.13)]
-                    //                   "
-                    //                 >
-                    //                   {/* =====================================================
-                    //                         SOFT INNER GLOW
-                    //                     ====================================================== */}
-
-                    //                   <motion.span
-                    //                     animate={{
-                    //                       opacity: [0.08, 0.18, 0.08],
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 4,
-                    //                       repeat: Infinity,
-                    //                       ease: "easeInOut",
-                    //                     }}
-                    //                     className="
-                    //                       pointer-events-none
-                    //                       absolute
-                    //                       inset-0
-                    //                       rounded-full
-                    //                       bg-[#E8DDAA]/[0.08]
-                    //                       blur-md
-                    //                     "
-                    //                   />
-
-                    //                   {/* =====================================================
-                    //                       MOVING LIGHT SWEEP
-                    //                   ====================================================== */}
-
-                    //                   <motion.span
-                    //                     initial={{
-                    //                       x: "-140%",
-                    //                     }}
-                    //                     animate={{
-                    //                       x: ["-140%", "180%"],
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 3.8,
-                    //                       repeat: Infinity,
-                    //                       repeatDelay: 5.5,
-                    //                       ease: [0.22, 1, 0.36, 1],
-                    //                     }}
-                    //                     className="
-                    //                         pointer-events-none
-                    //                         absolute
-                    //                         inset-y-[-40%]
-                    //                         left-0
-                    //                         w-[28%]
-                    //                         rotate-[18deg]
-                    //                         bg-gradient-to-r
-                    //                         from-transparent
-                    //                         via-[#FFF7D8]/25
-                    //                         to-transparent
-                    //                         blur-[6px]
-                    //                       "
-                    //                   />
-
-                    //                   {/* =====================================================
-                    //                         TEXT
-                    //                     ====================================================== */}
-
-                    //                   <span
-                    //                     className="
-                    //   relative
-                    //   z-10
-                    //   transition-transform
-                    //   duration-700
-                    //   ease-[cubic-bezier(.22,1,.36,1)]
-                    //   group-hover:translate-x-[-1px]
-                    // "
-                    //                   >
-                    //                     {item}
-                    //                   </span>
-
-                    //                   {/* =====================================================
-                    //                       ARROW
-                    //                   ====================================================== */}
-
-                    //                   <motion.span
-                    //                     animate={{
-                    //                       x: [0, 2, 0],
-                    //                       y: [0, -1, 0],
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 2.8,
-                    //                       repeat: Infinity,
-                    //                       ease: "easeInOut",
-                    //                     }}
-                    //                     className="
-                    //                     relative
-                    //                     z-10
-                    //                     flex
-                    //                     h-[22px]
-                    //                     w-[22px]
-                    //                     items-center
-                    //                     justify-center
-                    //                     rounded-full
-                    //                     border
-                    //                     border-[#D8CB8D]/45
-                    //                     bg-[#D8CB8D]/[0.06]
-                    //                     transition-all
-                    //                     duration-700
-                    //                     group-hover:border-[#E8DDAA]/80
-                    //                     group-hover:bg-[#D8CB8D]/[0.16]
-                    //                   "
-                    //                   >
-                    //                     <ArrowUpRight
-                    //                       size={12}
-                    //                       strokeWidth={1.35}
-                    //                       className="
-                    //                         transition-transform
-                    //                         duration-700
-                    //                         ease-[cubic-bezier(.22,1,.36,1)]
-                    //                         group-hover:translate-x-[2px]
-                    //                         group-hover:-translate-y-[2px]
-                    //                       "
-                    //                     />
-                    //                   </motion.span>
-
-                    //                   {/* =====================================================
-                    //                       BOTTOM GOLD LINE
-                    //                   ====================================================== */}
-
-                    //                   <motion.span
-                    //                     initial={{
-                    //                       scaleX: 0,
-                    //                       opacity: 0,
-                    //                     }}
-                    //                     whileHover={{
-                    //                       scaleX: 1,
-                    //                       opacity: 1,
-                    //                     }}
-                    //                     transition={{
-                    //                       duration: 0.7,
-                    //                       ease: [0.22, 1, 0.36, 1],
-                    //                     }}
-                    //                     className="
-                    //   pointer-events-none
-                    //   absolute
-                    //   bottom-0
-                    //   left-[18%]
-                    //   right-[18%]
-                    //   h-px
-                    //   origin-center
-                    //   bg-gradient-to-r
-                    //   from-transparent
-                    //   via-[#E5D79A]
-                    //   to-transparent
-                    // "
-                    //                   />
-
-                    //                   {/* =====================================================
-                    //                 OUTER HOVER RING
-                    //             ====================================================== */}
-
-                    //                   <span
-                    //                     className="
-                    //   pointer-events-none
-                    //   absolute
-                    //   inset-[-4px]
-                    //   rounded-full
-                    //   border
-                    //   border-[#D8CB8D]/0
-                    //   transition-all
-                    //   duration-700
-                    //   group-hover:border-[#D8CB8D]/20
-                    //   group-hover:scale-[1.03]
-                    // "
-                    //                   />
-                    //                 </motion.a>
-                    //               ) : (
                     <FooterLink key={item} delay={0.35 + index * 0.11}>
                       {item}
                     </FooterLink>
@@ -1446,7 +1080,7 @@ export default function Footer({
               </div>
             </motion.div>
           </motion.div>
-          
+
           {/* ==========================================================
               RIGHT EDITORIAL STATEMENT
           =========================================================== */}
@@ -1469,17 +1103,6 @@ export default function Footer({
               delay: 0.2,
               ease: [0.16, 1, 0.3, 1],
             }}
-            // className="
-            // pointer-events-auto
-            // absolute
-            // right-[1.5%]
-            // top-[25%]
-            // z-[30]
-            // hidden
-            // w-[21%]
-            // max-w-[350px]
-            // lg:block
-            // "
             className="
               pointer-events-auto
               relative
@@ -1488,7 +1111,8 @@ export default function Footer({
               mt-14
               flex
               w-full
-              max-w-[350px]
+              max-w-[380px]
+              overflow-visible
               min-w-0
               flex-col
               items-center
@@ -1522,22 +1146,22 @@ export default function Footer({
           ========================================================= */}
 
             <motion.img
-                src={ButtonLeaf}
-                alt=""
-                aria-hidden="true"
-                animate={{
-                  opacity: [0.06, 0.11, 0.06],
-                  x: [0, 4, 0],
-                  y: [0, -3, 0],
-                  rotate: [-7, -5, -7],
-                  scale: [1, 1.025, 1],
-                }}
-                transition={{
-                  duration: 8,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="
+              src={ButtonLeaf}
+              alt=""
+              aria-hidden="true"
+              animate={{
+                opacity: [0.06, 0.11, 0.06],
+                x: [0, 4, 0],
+                y: [0, -3, 0],
+                rotate: [-7, -5, -7],
+                scale: [1, 1.025, 1],
+              }}
+              transition={{
+                duration: 8,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="
                     pointer-events-none
                     absolute
                     -left-[18%]
@@ -1576,18 +1200,52 @@ export default function Footer({
           ========================================================= */}
 
             <motion.div
+              // className="
+              //   relative
+              //   z-10
+              //   font-['Brittany_Signature',cursive]
+              //   text-[#D8CB8D]
+              //   text-[32px]
+              //   leading-[0.9]
+              //   tracking-[0.01em]
+              //   drop-shadow-[0_4px_18px_rgba(0,0,0,0.28)]
+              //   xl:text-[32px]
+              //   [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:1100px)]:ml-[25px]
+              // "
+              // className="
+              //   relative
+              //   z-10
+              //   w-full
+              //   max-w-full
+              //   overflow-visible
+              //   font-['Brittany_Signature',cursive]
+              //   text-[#D8CB8D]
+              //   text-[clamp(27px,7.5vw,32px)]
+              //   leading-[1.25]
+              //   tracking-[0.01em]
+              //   drop-shadow-[0_4px_18px_rgba(0,0,0,0.28)]
+              //   sm:text-[32px]
+              //   sm:leading-[1.2]
+              // "
               className="
                 relative
                 z-10
+                w-full
+                max-w-full
+                overflow-visible
+                py-[6px]
+
                 font-['Brittany_Signature',cursive]
                 text-[#D8CB8D]
-                lg:text-[32px]
-                text-[26px]
-                leading-[0.9]
+                text-[clamp(27px,7.5vw,32px)]
+                leading-[1.25]
                 tracking-[0.01em]
                 drop-shadow-[0_4px_18px_rgba(0,0,0,0.28)]
-                xl:text-[32px]
-                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:1100px)]:ml-[25px]
+
+                sm:text-[32px]
+                sm:leading-[1.2]
+
+                [@media(max-width:1024px)]:!leading-[1.55]
               "
             >
               <motion.span
@@ -1605,7 +1263,9 @@ export default function Footer({
                   delay: 0.45,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="block"
+                className="block
+                [@media(max-width:1024px)]:!leading-[1.5]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[25px]"
               >
                 Slower Days.
               </motion.span>
@@ -1625,17 +1285,17 @@ export default function Footer({
                   delay: 0.45,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-              //   className="
-              //   mt-5
-              //   block
-              //   pl-[8%]
-              // "
-              className="
-                mt-5
-                block
-                whitespace-nowrap
-                pl-[8%]
-              "
+                className="
+                  mt-2
+                  block
+                  whitespace-normal
+                  pl-0
+                  sm:mt-5
+                  sm:whitespace-nowrap
+                  sm:pl-[8%]
+                  [@media(max-width:1024px)]:!leading-[1.5]
+                  [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[25px]
+                "
               >
                 Deeper Connections.
               </motion.span>
@@ -1665,7 +1325,7 @@ export default function Footer({
               className="
               relative
               z-10
-              mt- 
+              mt-7
               block
               h-px
               bg-gradient-to-r
@@ -1698,8 +1358,7 @@ export default function Footer({
               }}
               className="
                 relative
-                z-10
-                mt-5
+                z-10             
                 max-w-[300px]
                 font-manrope
                 text-[12px]
@@ -1708,6 +1367,7 @@ export default function Footer({
                 leading-[1.7]
                 text-[#F2EBDD]/[0.68]                
                 [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:1100px)]:ml-[25px]
+                [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[13px]
               "
             >
               Nature isn't just a destination,
@@ -1716,15 +1376,11 @@ export default function Footer({
             </motion.p>
 
             {/* ========================================================
-              BOOK YOUR STAY BUTTON
-          ========================================================= */}
+                  BOOK YOUR STAY BUTTON
+              ========================================================= */}
 
             <motion.a
-              href="#book"
-              onClick={(e) => {
-                e.preventDefault();
-                requestPacianoBookingPlanner();
-              }}
+              href="#"
               initial={{
                 opacity: 0,
                 x: 20,
@@ -1855,17 +1511,17 @@ export default function Footer({
                   ease: "easeInOut",
                 }}
                 className="
-                pointer-events-none
-                absolute
-                -left-[18px]
-                bottom-[-14px]
-                z-[15]
-                h-[70px]
-                w-[105px]
-                rounded-full
-                bg-black/30
-                blur-[14px]
-              "
+                  pointer-events-none
+                  absolute
+                  -left-[18px]
+                  bottom-[-14px]
+                  z-[15]
+                  h-[70px]
+                  w-[105px]
+                  rounded-full
+                  bg-black/30
+                  blur-[14px]
+                "
               />
 
               {/* ======================================================
@@ -1874,16 +1530,16 @@ export default function Footer({
 
               <span
                 className="
-                relative
-                z-30
-                flex-1
-                text-center
-                whitespace-nowrap
-                transition-transform
-                duration-700
-                ease-[cubic-bezier(.22,1,.36,1)]
-                group-hover:-translate-x-[2px]
-              "
+                  relative
+                  z-30
+                  flex-1
+                  text-center
+                  whitespace-nowrap
+                  transition-transform
+                  duration-700
+                  ease-[cubic-bezier(.22,1,.36,1)]
+                  group-hover:-translate-x-[2px]
+                "
               >
                 Book Your Stay
               </span>
@@ -1956,7 +1612,6 @@ export default function Footer({
               duration: 1,
               delay: 0.6,
             }}
-            
             className="
               mt-8
               border-t
@@ -1964,52 +1619,33 @@ export default function Footer({
               pt-4
               sm:mt-10
               sm:pt-5
-              [@media(orientation:landscape)_and_(max-height:700px)]:col-span-3
-              [@media(orientation:landscape)_and_(max-height:700px)]:mt-6
+              [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:col-span-3
+              [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:mt-6
             "
           >
             <div
-            //   className="
-            //   flex
-            //   flex-col
-            //   gap-4
-            //   text-[13px]
-            //   text-[#F1EBDD]/42
-            //   sm:flex-row
-            //   sm:items-center
-            //   sm:justify-between
-            // "
-            className="
-              flex
-              min-w-0
-              flex-col
-              items-center
-              gap-2
-              text-center
-              text-[11px]
-              lg:text-[13px]
-              text-[#F1EBDD]/42
-              sm:gap-3
-              md:flex-row
-              md:items-center
-              md:justify-between
-              md:gap-4
-              md:text-left
-            "
-            >
-              <span className="transition-colors duration-500 hover:text-[#C8BC82]">© 2025 Paciano. All rights reserved.</span>
-
-              
-            <span
-              // className="
-              //   text-[13px]
-              //   text-[#F1EBDD]/42
-              //   sm:flex-row
-              //   sm:items-center
-              //   sm:justify-between
-              //   transition-colors duration-500
-              // "
               className="
+                flex
+                min-w-0
+                flex-col
+                items-center
+                gap-2
+                text-center
+                text-[11px]
+                lg:text-[13px]
+                text-[#F1EBDD]/42
+                sm:gap-3
+                md:flex-row
+                md:items-center
+                md:justify-between
+                md:gap-4
+                md:text-left
+              "
+            >
+              <span>© 2025 Paciano. All rights reserved.</span>
+
+              <span
+                className="
                 min-w-0
                 text-center
                 text-[13px]
@@ -2018,31 +1654,30 @@ export default function Footer({
                 transition-colors
                 duration-500
               "
-            >
-              Designed & Developed by{" "}
-              <a
-                href="https://codeinq.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="
-                relative
-                inline-block
-                font-medium
-                text-[#C8BC82]/85
-                transition-all
-                duration-700
-                hover:text-[#E9DDA8]
-                hover:drop-shadow-[0_0_7px_rgba(200,188,130,0.65)]
-                hover:drop-shadow-[0_0_12px_rgba(200,188,130,0.35)]
-              "
               >
-                CodeInQ
-              </a>
-            </span>
+                Designed & Developed by{" "}
+                <a
+                  href="https://codeinq.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="
+                    relative
+                    inline-block
+                    font-medium
+                    text-[#C8BC82]/85
+                    transition-all
+                    duration-700
+                    hover:text-[#E9DDA8]
+                    hover:drop-shadow-[0_0_7px_rgba(200,188,130,0.65)]
+                    hover:drop-shadow-[0_0_12px_rgba(200,188,130,0.35)]
+                  "
+                >
+                  CodeInQ
+                </a>
+              </span>
 
-              <div 
-              // className="flex flex-wrap items-center gap-x-4 gap-y-2"
-              className="
+              <div
+                className="
                 flex
                 min-w-0
                 flex-wrap
@@ -2056,16 +1691,7 @@ export default function Footer({
               "
               >
                 <a
-                  href={toAppPath("/admin/login")}
-                  className="transition-colors duration-500 hover:text-[#C8BC82] text-[13px]"
-                >
-                  Admin
-                </a>
-                <span className="hidden sm:inline h-3 w-px bg-[#F4EFE4]/15" />
-
-              
-                <a
-                  href="#"
+                  href={toAppPath("/privacy-policy")}
                   className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
                 >
                   Privacy Policy
@@ -2074,7 +1700,7 @@ export default function Footer({
                 <span className="h-3 w-px bg-[#F4EFE4]/15" />
 
                 <a
-                  href="#"
+                  href={toAppPath("/terms-conditions")}
                   className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
                 >
                   Terms & Conditions
