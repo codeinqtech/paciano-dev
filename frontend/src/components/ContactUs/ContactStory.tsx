@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+// import contactVideo from "@/videos/contact-video.MOV";
+import storyImage from "@/images/contact/video-banner.png";
+import { getApiBaseUrl } from "@/lib/apiBase";
+
+/** Served from `public/videos/` (large file is not bundled at build time). */
+const contactVideoFallback = `${
+  import.meta.env.BASE_URL
+}videos/contact-video.MOV`.replace(/\/{2,}/g, "/");
 import { useContactPageContext } from "@/context/ContactPageContext";
 
 export default function ContactStory() {
