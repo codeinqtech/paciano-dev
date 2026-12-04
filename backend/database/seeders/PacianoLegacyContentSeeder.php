@@ -7,11 +7,14 @@ use App\Models\AboutExperienceItem;
 use App\Models\AboutIntro;
 use App\Models\ContactDetail;
 use App\Models\ContactPageContent;
+use App\Models\EventsCategoryAdvantageImage;
 use App\Models\EventsCategoryExperienceItem;
 use App\Models\EventsCategoryPage;
 use App\Models\EventsCategoryVenueItem;
 use App\Models\EventsLanding;
 use App\Models\EventsLandingAdvantageSlide;
+use App\Models\DiningPage;
+use App\Models\DiningSpaceItem;
 use App\Models\GalleryItem;
 use App\Models\GalleryPage;
 use App\Models\HomeDiningSlide;
@@ -48,6 +51,7 @@ class PacianoLegacyContentSeeder extends Seeder
         $this->seedHomeStays();
         $this->seedHomeDiningSlides();
         $this->seedGallery();
+        $this->seedDiningPage();
         $this->seedEvents();
 
         $this->command?->info('Paciano legacy content and media imported from: '.$this->imageRoot);
@@ -237,6 +241,31 @@ class PacianoLegacyContentSeeder extends Seeder
         }
     }
 
+    private function seedDiningPage(): void
+    {
+        $banner = $this->img('dining/dining-banner.png', 'gallery', 'dining');
+        if ($banner) {
+            DiningPage::singleton()->update(['hero_banner_path' => $banner]);
+        }
+
+        $spaces = [
+            'deck' => 'dining/deck.png',
+            'dining-area' => 'dining/dining-area.png',
+            'lawn' => 'dining/lawn.png',
+            'bar' => 'dining/bar.png',
+        ];
+
+        foreach ($spaces as $slug => $rel) {
+            $path = $this->img($rel, 'gallery', 'dining');
+            if (! $path) {
+                continue;
+            }
+            DiningSpaceItem::query()
+                ->where('slug', $slug)
+                ->update(['image_path' => $path]);
+        }
+    }
+
     private function seedGallery(): void
     {
         $hero = $this->img('gallery/gallery-banner.png', 'gallery', 'page');
@@ -311,7 +340,7 @@ class PacianoLegacyContentSeeder extends Seeder
         ];
 
         foreach ($corpExp as $title => $rel) {
-            $this->updateEventExperience('corporate', $title, $rel);
+            $this->seedEventAdvantageImage('corporate', $title, $rel, $title === 'Conferences & Meetings');
         }
 
         $wedExp = [
@@ -322,7 +351,7 @@ class PacianoLegacyContentSeeder extends Seeder
         ];
 
         foreach ($wedExp as $title => $rel) {
-            $this->updateEventExperience('wedding', $title, $rel);
+            $this->seedEventAdvantageImage('wedding', $title, $rel, $title === 'Wedding Ceremonies');
         }
 
         $corpVenues = [
@@ -348,17 +377,41 @@ class PacianoLegacyContentSeeder extends Seeder
         }
     }
 
-    private function updateEventExperience(string $slug, string $title, string $relativeImage): void
-    {
-        $path = $this->img($relativeImage, 'events', $slug.'-exp');
+    private function seedEventAdvantageImage(
+        string $slug,
+        string $title,
+        string $relativeImage,
+        bool $showOnLanding = false,
+    ): void {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('events_category_advantage_images')) {
+            return;
+        }
+
+        $path = $this->img($relativeImage, 'events', $slug.'-advantage');
         if (! $path) {
             return;
         }
 
-        EventsCategoryExperienceItem::query()
+        $sort = (int) EventsCategoryExperienceItem::query()
             ->where('category_slug', $slug)
             ->where('title', $title)
-            ->update(['image_path' => $path]);
+            ->value('sort_order');
+
+        if ($showOnLanding) {
+            EventsCategoryAdvantageImage::query()
+                ->where('category_slug', $slug)
+                ->update(['show_on_landing' => false]);
+        }
+
+        EventsCategoryAdvantageImage::query()->updateOrCreate(
+            ['category_slug' => $slug, 'title' => $title],
+            [
+                'image_path' => $path,
+                'show_on_landing' => $showOnLanding,
+                'sort_order' => $sort > 0 ? $sort : 10,
+                'is_active' => true,
+            ],
+        );
     }
 
     private function updateEventVenue(string $slug, string $title, string $relativeImage): void

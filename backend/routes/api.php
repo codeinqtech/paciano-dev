@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\EventsPublicController;
 use App\Http\Controllers\Api\EventsAdminController;
 use App\Http\Controllers\Api\GalleryPublicController;
 use App\Http\Controllers\Api\GalleryAdminController;
+use App\Http\Controllers\Api\DiningPublicController;
+use App\Http\Controllers\Api\DiningAdminController;
 use App\Http\Controllers\Api\GoogleReviewPublicController;
 use App\Http\Controllers\Api\HomeSectionsPublicController;
 use App\Http\Controllers\Api\SiteFooterController;
@@ -41,6 +43,7 @@ Route::get('about/page', [AboutPagePublicController::class, 'show']);
 Route::get('google-profile-photo', [GoogleProfilePhotoController::class, 'show']);
 Route::get('events/content', [EventsPublicController::class, 'content']);
 Route::get('gallery/content', [GalleryPublicController::class, 'content']);
+Route::get('dining/content', [DiningPublicController::class, 'content']);
 
 Route::prefix('home')->group(function (): void {
     Route::get('banner-slides', [HomePublicController::class, 'bannerSlides']);
@@ -140,6 +143,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('events/categories/{slug}/experience-items', [EventsAdminController::class, 'storeExperienceItem']);
         Route::post('events/categories/{slug}/experience-items/{id}', [EventsAdminController::class, 'updateExperienceItem']);
         Route::delete('events/categories/{slug}/experience-items/{id}', [EventsAdminController::class, 'destroyExperienceItem']);
+        Route::post('events/categories/{slug}/advantage-images', [EventsAdminController::class, 'storeAdvantageImage']);
+        Route::post('events/categories/{slug}/advantage-images/{id}', [EventsAdminController::class, 'updateAdvantageImage']);
+        Route::delete('events/categories/{slug}/advantage-images/{id}', [EventsAdminController::class, 'destroyAdvantageImage']);
         Route::post('events/categories/{slug}/venue-items', [EventsAdminController::class, 'storeVenueItem']);
         Route::post('events/categories/{slug}/venue-items/{id}', [EventsAdminController::class, 'updateVenueItem']);
         Route::delete('events/categories/{slug}/venue-items/{id}', [EventsAdminController::class, 'destroyVenueItem']);
@@ -153,6 +159,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('gallery/items', [GalleryAdminController::class, 'storeItems']);
         Route::post('gallery/items/{id}', [GalleryAdminController::class, 'updateItem']);
         Route::delete('gallery/items/{id}', [GalleryAdminController::class, 'destroyItem']);
+
+        Route::get('dining/page', [DiningAdminController::class, 'show']);
+        Route::post('dining/page/hero', [DiningAdminController::class, 'updateHero']);
+        Route::post('dining/page/flavours', [DiningAdminController::class, 'updateFlavours']);
+        Route::post('dining/highlights/{id}', [DiningAdminController::class, 'updateHighlight']);
+        Route::post('dining/spaces/{id}', [DiningAdminController::class, 'updateSpace']);
 
         Route::put('contact-page', [ContactPageController::class, 'update']);
         // Contact Details

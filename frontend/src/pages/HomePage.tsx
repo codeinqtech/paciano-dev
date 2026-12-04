@@ -33,6 +33,24 @@ function HomePageInner() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (loading) return;
+
+    const scrollToHashTarget = () => {
+      const raw = window.location.hash.replace(/^#/, "");
+      if (!raw) return;
+      const target = document.getElementById(raw);
+      if (!target) return;
+      window.requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    };
+
+    scrollToHashTarget();
+    window.addEventListener("hashchange", scrollToHashTarget);
+    return () => window.removeEventListener("hashchange", scrollToHashTarget);
+  }, [loading]);
+
   return (
     <PacianoPublicPageShell loading={loading} showContentWhileLoading>
       <Navbar scrolled={scrolled} activeNav="home" />
