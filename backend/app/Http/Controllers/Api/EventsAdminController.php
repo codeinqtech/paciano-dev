@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\EventsCategoryAdvantageImage;
 use App\Models\EventsCategoryExperienceItem;
 use App\Models\EventsCategoryPage;
 use App\Models\EventsCategoryVenueItem;
@@ -39,10 +40,24 @@ class EventsAdminController extends Controller
         }
 
         $payload = app(EventsPublicController::class)->content()->getData(true);
+        $data = $payload['data'] ?? null;
+
+        if (is_array($data) && isset($data['categories']) && is_array($data['categories'])) {
+            foreach (['corporate', 'wedding'] as $slug) {
+                $data['categories'][$slug]['experience_items'] = EventsCategoryExperienceItem::query()
+                    ->where('category_slug', $slug)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn (EventsCategoryExperienceItem $i) => $i->toPublicArray())
+                    ->values()
+                    ->all();
+            }
+        }
 
         return response()->json([
             'success' => true,
-            'data' => $payload['data'] ?? null,
+            'data' => $data,
         ]);
     }
 
@@ -214,6 +229,17 @@ class EventsAdminController extends Controller
             'image' => ['nullable', 'file', 'image', 'max:5120'],
         ]);
 
+        $activeCount = EventsCategoryExperienceItem::query()
+            ->where('category_slug', $slug)
+            ->where('is_active', true)
+            ->count();
+
+        if ($activeCount >= 4) {
+            return response()->json([
+                'message' => 'You can show at most 4 rows on the site. Hide an existing row first.',
+            ], 422);
+        }
+
         $sortOrder = $data['sort_order']
             ?? ((int) EventsCategoryExperienceItem::query()
                 ->where('category_slug', $slug)
@@ -258,7 +284,6 @@ class EventsAdminController extends Controller
 
         $item = EventsCategoryExperienceItem::query()
             ->where('category_slug', $slug)
-            ->where('is_active', true)
             ->findOrFail($id);
 
         $data = $request->validate([
@@ -267,7 +292,24 @@ class EventsAdminController extends Controller
             'icon_key' => ['nullable', 'string', 'in:'.implode(',', self::EXPERIENCE_ICON_KEYS)],
             'show_on_landing' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
+
+        if (
+            array_key_exists('is_active', $data)
+            && $data['is_active']
+            && ! $item->is_active
+        ) {
+            $activeCount = EventsCategoryExperienceItem::query()
+                ->where('category_slug', $slug)
+                ->where('is_active', true)
+                ->count();
+            if ($activeCount >= 4) {
+                return response()->json([
+                    'message' => 'You can show at most 4 rows on the site. Hide another row first.',
+                ], 422);
+            }
+        }
 
         if (! empty($data['show_on_landing'])) {
             EventsCategoryExperienceItem::query()
@@ -294,8 +336,11 @@ class EventsAdminController extends Controller
 
         $item = EventsCategoryExperienceItem::query()
             ->where('category_slug', $slug)
-            ->where('is_active', true)
             ->findOrFail($id);
+
+        if (! $item->is_active) {
+            return response()->json(['success' => true]);
+        }
 
         $item->update(['is_active' => false]);
 
@@ -383,6 +428,107 @@ class EventsAdminController extends Controller
         $this->ensurePermission($request);
 
         $item = EventsCategoryVenueItem::query()
+            ->where('category_slug', $slug)
+            ->where('is_active', true)
+            ->findOrFail($id);
+
+        $item->update(['is_active' => false]);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function storeAdvantageImage(Request $request, string $slug)
+    {
+        $this->ensurePermission($request);
+
+        if (! in_array($slug, ['corporate', 'wedding'], true)) {
+            abort(404);
+        }
+
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:200'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'show_on_landing' => ['nullable', 'boolean'],
+            'image' => ['required', 'file', 'image', 'max:5120'],
+        ]);
+
+        $sortOrder = $data['sort_order']
+            ?? ((int) EventsCategoryAdvantageImage::query()
+                ->where('category_slug', $slug)
+                ->max('sort_order')) + 10;
+
+        $showOnLanding = (bool) ($data['show_on_landing'] ?? false);
+        if ($showOnLanding) {
+            EventsCategoryAdvantageImage::query()
+                ->where('category_slug', $slug)
+                ->update(['show_on_landing' => false]);
+        }
+
+        $stored = app(HomeMediaService::class)->storeEventImage(
+            $request->file('image'),
+            $slug.'-advantage',
+        );
+
+        $item = EventsCategoryAdvantageImage::query()->create([
+            'category_slug' => $slug,
+            'title' => $data['title'] ?? null,
+            'image_path' => $stored['file_path'],
+            'show_on_landing' => $showOnLanding,
+            'sort_order' => $sortOrder,
+            'is_active' => true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $item->fresh()->toPublicArray(),
+        ], 201);
+    }
+
+    public function updateAdvantageImage(Request $request, string $slug, int $id)
+    {
+        $this->ensurePermission($request);
+
+        $item = EventsCategoryAdvantageImage::query()
+            ->where('category_slug', $slug)
+            ->where('is_active', true)
+            ->findOrFail($id);
+
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:200'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'show_on_landing' => ['nullable', 'boolean'],
+        ]);
+
+        if (
+            array_key_exists('show_on_landing', $data)
+            && $data['show_on_landing']
+        ) {
+            EventsCategoryAdvantageImage::query()
+                ->where('category_slug', $slug)
+                ->where('id', '!=', $id)
+                ->update(['show_on_landing' => false]);
+        }
+
+        $item->fill($data);
+
+        if ($request->hasFile('image')) {
+            $stored = app(HomeMediaService::class)->storeEventImage(
+                $request->file('image'),
+                $slug.'-advantage',
+            );
+            $item->image_path = $stored['file_path'];
+        }
+
+        $item->save();
+
+        return response()->json(['success' => true, 'data' => $item->fresh()->toPublicArray()]);
+    }
+
+    public function destroyAdvantageImage(Request $request, string $slug, int $id)
+    {
+        $this->ensurePermission($request);
+
+        $item = EventsCategoryAdvantageImage::query()
             ->where('category_slug', $slug)
             ->where('is_active', true)
             ->findOrFail($id);

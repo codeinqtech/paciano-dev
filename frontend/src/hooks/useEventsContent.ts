@@ -39,6 +39,16 @@ export type EventsExperienceItemCms = {
   image_url: string | null;
   show_on_landing: boolean;
   sort_order: number;
+  is_active?: boolean;
+};
+
+export type EventsAdvantageImageCms = {
+  id: number;
+  category_slug: string;
+  title: string | null;
+  image_url: string | null;
+  show_on_landing: boolean;
+  sort_order: number;
 };
 
 export type EventsVenueItemCms = {
@@ -78,6 +88,7 @@ export type EventsCategoryCms = {
     };
   };
   experience_items: EventsExperienceItemCms[];
+  advantage_images: EventsAdvantageImageCms[];
   venue_items: EventsVenueItemCms[];
   landing_preview_image_url: string | null;
 };

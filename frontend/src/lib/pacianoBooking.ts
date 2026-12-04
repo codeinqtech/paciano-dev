@@ -264,8 +264,19 @@ export function initPacianoBookingPrefsSync(): void {
   }
 }
 
-/** Open the on-site booking planner modal (Navbar listens for this). */
+let bookingPlannerOpenHandler: (() => void) | null = null;
+
+/** Navbar registers the live modal opener (preferred over the window event). */
+export function registerPacianoBookingPlannerOpen(handler: (() => void) | null): void {
+  bookingPlannerOpenHandler = handler;
+}
+
+/** Open the on-site booking planner modal (Plan Your Stay / Book Your Stay). */
 export function requestPacianoBookingPlanner(): void {
+  if (bookingPlannerOpenHandler) {
+    bookingPlannerOpenHandler();
+    return;
+  }
   window.dispatchEvent(new CustomEvent(PACIANO_BOOKING_PLANNER_EVENT));
 }
 

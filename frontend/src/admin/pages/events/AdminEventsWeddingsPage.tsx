@@ -7,6 +7,7 @@ export function AdminEventsWeddingsPage() {
       pageTitle="Weddings"
       venuesSectionLabel="CELEBRATION SPACES"
       landingSectionLabel="Weddings"
+      featureTypesTabLabel="Wedding types"
     />
   );
 }

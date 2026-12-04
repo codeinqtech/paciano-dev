@@ -25,16 +25,16 @@ export default function ContactPage() {
   return (
     <PacianoPublicPageShell loading={loading}>
       <ContactPageProvider page={page} details={details}>
-        <Navbar scrolled={scrolled} activeNav="contact" />
-        <main style={{ background: PARCHMENT }}>
-          <ContactHero />
+      <Navbar scrolled={scrolled} activeNav="contact" />
+      <main style={{ background: PARCHMENT }}>
+        <ContactHero />
           <ContactInfo />
           <ContactForm />
           <ContactStory />
-          <div className="relative isolate">
-            <Footer contactOverlap />
-          </div>
-        </main>
+        <div className="relative isolate">
+          <Footer contactOverlap />
+        </div>
+      </main>
       </ContactPageProvider>
     </PacianoPublicPageShell>
   );
