@@ -17,6 +17,7 @@ import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
 import { useSiteFooter } from "@/hooks/useSiteFooter";
 import { PACIANO_GOOGLE_MAPS_PLACE_URL } from "@/lib/pacianoGoogleMaps";
 
+
 const exploreNav = [
   { label: "Home", href: toAppPath("/") },
   { label: "Stay", href: toAppPath("/stay") },
