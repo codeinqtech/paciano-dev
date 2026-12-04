@@ -25,6 +25,7 @@ import { AdminEventsLandingPage } from "@/admin/pages/events/AdminEventsLandingP
 import { AdminEventsCorporatePage } from "@/admin/pages/events/AdminEventsCorporatePage";
 import { AdminEventsWeddingsPage } from "@/admin/pages/events/AdminEventsWeddingsPage";
 import { AdminGalleryPage } from "@/admin/pages/gallery/AdminGalleryPage";
+// import { AdminTandCGeneralTab } from "@/admin/pages/tandc/AdminTandCGeneralTab";
 
 import AboutUsPage from "@/pages/AboutUsPage";
 import StayPage from "@/pages/StayPage";
@@ -33,6 +34,7 @@ import EventCategoryPage from "@/pages/EventCategoryPage";
 import GalleryPage from "@/pages/GalleryPage";
 import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 import TermsConditionsPage from "@/pages/TermsConditionsPage";
+import AdminTermsAndCondition from "./admin/pages/tandc/AdminTermsAndCondition";
 
 export default function App() {
   return (
@@ -89,7 +91,8 @@ export default function App() {
         <Route path="events/weddings" element={<AdminEventsWeddingsPage />} />
         <Route path="gallery" element={<AdminGalleryPage />} />
         <Route path="contact" element={<AdminContactUsSection />} />
-        
+
+        <Route path="tandc" element={<AdminTermsAndCondition />} />
           
         
         
