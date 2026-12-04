@@ -1,15 +1,12 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import logo from "@/images/paciano-logo.png";
 import ButtonLeaf from "@/images/footerbutton-leaf.png";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 
-import {
-  FaInstagram,
-  FaFacebook,
-  FaYoutube,
-  FaLinkedinIn,
-} from "react-icons/fa";
+import { socialIconMap } from "@/utils/socialIcons";
+import { API_URL } from "@/config/api";
+
 
 import footerLeaf from "@/images/location-left-leaves.png";
 import { toAppPath } from "@/lib/appBase";
@@ -51,17 +48,17 @@ const experienceLinks = [
 function LuxurySocialButton({
   icon,
   label,
-  href,
+  url,
   delay = 0,
 }: {
   icon: React.ReactNode;
   label: string;
-  href: string;
+  url: string;
   delay?: number;
 }) {
   return (
     <motion.a
-      href={href}
+      href={url}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
@@ -345,6 +342,14 @@ function FooterLink({
   );
 }
 
+type SocialLink = {
+  id: number;
+  platform: string;
+  url: string;
+  sort_order: number;
+  is_active: boolean;
+};
+
 type FooterProps = {
   /** Pull footer over the contact location panorama with a raised 3D lip */
   contactOverlap?: boolean;
@@ -372,6 +377,37 @@ export default function Footer({
     : homeLocationMapOverlap
       ? "z-20 -mt-[52px] max-md:z-40 max-md:-mt-[7.5rem] max-md:pt-[6.5rem]"
       : "z-20 -mt-[52px]";
+
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+
+  useEffect(() => {
+    const fetchSocialLinks = async () => {
+      try {
+        const response = await fetch(API_URL("/site-footer"), {
+          headers: {
+            Accept: "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`API Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        console.log("Footer API Response:", result);
+
+        if (result.success) {
+          setSocialLinks(result.data?.social ?? []);
+        }
+      } catch (error) {
+        console.error("Social Links Error:", error);
+      }
+    };
+
+    fetchSocialLinks();
+  }, []);
+
 
   return (
     <>
@@ -968,47 +1004,30 @@ export default function Footer({
                     },
                   },
                 }}
-                // className="
-                //   mt-8
-                //   flex
-                //   items-center
-                //   gap-3
-                // "
-                className="
-                  mt-8
-                  flex
-                  flex-wrap
-                  items-center
-                  gap-3
-                "
+                className="mt-8 flex flex-wrap items-center gap-3"
               >
-                {socialByPlatform.map((row, index) => {
-                  const platform = row.platform?.toLowerCase() ?? "";
-                  const icon =
-                    platform === "instagram" ? (
-                      <FaInstagram />
-                    ) : platform === "facebook" ? (
-                      <FaFacebook />
-                    ) : platform === "youtube" ? (
-                      <FaYoutube />
-                    ) : platform === "linkedin" ? (
-                      <FaLinkedinIn />
-                    ) : (
-                      <FaInstagram />
+                {socialLinks
+                  .filter((social) => social.is_active && social.url?.trim())
+                  .sort((a, b) => a.sort_order - b.sort_order)
+                  .map((social, index) => {
+                    const icon =
+                      socialIconMap[social.platform.toLowerCase().trim()];
+
+                    if (!icon) return null;
+
+                    return (
+                      <LuxurySocialButton
+                        key={social.id}
+                        label={social.platform}
+                        icon={icon}
+                        url={social.url}
+                        delay={index * 0.22}
+                      />
                     );
-                  const label =
-                    platform.charAt(0).toUpperCase() + platform.slice(1);
-                  return (
-                    <LuxurySocialButton
-                      key={`${row.platform}-${row.id}-${index}`}
-                      label={label}
-                      href={row.url?.trim() || "#"}
-                      icon={icon}
-                      delay={index * 0.22}
-                    />
-                  );
-                })}
+                  })}
               </motion.div>
+
+            
             </motion.div>
             {/* ======================================================
                   EXPLORE
@@ -1746,12 +1765,7 @@ export default function Footer({
               duration: 1,
               delay: 0.6,
             }}
-            // className="
-            //   mt-10
-            //   border-t
-            //   border-[#D5CA9A]/18
-            //   pt-5
-            // "
+            
             className="
               mt-8
               border-t
