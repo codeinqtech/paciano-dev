@@ -4,21 +4,42 @@ import TermsClosingEmblem from "@/images/termsconditions/terms-closing-emblem.pn
 
 import {
   BedDouble,
-  CreditCard,
-  CalendarX,
+  Clock3,
+  LogOut,
   UsersRound,
+  IdCard,
+  CarFront,
+  Cigarette,
+  WalletCards,
+  UtensilsCrossed,
+  UserRoundCheck,
+  PawPrint,
+  Waves,
   ShieldCheck,
-  Sprout,
-  FileText,
+  Trees,
+  Scale,
   CalendarDays,
+  FileText,
+  Lock,
+  CreditCard,
+  Calendar,
+  AlertCircle,
+  Info,
+  HelpCircle,
 } from "lucide-react";
-
-// Optional landscape image at the bottom.
-// Import your existing mist mountain image and pass it as a prop.
 
 const GOLD = "#D9AD55";
 const FOREST = "#183522";
 const PARCHMENT = "#F8F3E9";
+
+type TermsSection = {
+  id: number;
+  icon: string | null;
+  label: string;
+  content: string | null;
+  is_active: boolean | number | string;
+  sort_order?: number;
+};
 
 type TermsItem = {
   number: string;
@@ -27,57 +48,31 @@ type TermsItem = {
   Icon: React.ElementType;
 };
 
-const policies: TermsItem[] = [
-  {
-    number: "01",
-    title: "Bookings & Reservations",
-    description:
-      "All bookings are subject to availability and confirmation. We reserve the right to modify or cancel a reservation in case of unforeseen circumstances.",
-    Icon: BedDouble,
-  },
-  {
-    number: "02",
-    title: "Payments",
-    description:
-      "Payments must be made through the approved modes available on our website or as communicated by our team. For certain bookings, an advance payment may be required.",
-    Icon: CreditCard,
-  },
-  {
-    number: "03",
-    title: "Cancellation & Refunds",
-    description:
-      "Cancellations are governed by our cancellation policy, which may vary based on the type of booking, season, and applicable offers.",
-    Icon: CalendarX,
-  },
-  {
-    number: "04",
-    title: "Guest Conduct",
-    description:
-      "We expect all guests to maintain decorum and respect the property, staff, and other guests. Any activity that causes damage, disturbance, or violation of local laws may lead to termination of your stay.",
-    Icon: UsersRound,
-  },
-  {
-    number: "05",
-    title: "Property Use",
-    description:
-      "The facilities and amenities at Paciano are for the exclusive use of registered guests. Commercial use, unauthorized events, or activities are not permitted without prior written consent.",
-    Icon: ShieldCheck,
-  },
-  {
-    number: "06",
-    title: "Liability",
-    description:
-      "While we take due care to ensure a safe and pleasant stay, Paciano shall not be liable for any loss, injury, or damage to personal belongings during your stay.",
-    Icon: Sprout,
-  },
-  {
-    number: "07",
-    title: "Changes to Terms",
-    description:
-      "We may update these Terms & Conditions from time to time. The updated version will be available on this page with the revised date.",
-    Icon: FileText,
-  },
-];
+const iconMap: Record<string, React.ElementType> = {
+  "bed-double": BedDouble,
+  "clock-3": Clock3,
+  "log-out": LogOut,
+  "users-round": UsersRound,
+  "id-card": IdCard,
+  "car-front": CarFront,
+  cigarette: Cigarette,
+  "wallet-cards": WalletCards,
+  "utensils-crossed": UtensilsCrossed,
+  "user-round-check": UserRoundCheck,
+  "paw-print": PawPrint,
+  waves: Waves,
+  "shield-check": ShieldCheck,
+  trees: Trees,
+  scale: Scale,
+  "calendar-days": CalendarDays,
+  "file-text": FileText,
+  lock: Lock,
+  "credit-card": CreditCard,
+  calendar: Calendar,
+  "alert-circle": AlertCircle,
+  info: Info,
+  "help-circle": HelpCircle,
+};
 
 const containerVariants = {
   hidden: {},
@@ -138,7 +133,6 @@ function TermsIcon({
         md:h-[68px] md:w-[68px]
       "
     >
-      {/* DIAMOND BACKGROUND */}
       <div
         className="
           absolute inset-[5px]
@@ -155,7 +149,6 @@ function TermsIcon({
         "
       />
 
-      {/* INNER ICON */}
       <motion.div
         animate={
           reduceMotion
@@ -213,7 +206,6 @@ function PolicyRow({
         md:py-[17px]
       "
     >
-      {/* GOLDEN TIMELINE MARKER */}
       <div
         className="
           absolute left-[25px] top-1/2
@@ -229,12 +221,10 @@ function PolicyRow({
         "
       />
 
-      {/* ICON */}
       <div className="relative z-10 flex justify-center">
         <TermsIcon Icon={Icon} index={index} reduceMotion={reduceMotion} />
       </div>
 
-      {/* TEXT CONTENT */}
       <div
         className="
           min-w-0
@@ -245,17 +235,6 @@ function PolicyRow({
         "
       >
         <div className="mb-1 flex flex-wrap items-baseline gap-x-3">
-          {/* <span
-            className="
-              font-['Cormorant_Garamond']
-              text-[10px] tracking-[0.16em]
-              text-[#B18A43]/75
-              sm:text-[11px]
-            "
-          >
-            {item.number}
-          </span> */}
-
           <h3
             className="
               font-['Cormorant_Garamond']
@@ -272,11 +251,12 @@ function PolicyRow({
 
         <p
           className="
-            max-w-[850px]
+            w-full max-w-none
+            whitespace-pre-line
             font-manrope
             text-[13px]
             leading-[1.8]
-            text-[#50584F]            
+            text-[#50584F]
             sm:text-[12px]
             md:text-[13px]
             md:leading-[1.8]
@@ -309,7 +289,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
         shadow-[0_12px_35px_rgba(71,72,43,0.07)]
       "
     >
-      {/* SUBTLE DECORATIVE BACKGROUND */}
       <div
         aria-hidden="true"
         className="
@@ -324,7 +303,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
         }}
       />
 
-      {/* CONTENT GRID */}
       <div
         className="
           relative z-10
@@ -336,7 +314,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
           md:min-h-[170px]
         "
       >
-        {/* DOCUMENT EMBLEM */}
         <div
           className="
             relative flex items-center justify-center
@@ -346,7 +323,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
             overflow-hidden
           "
         >
-          {/* GOLDEN AMBIENT GLOW */}
           <div
             className="
               absolute
@@ -358,7 +334,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
             "
           />
 
-          {/* DOCUMENT IMAGE */}
           <motion.img
             src={TermsClosingEmblem}
             alt="Golden Terms and Conditions document emblem"
@@ -387,7 +362,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
           />
         </div>
 
-        {/* GOLDEN VERTICAL DIVIDER */}
         <div
           className="
             hidden sm:block
@@ -403,7 +377,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
           "
         />
 
-        {/* INFORMATION */}
         <div
           className="
             relative
@@ -414,7 +387,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
             lg:px-11
           "
         >
-          {/* EYEBROW */}
           <div className="mb-3 flex items-center gap-3">
             <span
               className="
@@ -431,7 +403,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
             <span className="h-px w-7 bg-[#B7A16A]/60" />
           </div>
 
-          {/* DATE */}
           <p
             className="
               font-['Cormorant_Garamond']
@@ -443,13 +414,10 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
             "
           >
             <span className="font-semibold">Last Updated</span>
-
             <span className="mx-2 text-[#B5A477]">|</span>
-
             <span className="font-medium">{lastUpdated}</span>
           </p>
 
-          {/* DESCRIPTION */}
           <p
             className="
               mt-3
@@ -467,7 +435,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
             you.
           </p>
 
-          {/* EMAIL */}
           <a
             href="mailto:info@paciano.in"
             className="
@@ -496,7 +463,6 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
         </div>
       </div>
 
-      {/* BOTTOM GOLDEN HAIRLINE */}
       <div
         className="
           absolute bottom-0 left-[8%] right-[8%]
@@ -514,11 +480,15 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
 type TermsContentProps = {
   landscapeSrc?: string;
   lastUpdated?: string;
+  content?: string | null;
+  sections?: TermsSection[];
 };
 
 export default function TermsContent({
   landscapeSrc,
   lastUpdated = "19 November 2026",
+  content,
+  sections = [],
 }: TermsContentProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = Boolean(useReducedMotion());
@@ -527,6 +497,17 @@ export default function TermsContent({
     once: true,
     amount: 0.08,
   });
+
+  const activeSections = sections
+    .filter(
+      (section) =>
+        section.is_active === true ||
+        section.is_active === 1 ||
+        section.is_active === "1"
+    )
+    .sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    );
 
   return (
     <section
@@ -541,7 +522,6 @@ export default function TermsContent({
         lg:pt-10
       "
     >
-      {/* SUBTLE PARCHMENT TEXTURE */}
       <div
         className="pointer-events-none absolute inset-0 -z-10 opacity-[0.23]"
         style={{
@@ -551,7 +531,6 @@ export default function TermsContent({
         }}
       />
 
-      {/* SOFT CENTER LIGHT */}
       <div
         className="
           pointer-events-none absolute
@@ -564,18 +543,17 @@ export default function TermsContent({
         "
       />
 
-      {/* MAIN CONTENT */}
       <div
         className="
           relative mx-auto
-          w-full max-w-[1050px]
+          w-full max-w-[1320px]
           px-5
           sm:px-8
           md:px-10
           lg:px-12
+          xl:px-14
         "
       >
-        {/* INTRODUCTION */}
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 22 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
@@ -592,28 +570,27 @@ export default function TermsContent({
           "
         >
           <p
-            className="              
-                mx-auto
-                mb-0 md:mb-10
-                max-w-[760px]
-                px-2
-                text-center
-                font-['Cormorant_Garamond']
-                text-[16px]
-                sm:text-[17px]
-                md:text-[19px]
-                font-medium italic
-                leading-[1.45]
-                tracking-[0.005em]
-                text-[#171B16]
-      
+            className="
+              mx-auto
+              mb-0 md:mb-10
+              max-w-[760px]
+              px-2
+              text-center
+              whitespace-pre-line
+              font-['Cormorant_Garamond']
+              text-[16px]
+              sm:text-[17px]
+              md:text-[19px]
+              font-medium italic
+              leading-[1.45]
+              tracking-[0.005em]
+              text-[#171B16]
             "
           >
-            By using our website, services, or making a booking at Paciano, you
-            agree to the following terms and conditions.
+            {content?.trim() ||
+              "By using our website, services, or making a booking at Paciano, you agree to the following terms and conditions."}
           </p>
 
-          {/* GOLDEN DIVIDER */}
           <div className="mt-4 flex items-center justify-center gap-3 sm:mt-5">
             <span className="h-px w-12 bg-gradient-to-r from-transparent to-[#D9AD55]" />
 
@@ -635,9 +612,7 @@ export default function TermsContent({
           </div>
         </motion.div>
 
-        {/* POLICY TIMELINE */}
-        <div className="relative mx-auto max-w-[900px]">
-          {/* VERTICAL GOLDEN LINE */}
+        <div className="relative mx-auto w-full max-w-[1180px]">
           <motion.div
             initial={reduceMotion ? false : { scaleY: 0, opacity: 0 }}
             animate={isInView ? { scaleY: 1, opacity: 1 } : {}}
@@ -664,37 +639,44 @@ export default function TermsContent({
             initial="hidden"
             animate={isInView ? "visible" : "hidden"}
           >
-            {policies.map((item, index) => (
-              <PolicyRow
-                key={item.number}
-                item={item}
-                index={index}
-                reduceMotion={reduceMotion}
-              />
-            ))}
+            {activeSections.map((section, index) => {
+              const item: TermsItem = {
+                number: String(index + 1).padStart(2, "0"),
+                title: section.label,
+                description: section.content ?? "",
+                Icon: iconMap[section.icon ?? ""] ?? ShieldCheck,
+              };
+
+              return (
+                <PolicyRow
+                  key={section.id}
+                  item={item}
+                  index={index}
+                  reduceMotion={reduceMotion}
+                />
+              );
+            })}
           </motion.div>
         </div>
-        {/* TERMS & CONDITIONS UPDATE CARD */}
+
         <TermsUpdateCard lastUpdated={lastUpdated} />
       </div>
 
-      {/* MISTY MOUNTAIN TRANSITION */}
       {landscapeSrc && (
         <motion.div
           initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1.5 }}
           className="
-      relative isolate
-      h-[145px] w-full
-      overflow-hidden
-      bg-[#102619]
-      sm:h-[175px]
-      md:h-[205px]
-      lg:h-[230px]
-    "
+            relative isolate
+            h-[145px] w-full
+            overflow-hidden
+            bg-[#102619]
+            sm:h-[175px]
+            md:h-[205px]
+            lg:h-[230px]
+          "
         >
-          {/* ZOOMED MOUNTAIN IMAGE */}
           <motion.img
             src={landscapeSrc}
             alt=""
@@ -703,41 +685,39 @@ export default function TermsContent({
             animate={{ scale: 1 }}
             transition={{ duration: 2, ease: "easeOut" }}
             className="
-        absolute
-        -bottom-[5%]
-        left-0
-        h-[175%]
-        w-full
-        max-w-none
-        object-cover
-        object-center
-        sm:h-[165%]
-        md:h-[150%]
-      "
+              absolute
+              -bottom-[5%]
+              left-0
+              h-[175%]
+              w-full
+              max-w-none
+              object-cover
+              object-center
+              sm:h-[165%]
+              md:h-[150%]
+            "
             style={{
               objectPosition: "50% 85%",
             }}
           />
 
-          {/* SOFT TOP BLENDING */}
           <div
             className="
-        pointer-events-none absolute
-        inset-x-0 top-0
-        h-[15%]
-        z-10
-      "
+              pointer-events-none absolute
+              inset-x-0 top-0
+              h-[15%]
+              z-10
+            "
             style={{
               background: "linear-gradient(to bottom, #F8F3E9, transparent)",
             }}
           />
 
-          {/* NATURAL ATMOSPHERIC BLENDING */}
           <div
             className="
-        pointer-events-none absolute
-        inset-0 z-10
-      "
+              pointer-events-none absolute
+              inset-0 z-10
+            "
             style={{
               background:
                 "linear-gradient(to bottom, transparent 55%, rgba(16,38,25,.12) 78%, #102619 100%)",

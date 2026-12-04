@@ -1,5 +1,12 @@
-import React, { useState } from "react";
-import { Save } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Save } from "@/components/common/icons";
+import { FileText, ListPlus } from "lucide-react";
+
+import {
+  getTermsAndCondition,
+  updateTermsAndCondition,
+  type TermsAndConditionData,
+} from "@/admin/services/termsAndConditionService";
 
 import AdminTandCGeneralTab, {
   type TandCGeneralData,
@@ -9,48 +16,223 @@ import AdminTandCSectionTab, {
   type TandCSection,
 } from "./AdminTandCSectionTab";
 
-const AdminTermsAndCondition: React.FC = () => {
+type TabType = "general" | "sections";
 
-  // General Tab State
-  const [generalData, setGeneralData] =
-    useState<TandCGeneralData>({
-      banner: null,
-      content: "",
-    });
+const AdminTermsAndCondition = () => {
+  const [activeTab, setActiveTab] = useState<TabType>("general");
 
-  // Sections Tab State
-  const [sections, setSections] =
-    useState<TandCSection[]>([]);
+  const [generalData, setGeneralData] = useState<TandCGeneralData>({
+    banner: null,
+    bannerUrl: null,
+    removeBanner: false,
+    content: "",
+  });
 
-  const [activeTab, setActiveTab] =
-    useState<"general" | "sections">("general");
+  const [sections, setSections] = useState<TandCSection[]>([]);
 
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-
-  const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
-  const handleSave = async () => {
-    setSuccessMessage("");
+  const tandcTabs = [
+    {
+      id: "general" as const,
+      label: "General",
+      icon: FileText,
+    },
+    {
+      id: "sections" as const,
+      label: "Add More Sections",
+      icon: ListPlus,
+    },
+  ];
+
+  // Load Terms & Conditions data
+  useEffect(() => {
+    const loadTermsAndCondition = async () => {
+      try {
+        setLoading(true);
+        setErrorMessage("");
+
+        const data: TermsAndConditionData | null =
+          await getTermsAndCondition();
+
+        if (!data) {
+          setGeneralData({
+            banner: null,
+            bannerUrl: null,
+            removeBanner: false,
+            content: "",
+          });
+          setSections([]);
+          return;
+        }
+
+        setGeneralData({
+          banner: null,
+          bannerUrl: data.banner_url ?? null,
+          removeBanner: false,
+          content: data.content ?? "",
+        });
+
+        setSections(data.sections ?? []);
+      } catch (error: unknown) {
+        console.error("Terms & Conditions loading error:", error);
+        setErrorMessage(
+          getErrorMessage(
+            error,
+            "Failed to load Terms & Conditions content."
+          )
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadTermsAndCondition();
+  }, []);
+
+  // Handle General tab changes
+  const handleGeneralChange = (
+    field: keyof TandCGeneralData,
+    value: File | string | null
+  ) => {
+    setGeneralData((prev) => ({
+      ...prev,
+      [field]: value,
+      ...(field === "banner" ? { removeBanner: false } : {}),
+    }));
+
     setErrorMessage("");
+    setSuccessMessage("");
+  };
 
+  // Handle Save
+  const handleSave = async () => {
     try {
       setUploading(true);
+      setErrorMessage("");
+      setSuccessMessage("");
 
-      console.log("General Data:", generalData);
-      console.log("Sections Data:", sections);
+      const payload = new FormData();
 
-      // TODO: Backend API integration
+      payload.append("content", generalData.content);
 
-      setSuccessMessage("Terms & Conditions saved successfully.");
-    } catch (error) {
-      console.error(error);
-      setErrorMessage("Failed to save Terms & Conditions.");
+      // Banner upload
+      if (generalData.banner) {
+        payload.append("banner", generalData.banner);
+      }
+
+      // Banner removal
+      payload.append(
+        "remove_banner",
+        generalData.removeBanner ? "1" : "0"
+      );
+
+      // Tell backend that sections are being synchronized,
+      // including when the submitted list is empty.
+      payload.append("sections_present", "1");
+
+      // Submit all sections
+      sections.forEach((section, index) => {
+        // Only send actual database IDs.
+        // Temporary frontend IDs must not be sent as database IDs.
+        if (typeof section.id === "number") {
+          payload.append(
+            `sections[${index}][id]`,
+            String(section.id)
+          );
+        }
+
+        payload.append(
+          `sections[${index}][icon]`,
+          section.icon ?? ""
+        );
+
+        payload.append(
+          `sections[${index}][label]`,
+          section.label
+        );
+
+        payload.append(
+          `sections[${index}][content]`,
+          section.content ?? ""
+        );
+
+        payload.append(
+          `sections[${index}][is_active]`,
+          section.is_active ? "1" : "0"
+        );
+
+        payload.append(
+          `sections[${index}][sort_order]`,
+          String(section.sort_order ?? index)
+        );
+      });
+
+      const updatedData: TermsAndConditionData =
+        await updateTermsAndCondition(payload);
+
+      setGeneralData({
+        banner: null,
+        bannerUrl: updatedData.banner_url ?? null,
+        removeBanner: false,
+        content: updatedData.content ?? "",
+      });
+
+      setSections(updatedData.sections ?? []);
+
+      setSuccessMessage(
+        "Terms & Conditions updated successfully."
+      );
+    } catch (error: unknown) {
+      console.error("Terms & Conditions update error:", error);
+
+      setErrorMessage(
+        getErrorMessage(
+          error,
+          "Failed to update Terms & Conditions."
+        )
+      );
     } finally {
       setUploading(false);
     }
   };
+
+  function getErrorMessage(
+    error: unknown,
+    fallback: string
+  ): string {
+    const axiosError = error as {
+      response?: {
+        data?: {
+          message?: string;
+          errors?: Record<string, string[]>;
+        };
+      };
+      message?: string;
+    };
+
+    const responseData = axiosError.response?.data;
+
+    console.log("Status:", axiosError.response?.status);
+  console.log("Validation Response:", axiosError.response?.data);
+
+    if (responseData?.errors) {
+      const firstError = Object.values(responseData.errors)[0];
+
+      if (firstError?.length) {
+        return firstError[0];
+      }
+    }
+
+    return (
+      responseData?.message ||
+      axiosError.message ||
+      fallback
+    );
+  }
 
   const renderTabContent = () => {
     switch (activeTab) {
@@ -58,12 +240,7 @@ const AdminTermsAndCondition: React.FC = () => {
         return (
           <AdminTandCGeneralTab
             formData={generalData}
-            onChange={(field, value) => {
-              setGeneralData((prev) => ({
-                ...prev,
-                [field]: value,
-              }));
-            }}
+            onChange={handleGeneralChange}
           />
         );
 
@@ -71,7 +248,11 @@ const AdminTermsAndCondition: React.FC = () => {
         return (
           <AdminTandCSectionTab
             sections={sections}
-            onChange={setSections}
+            onChange={(updatedSections) => {
+              setSections(updatedSections);
+              setErrorMessage("");
+              setSuccessMessage("");
+            }}
           />
         );
 
@@ -82,50 +263,49 @@ const AdminTermsAndCondition: React.FC = () => {
 
   return (
     <div className="w-full max-w-[1400px] space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold admin-page-title">
+            Terms & Conditions
+          </h1>
 
-      <div>
-        <h1 className="text-2xl font-bold admin-page-title">
-          Terms & Conditions
-        </h1>
-
-        <p className="mt-2 text-sm text-[#82776B]">
-          Manage your terms and conditions page content.
-        </p>
+          <p className="mt-2 text-sm text-[#82776B]">
+            Manage your Terms & Conditions page content and sections.
+          </p>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-[#E8DFD0] bg-white">
+        {/* Tabs */}
+        <div className="flex gap-1 overflow-x-auto border-b border-[#EDE4D8] bg-[#FAF7F2] px-3 pt-3">
+          {tandcTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
 
-        <div className="flex border-b border-[#E8DFD0]">
-          <button
-            type="button"
-            onClick={() => setActiveTab("general")}
-            className={`px-6 py-4 text-sm font-semibold ${
-              activeTab === "general"
-                ? "border-b-2 border-[#8FAA42] text-[#718A38]"
-                : "text-[#82776B]"
-            }`}
-          >
-            General
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("sections")}
-            className={`px-6 py-4 text-sm font-semibold ${
-              activeTab === "sections"
-                ? "border-b-2 border-[#8FAA42] text-[#718A38]"
-                : "text-[#82776B]"
-            }`}
-          >
-            Add More Sections
-          </button>
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-t-lg border px-4 py-3 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "border-[#E8DFD0] border-b-white bg-white text-[#3D4A22]"
+                    : "border-transparent text-[#6E655C] hover:bg-white/70 hover:text-[#332C26]"
+                }`}
+              >
+                <Icon size={16} />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         <div className="bg-white p-5 md:p-8">
-
           {loading ? (
             <div className="flex min-h-64 items-center justify-center">
-              Loading Terms & Conditions...
+              <p className="text-sm text-[#82776B]">
+                Loading Terms & Conditions content...
+              </p>
             </div>
           ) : (
             <>
@@ -148,7 +328,7 @@ const AdminTermsAndCondition: React.FC = () => {
                   type="button"
                   onClick={handleSave}
                   disabled={uploading}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#8FAA42] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#718A38] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#8FAA42] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#718A38] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Save size={17} />
                   {uploading ? "Saving..." : "Save Changes"}
@@ -156,7 +336,6 @@ const AdminTermsAndCondition: React.FC = () => {
               </div>
             </>
           )}
-
         </div>
       </div>
     </div>

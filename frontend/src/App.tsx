@@ -25,7 +25,7 @@ import { AdminEventsLandingPage } from "@/admin/pages/events/AdminEventsLandingP
 import { AdminEventsCorporatePage } from "@/admin/pages/events/AdminEventsCorporatePage";
 import { AdminEventsWeddingsPage } from "@/admin/pages/events/AdminEventsWeddingsPage";
 import { AdminGalleryPage } from "@/admin/pages/gallery/AdminGalleryPage";
-import { AdminTandCGeneralTab } from "@/admin/pages/tandc/AdminTandCGeneralTab";
+// import { AdminTandCGeneralTab } from "@/admin/pages/tandc/AdminTandCGeneralTab";
 
 import AboutUsPage from "@/pages/AboutUsPage";
 import StayPage from "@/pages/StayPage";
