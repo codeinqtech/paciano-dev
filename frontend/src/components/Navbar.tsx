@@ -11,6 +11,7 @@ import {
   getPacianoBookingPrefs,
   openPacianoBooking,
   PACIANO_BOOKING_PLANNER_EVENT,
+  registerPacianoBookingPlannerOpen,
   savePacianoBookingPrefs,
 } from "@/lib/pacianoBooking";
 
@@ -65,6 +66,11 @@ export default function Navbar({
     openPacianoBooking(prefs);
     setBookingOpen(false);
   };
+
+  useEffect(() => {
+    registerPacianoBookingPlannerOpen(openBookingPlanner);
+    return () => registerPacianoBookingPlannerOpen(null);
+  }, [openBookingPlanner]);
 
   useEffect(() => {
     const onPlanner = () => openBookingPlanner();

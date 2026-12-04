@@ -45,6 +45,7 @@ class EventsCategoryExperienceItem extends Model
             'image_url' => $media->publicUrl($this->image_path),
             'show_on_landing' => $this->show_on_landing,
             'sort_order' => $this->sort_order,
+            'is_active' => (bool) $this->is_active,
         ];
     }
 }

@@ -96,10 +96,15 @@ export function AdminGalleryPage() {
   const [deleteBusyId, setDeleteBusyId] = useState<number | null>(null);
 
   const sortedCategories = useMemo(() => {
-    return [...categories]
-      .filter((c) => c.is_active !== false)
-      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    return [...categories].sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
+    );
   }, [categories]);
+
+  const activeCategories = useMemo(
+    () => sortedCategories.filter((c) => c.is_active !== false),
+    [sortedCategories],
+  );
 
   const atCategoryLimit = useMemo(() => {
     const activeCount = categories.filter((c) => c.is_active !== false).length;
@@ -251,7 +256,7 @@ export function AdminGalleryPage() {
   const removeCategory = async (row: GalleryCategoryRow) => {
     if (
       !window.confirm(
-        `Remove filter “${row.label}”? Images in this category stay saved but the filter button will be hidden.`,
+        `Hide filter “${row.label}”? It stays in this list as Hidden; images in this category are not deleted.`,
       )
     ) {
       return;
@@ -261,7 +266,7 @@ export function AdminGalleryPage() {
       await apiRequest(`/admin/gallery/categories/${row.id}`, {
         method: "DELETE",
       });
-      toast.success("Category removed");
+      toast.success("Category hidden");
       setCategories((prev) =>
         prev.map((c) => (c.id === row.id ? { ...c, is_active: false } : c)),
       );
@@ -546,7 +551,9 @@ export function AdminGalleryPage() {
                     {sortedCategories.map((row) => (
                       <tr
                         key={row.id}
-                        className="border-b border-[#EDE4D8]/60 last:border-0"
+                        className={`border-b border-[#EDE4D8]/60 last:border-0 ${
+                          row.is_active === false ? "bg-[#FAF7F2]/60" : ""
+                        }`}
                       >
                         <td className="px-4 py-3 font-medium text-[#332C26]">
                           {row.icon_prefix ? (
@@ -586,9 +593,17 @@ export function AdminGalleryPage() {
                           </button>
                           <button
                             type="button"
-                            disabled={categoryDeleteBusyId === row.id}
+                            disabled={
+                              row.is_active === false ||
+                              categoryDeleteBusyId === row.id
+                            }
+                            title={
+                              row.is_active === false
+                                ? "Already hidden — use Edit to show again"
+                                : undefined
+                            }
                             onClick={() => removeCategory(row)}
-                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45"
                           >
                             {categoryDeleteBusyId === row.id ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
@@ -690,12 +705,10 @@ export function AdminGalleryPage() {
                   )
                 }
               >
-                {categories.filter((c) => c.is_active !== false).length === 0 ? (
+                {activeCategories.length === 0 ? (
                   <option value="">No categories</option>
                 ) : (
-                  categories
-                    .filter((c) => c.is_active !== false)
-                    .map((c) => (
+                  activeCategories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.label}
                       </option>
@@ -842,9 +855,7 @@ export function AdminGalleryPage() {
                 }))
               }
             >
-              {categories
-                .filter((c) => c.is_active !== false)
-                .map((c) => (
+              {activeCategories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.label}
                   </option>
