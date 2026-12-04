@@ -48,114 +48,6 @@ type TermsItem = {
   Icon: React.ElementType;
 };
 
-<<<<<<< HEAD
-const policies: TermsItem[] = [
-  {
-    number: "01",
-    title: "Check-in/Check-Out timing",
-    description: "Check-in Time: 1:00 PM\nCheck-out Time: 11:00 AM",
-    Icon: BedDouble,
-  },
-  {
-    number: "02",
-    title: "Early Check-in Policy",
-    description:
-      "Early check-in is subject to room availability and will incur a charge of Rs. 750.00/- per hour, applicable for a maximum of 4 hours. In the event that you arrive earlier than the permissible early check-in period, a full day's room tariff will be applicable.",
-    Icon: Clock3,
-  },
-  {
-    number: "03",
-    title: "Late Checkout Policy",
-    description:
-      "Late checkouts between 12 noon and before 4 pm will be charged Rs. 750.00/- per hour. After 4pm, guests will be charged one night’s room rate.",
-    Icon: LogOut,
-  },
-  {
-    number: "04",
-    title: "Family Plan Policy",
-    description:
-      "One Children age 6 and under, sleep free in existing room bedding. Rollaway is charged INR 1000+ taxes per person per night. The maximum number of extra beds/children's cots permitted in a room is One . Children age 6 and under enjoy complimentary buffet breakfast at PIQUANT outlet. .",
-    Icon: UsersRound,
-  },
-  {
-    number: "05",
-    title: "ID Requirement",
-    description:
-      "For security purposes, valid Indian Government approved photo identification with address is required at check-in for all guests occupying the room. Acceptable forms include a driver’s license, passport, Aadhar card, and/or Voter ID. A copy for record will be made of the document at check-in. Foreigners are mandated to provide valid VISA upon arrival before Check-in.",
-    Icon: IdCard,
-  },
-  {
-    number: "06",
-    title: "Parking Policy",
-    description:
-      "Parking is at the owners' risk. Overnight parking is available only for in-house guests free of cost after stipulated security checks. The hotel is not liable in the case of theft of or damage to any parked vehicle(s).",
-    Icon: CarFront,
-  },
-  {
-    number: "07",
-    title: "Smoking Policy",
-    description:
-      "Smoking in Guest room, Public area will attract a penalty of 5,000.00/- INR per occurrence + applicable GST. ",
-    Icon: Cigarette,
-  },
-  {
-    number: "08",
-    title: "Payment Policy",
-    description:
-      "At the time of Check in, Hotel will collect Room and taxes with approved credit card provided at check in or alternative mode of payment provided for the entire stay reserved. Physical presence of the credit card holder is mandatory to utilize the credit card at any point of sale at the hotel. Hotel does not accept cheque payments. By providing the credit card details at the time of reservation, you authorize the hotel to charge the card in case of no show or late cancellation. PAN card is mandatory for any individual making a cash payment of more than Rs. 50,000.00/-.All reservations are to be guaranteed with credit card or advance payment or through deposit. The hotel is authorized to charge no show retentions or charges per reservation in case of non-arrival of guest. Reservation can be cancelled without any charge 72 Hours in advance of check-in date unless specified differently in standard reservation confirmation voucher issued by the hotel. Certain reservations are non-refundable and non-cancellable .In all such case, entire amount including taxes will be charged.",
-    Icon: WalletCards,
-  },
-  {
-    number: "09",
-    title: "Outside Food and Beverage Policy",
-    description:
-      "Hotel does not allow outside food and beverages to be brought in the hotel, Outside food and beverage, consumption by resident guests is considered on their risk and hotel will not be liable for any damage / inconvenience.",
-    Icon: UtensilsCrossed,
-  },
-  {
-    number: "10",
-    title: "Visitor Policy",
-    description:
-      "Hotel does not allow outside visitors, who are not registered with the hotel as occupants inside the guest room corridor or guest rooms. Guests meetings and entertainments are permitted in public area or restaurants only. Photo ID proof and extra occupancy charges are mandatory for registering additional guests.",
-    Icon: UserRoundCheck,
-  },
-  {
-    number: "11",
-    title: "Pet Policy",
-    description:
-      "We are happy to welcome your traveling pet companions only with prior intimation. Pets are allowed to stay with pet owners only in room but pets are not allowed in the bed, sofa or chairs. If any fur is found on the bed, Sofa or chairs, washing charges of INR 2000.00+ applicable taxes will levied on the room rent.",
-    Icon: PawPrint,
-  },
-  {
-    number: "12",
-    title: "Swimming Pool and Hotel Facility Use Policy",
-    description:
-      "Use of recreational facilities, such as the pool, is governed by minimum age requirements. As a general guideline, these services can only be used or requested by guests 15 years of age and above. Guests 15 years of age and under must be accompanied by an adult guardian. Hotel is not liable to provide safety and security of any individual and it is considered that user is medically/physically fit and is trained before utilizing any hotel facility. For hygiene of fellow users, all the guests have to wear proper swimming costumes when using the pool. If you do not have a suitable swimming costume, please feel free to contact our designated pool attendant, who will be happy to assist you in purchasing approved swimwear from the hotel.",
-    Icon: Waves,
-  },
-  {
-    number: "13",
-    title: "Security Policy",
-    description:
-      "The hotel reserves the right of admission. For security reasons, all rooms will be checked once every 24 hours for occupation and usage. Duplicate keys to the guest room will not be issued without the presence of the registered guest(s), and only after the presentation of valid photo identification. Hotel does strict CCTV camera monitoring and CCTV access is prohibited for guest viewing for any reasons. In the unfortunate event that the client’s guests or their guest’s behaviour become unacceptable and causes embarrassment or discomfort to others (guests or hotel staff) management of the hotel reserves the right to have the individual or individuals removed from the hotels premises.",
-    Icon: ShieldCheck,
-  },
-  {
-    number: "14",
-    title: "Natural Landscaping Disclaimer",
-    description:
-      "Hotel is located in dense green landscaped land. The hotel has vast open area. Due to its natural landscape the hotel residents / guests / employees may face concerns with flora and fauna from time to time. Guest are requested to be aware of such aspects and take necessary precautions.",
-    Icon: Trees,
-  },
-  {
-    number: "15",
-    title: "Dispute Resolution and Jurisdiction",
-    description:
-      "If any dispute or differences of opinion arise between the client / guests in relation to or in connection with Paciano, they will undertake negotiation in good faith with a view to resolve the matter. The parties here too shall endeavour to settle all disputes and differences relating to and/ or arising amicably. In the event that the parties failing to resolve any dispute amicably, the same shall be referred to arbitration in accordance with the arbitration and re-conciliation act with all modification and re-enactment thereto as is prevalent in India. and if no amicable resolution or settlement is reached within a period of Ninty (90) days, such disputes and/or differences shall be subject to the exclusive jurisdiction of the courts of High Court at Jalpaiguri only. ",
-    Icon: Scale,
-  },
-];
-=======
 const iconMap: Record<string, React.ElementType> = {
   "bed-double": BedDouble,
   "clock-3": Clock3,
@@ -181,7 +73,6 @@ const iconMap: Record<string, React.ElementType> = {
   info: Info,
   "help-circle": HelpCircle,
 };
->>>>>>> mou-dev
 
 const containerVariants = {
   hidden: {},
@@ -721,13 +612,7 @@ export default function TermsContent({
           </div>
         </motion.div>
 
-<<<<<<< HEAD
-        {/* POLICY TIMELINE */}
         <div className="relative mx-auto w-full max-w-[1180px]">
-          {/* VERTICAL GOLDEN LINE */}
-=======
-        <div className="relative mx-auto w-full max-w-[1180px]">
->>>>>>> mou-dev
           <motion.div
             initial={reduceMotion ? false : { scaleY: 0, opacity: 0 }}
             animate={isInView ? { scaleY: 1, opacity: 1 } : {}}
@@ -754,16 +639,6 @@ export default function TermsContent({
             initial="hidden"
             animate={isInView ? "visible" : "hidden"}
           >
-<<<<<<< HEAD
-            {policies.map((item, index) => (
-              <PolicyRow
-                key={`${item.title}-${index}`}
-                item={item}
-                index={index}
-                reduceMotion={reduceMotion}
-              />
-            ))}
-=======
             {activeSections.map((section, index) => {
               const item: TermsItem = {
                 number: String(index + 1).padStart(2, "0"),
@@ -781,7 +656,6 @@ export default function TermsContent({
                 />
               );
             })}
->>>>>>> mou-dev
           </motion.div>
         </div>
 
