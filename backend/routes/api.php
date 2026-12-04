@@ -9,6 +9,10 @@ use App\Http\Controllers\Api\HomeSectionsAdminController;
 use App\Http\Controllers\Api\GoogleReviewAdminController;
 use App\Http\Controllers\Api\GoogleProfilePhotoController;
 use App\Http\Controllers\Api\AboutPagePublicController;
+use App\Http\Controllers\Api\EventsPublicController;
+use App\Http\Controllers\Api\EventsAdminController;
+use App\Http\Controllers\Api\GalleryPublicController;
+use App\Http\Controllers\Api\GalleryAdminController;
 use App\Http\Controllers\Api\GoogleReviewPublicController;
 use App\Http\Controllers\Api\HomeSectionsPublicController;
 use App\Http\Controllers\Api\SiteFooterController;
@@ -33,6 +37,8 @@ Route::get('contact-details', [ContactDetailController::class, 'indexPublic']);
 Route::get('about/google-reviews', [GoogleReviewPublicController::class, 'aboutReviews']);
 Route::get('about/page', [AboutPagePublicController::class, 'show']);
 Route::get('google-profile-photo', [GoogleProfilePhotoController::class, 'show']);
+Route::get('events/content', [EventsPublicController::class, 'content']);
+Route::get('gallery/content', [GalleryPublicController::class, 'content']);
 
 Route::prefix('home')->group(function (): void {
     Route::get('banner-slides', [HomePublicController::class, 'bannerSlides']);
@@ -122,7 +128,30 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('home/sections/dining/intro', [HomeSectionsAdminController::class, 'diningSectionUpdate']);
         Route::post('home/sections/dining/slides/{id}', [HomeSectionsAdminController::class, 'diningSlideUpdate']);
 
+        Route::get('events', [EventsAdminController::class, 'show']);
+        Route::post('events/landing', [EventsAdminController::class, 'updateLanding']);
+        Route::post('events/landing/previews/{slug}', [EventsAdminController::class, 'updateTypePreview']);
+        Route::post('events/landing/advantage-slides', [EventsAdminController::class, 'storeAdvantageSlide']);
+        Route::post('events/landing/advantage-slides/{id}', [EventsAdminController::class, 'updateAdvantageSlide']);
+        Route::delete('events/landing/advantage-slides/{id}', [EventsAdminController::class, 'destroyAdvantageSlide']);
+        Route::post('events/categories/{slug}/page', [EventsAdminController::class, 'updateCategoryPage']);
+        Route::post('events/categories/{slug}/experience-items', [EventsAdminController::class, 'storeExperienceItem']);
+        Route::post('events/categories/{slug}/experience-items/{id}', [EventsAdminController::class, 'updateExperienceItem']);
+        Route::delete('events/categories/{slug}/experience-items/{id}', [EventsAdminController::class, 'destroyExperienceItem']);
+        Route::post('events/categories/{slug}/venue-items', [EventsAdminController::class, 'storeVenueItem']);
+        Route::post('events/categories/{slug}/venue-items/{id}', [EventsAdminController::class, 'updateVenueItem']);
+        Route::delete('events/categories/{slug}/venue-items/{id}', [EventsAdminController::class, 'destroyVenueItem']);
+
         Route::get('contact-page', [ContactPageController::class, 'show']);
+        Route::get('gallery', [GalleryAdminController::class, 'show']);
+        Route::post('gallery/page', [GalleryAdminController::class, 'updatePage']);
+        Route::post('gallery/categories', [GalleryAdminController::class, 'storeCategory']);
+        Route::post('gallery/categories/{id}', [GalleryAdminController::class, 'updateCategory']);
+        Route::delete('gallery/categories/{id}', [GalleryAdminController::class, 'destroyCategory']);
+        Route::post('gallery/items', [GalleryAdminController::class, 'storeItems']);
+        Route::post('gallery/items/{id}', [GalleryAdminController::class, 'updateItem']);
+        Route::delete('gallery/items/{id}', [GalleryAdminController::class, 'destroyItem']);
+
         Route::put('contact-page', [ContactPageController::class, 'update']);
 
         // Contact Details

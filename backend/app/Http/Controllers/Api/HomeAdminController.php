@@ -326,11 +326,16 @@ class HomeAdminController extends Controller
             }
         }
 
+        unset($data['thumbnail'], $data['video']);
+
         if (isset($data['reviewer_name'])) {
             $data['reviewer_name'] = trim($data['reviewer_name']);
         }
-        if (isset($data['location'])) {
-            $data['location'] = trim($data['location']);
+        if (array_key_exists('location', $data)) {
+            $data['location'] = trim((string) ($data['location'] ?? ''));
+        }
+        if (isset($data['display_title'])) {
+            $data['display_title'] = trim($data['display_title']) ?: null;
         }
 
         $item->update($data);

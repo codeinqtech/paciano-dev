@@ -1,5 +1,10 @@
 import axios from "axios";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  getAuthToken,
+  notifyAuthExpired,
+  setAuthToken,
+} from "@/lib/adminAuthStorage";
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
@@ -12,7 +17,7 @@ const api = axios.create({
 // Automatically attach admin authentication token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("paciano_admin_token");
+    const token = getAuthToken();
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -28,7 +33,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("paciano_admin_token");
+      setAuthToken(null);
+      notifyAuthExpired();
     }
 
     return Promise.reject(error);

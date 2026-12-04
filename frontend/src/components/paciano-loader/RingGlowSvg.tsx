@@ -1,8 +1,9 @@
 /** Matches paciano-loader.png viewBox (1254×1254). */
 const CX = 627;
-const CY = 625;
-const R_INNER = 510;
-const R_OUTER = 546;
+const CY = 627;
+/** Slightly outside the artwork ring (~500px); spacing ~about oct 104% / 118% but tighter. */
+const R_INNER = 532;
+const R_OUTER = 568;
 
 export default function RingGlowSvg() {
   return (

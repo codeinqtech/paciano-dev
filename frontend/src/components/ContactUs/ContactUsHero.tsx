@@ -1,14 +1,13 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   animate,
   motion,
   useMotionValue,
 } from "framer-motion";
 
-import bannerImg from "@/images/contact/contact-banner.png";
 import contactLeafIcon from "@/images/contact/paciano-leaf-gold-transparent.png";
-import { getApiBaseUrl } from "@/lib/apiBase";
+import { useContactPageContext } from "@/context/ContactPageContext";
 
 interface ContactHeroContent {
   banner_image: string | null;
@@ -51,46 +50,10 @@ function CreamJoinFromAbove() {
 }
 
 function ContactHero() {
-  const [content, setContent] = useState<ContactHeroContent | null>(null);
+  const { page } = useContactPageContext();
+  const content = page as ContactHeroContent | null;
 
   const ref = useRef<HTMLElement | null>(null);
-
-  // ==========================================
-  // FETCH CONTACT PAGE CONTENT
-  // ==========================================
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchContactPage = async () => {
-      try {
-        const response = await fetch(
-          `${getApiBaseUrl()}/contact-page`
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch contact page content.");
-        }
-
-        const result = await response.json();
-
-        // Laravel Resource response: { data: {...} }
-        const data = result.data ?? result;
-
-        if (!cancelled) {
-          setContent(data);
-        }
-      } catch (error) {
-        console.error("Contact Hero API Error:", error);
-      }
-    };
-
-    fetchContactPage();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // ==========================================
   // CINEMATIC BACKGROUND ANIMATION
@@ -170,22 +133,24 @@ function ContactHero() {
           scale: cinematicScale,
         }}
       >
-        <img
-          src={content?.banner_image || bannerImg}
-          alt="Paciano Dooars"
-          className="
-            h-full
-            w-full
-            object-cover
-            object-[50%_50%]
-            sm:object-[50%_50%]
-            lg:object-center
-          "
-          style={{
-            filter:
-              "brightness(1.05) saturate(1.08) contrast(1.04)",
-          }}
-        />
+        {content?.banner_image ? (
+          <img
+            src={content.banner_image}
+            alt="Paciano Dooars"
+            className="
+              h-full
+              w-full
+              object-cover
+              object-[50%_50%]
+              sm:object-[50%_50%]
+              lg:object-center
+            "
+            style={{
+              filter:
+                "brightness(1.05) saturate(1.08) contrast(1.04)",
+            }}
+          />
+        ) : null}
       </motion.div>
 
       {/* ==========================================
@@ -419,7 +384,7 @@ function ContactHero() {
               "0 4px 30px rgba(0,0,0,0.30), 0 1px 8px rgba(0,0,0,0.18)",
           }}
         >
-          {content?.heading_one || "Let’s Begin"}
+          {content?.heading_one ?? ""}
           <br />
 
           <motion.span
@@ -453,7 +418,7 @@ function ContactHero() {
               textShadow: "0 4px 30px rgba(0,0,0,0.35)",
             }}
           >
-            {content?.heading_two || "Your Paciano Story."}
+            {content?.heading_two ?? ""}
           </motion.span>
         </motion.h1>
 

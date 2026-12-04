@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ContactHero from "@/components/ContactUs/ContactUsHero";
 import ContactInfo from "@/components/ContactUs/ContactInfo";
 import ContactForm from "@/components/ContactUs/ContactForm";
 import ContactStory from "@/components/ContactUs/ContactStory";
+import { useContactPageContent } from "@/hooks/useContactPageContent";
+import PacianoPublicPageShell from "@/components/PacianoPublicPageShell";
+import { ContactPageProvider } from "@/context/ContactPageContext";
 
-
-const FOREST = "#0E2D20";
-const GOLD = "#C8A76A";
 const PARCHMENT = "#eee9dc";
-
 
 export default function ContactPage() {
   const [scrolled, setScrolled] = useState(false);
+  const { loading, page, details } = useContactPageContent();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -23,19 +23,19 @@ export default function ContactPage() {
   }, []);
 
   return (
-    <>
-      <Navbar scrolled={scrolled} activeNav="contact" />
-      <main style={{ background: PARCHMENT }}>
-        <ContactHero />
-        <ContactInfo />
-        {/* <MistSectionBridge /> */}
-        <ContactForm /> 
-        <ContactStory/>      
-        <div className="relative isolate">
-          {/* <ContactLocationSection /> */}
-          <Footer contactOverlap />
-        </div>
-      </main>
-    </>
+    <PacianoPublicPageShell loading={loading}>
+      <ContactPageProvider page={page} details={details}>
+        <Navbar scrolled={scrolled} activeNav="contact" />
+        <main style={{ background: PARCHMENT }}>
+          <ContactHero />
+          <ContactInfo />
+          <ContactForm />
+          <ContactStory />
+          <div className="relative isolate">
+            <Footer contactOverlap />
+          </div>
+        </main>
+      </ContactPageProvider>
+    </PacianoPublicPageShell>
   );
 }

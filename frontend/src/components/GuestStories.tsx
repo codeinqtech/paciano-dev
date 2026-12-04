@@ -5,6 +5,7 @@ import {
     useRef,
     useState,
   } from "react";
+  import { createPortal } from "react-dom";
   import testimonialLeaf from "@/images/testimonial-leaf.png";
   import guestStoriesLandscape from "@/images/paciano-guest-stories-landscape.webp";
   import {
@@ -113,6 +114,8 @@ import {
     showControls?: boolean;
     desktopCards?: number;
     tabletCards?: number;
+    /** Keep card width as if desktopCards/tabletCards are visible (e.g. postcards with 2 uploads). */
+    fixedSlotLayout?: boolean;
   };
   
   const Carousel = forwardRef<CarouselHandle, CarouselProps>(
@@ -127,6 +130,7 @@ import {
         showControls = false,
         desktopCards = 3,
         tabletCards = 2,
+        fixedSlotLayout = false,
       },
       ref,
     ) => {
@@ -164,15 +168,22 @@ import {
         let visible = 1;
   
         if (width >= 1024) {
-          visible = Math.min(desktopCards, totalCards);
+          visible = fixedSlotLayout
+            ? desktopCards
+            : Math.min(desktopCards, totalCards);
         } else if (width >= 640) {
-          visible = Math.min(tabletCards, totalCards);
+          visible = fixedSlotLayout
+            ? tabletCards
+            : Math.min(tabletCards, totalCards);
         }
-  
+
         setVisibleCards(visible);
-  
-        const calculatedWidth = (width - gap * (visible - 1)) / visible;
-  
+
+        let calculatedWidth = (width - gap * (visible - 1)) / visible;
+        if (totalCards === 1 && !fixedSlotLayout) {
+          calculatedWidth = Math.min(calculatedWidth, 300);
+        }
+
         setCardWidth(Math.max(calculatedWidth, 0));
       };
   
@@ -1175,7 +1186,7 @@ import {
 
         {activeVideo?.video_url ? (
           <div
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Guest review video"

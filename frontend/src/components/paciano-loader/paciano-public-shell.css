@@ -1,0 +1,10 @@
+.paciano-page-root__content--veil {
+  opacity: 0.32;
+  filter: blur(3px) saturate(0.88);
+  pointer-events: none;
+  user-select: none;
+}
+
+.paciano-page-root__content {
+  min-height: inherit;
+}
