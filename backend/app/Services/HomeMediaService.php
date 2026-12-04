@@ -10,6 +10,9 @@ use RuntimeException;
 
 class HomeMediaService
 {
+    /** Directory mode when creating upload folders (image/video). */
+    private const UPLOAD_DIR_MODE = 0777;
+
     private ?string $resolvedFfmpegBinary = null;
 
     private bool $ffmpegLookupDone = false;
@@ -191,19 +194,20 @@ class HomeMediaService
             $dir = dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'hero-videos';
         }
 
-        if (! is_dir($dir)) {
-            if (! mkdir($dir, 0755, true) && ! is_dir($dir)) {
-                throw new RuntimeException(
-                    'Unable to create hero video directory.'
-                );
-            }
+        $this->ensureDir($dir);
+
+        return $dir;
+    }
+
+    private function ensureContactVideoDirectory(): string
+    {
+        $dir = config('filesystems.disks.contact_videos.root');
+
+        if (! is_string($dir) || trim($dir) === '') {
+            $dir = dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'contact-video';
         }
 
-        if (! is_writable($dir)) {
-            throw new RuntimeException(
-                'Hero video directory is not writable.'
-            );
-        }
+        $this->ensureDir($dir);
 
         return $dir;
     }
@@ -281,11 +285,10 @@ class HomeMediaService
      */
     public function storeContactPageVideo(UploadedFile $file): array
     {
-        $dir = public_path('media/contact');
-        $this->ensureDir($dir);
+        $dir = $this->ensureContactVideoDirectory();
 
         $name = $this->uniqueName('contact_vid', 'mp4');
-        $dest = $dir.DIRECTORY_SEPARATOR.$name;
+        $dest = rtrim($dir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
 
         $compression = $this->transcodeVideoToMp4(
             $file,
@@ -295,7 +298,7 @@ class HomeMediaService
 
         return [
             'file_name' => $name,
-            'file_path' => 'media/contact/'.$name,
+            'file_path' => 'media/contact-video/'.$name,
             'compression' => $compression,
         ];
     }
@@ -316,6 +319,161 @@ class HomeMediaService
         ];
     }
 
+    public function storeGalleryImage(UploadedFile $file, string $folder): array
+    {
+        $safe = preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc';
+        $dir = $this->uploadDirectory('gallery', $safe);
+
+        $name = $this->uniqueName('gallery_'.$safe, 'webp');
+        $path = $dir.DIRECTORY_SEPARATOR.$name;
+
+        $this->convertImageToWebp($file->getPathname(), $path, 2560);
+
+        return [
+            'file_name' => $name,
+            'file_path' => 'uploads/gallery/'.$safe.'/'.$name,
+        ];
+    }
+
+    public function storeEventImage(UploadedFile $file, string $folder): array
+    {
+        $safe = preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc';
+        $dir = $this->uploadDirectory('events', $safe);
+
+        $name = $this->uniqueName('events_'.$safe, 'webp');
+        $path = $dir.DIRECTORY_SEPARATOR.$name;
+
+        $this->convertImageToWebp($file->getPathname(), $path, 2400);
+
+        return [
+            'file_name' => $name,
+            'file_path' => 'uploads/events/'.$safe.'/'.$name,
+        ];
+    }
+
+    /**
+     * Import a reference asset from disk (e.g. legacy PACIANO static site) into uploads.
+     *
+     * @param  'banner'|'contact'|'home'|'gallery'|'events'  $scope
+     * @return array{file_name: string, file_path: string}|null
+     */
+    public function importLocalImage(
+        string $sourcePath,
+        string $scope,
+        string $folder = 'misc',
+        int $maxWidth = 2400,
+    ): ?array {
+        if (! is_file($sourcePath) || ! is_readable($sourcePath)) {
+            return null;
+        }
+
+        try {
+            return match ($scope) {
+                'banner' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['banner', 'images'],
+                    'banner',
+                    2400,
+                    $maxWidth,
+                ),
+                'contact' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['contact', 'images'],
+                    'contact',
+                    2400,
+                    $maxWidth,
+                ),
+                'home' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['home', preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'],
+                    'home_'.(preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'),
+                    2400,
+                    $maxWidth,
+                ),
+                'gallery' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['gallery', preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'],
+                    'gallery_'.(preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'),
+                    2560,
+                    $maxWidth,
+                ),
+                'events' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['events', preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'],
+                    'events_'.(preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'),
+                    2400,
+                    $maxWidth,
+                ),
+                default => null,
+            };
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array{file_name: string, file_path: string}|null
+     */
+    public function importLocalContactVideo(string $sourcePath): ?array
+    {
+        if (! is_file($sourcePath) || ! is_readable($sourcePath)) {
+            return null;
+        }
+
+        try {
+            $file = new UploadedFile(
+                $sourcePath,
+                basename($sourcePath),
+                null,
+                null,
+                true,
+            );
+
+            return $this->storeContactPageVideo($file);
+        } catch (\Throwable) {
+            $dir = $this->ensureContactVideoDirectory();
+            $ext = strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION) ?: 'mp4');
+            $name = $this->uniqueName('contact_vid', $ext);
+            $dest = rtrim($dir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
+            if (! @copy($sourcePath, $dest)) {
+                return null;
+            }
+
+            return [
+                'file_name' => $name,
+                'file_path' => 'media/contact-video/'.$name,
+            ];
+        }
+    }
+
+    /**
+     * @param  list<string>  $dirSegments  Path segments under public/uploads
+     * @return array{file_name: string, file_path: string}
+     */
+    private function ingestLocalImage(
+        string $sourcePath,
+        array $dirSegments,
+        string $namePrefix,
+        int $defaultMaxWidth,
+        int $maxWidth,
+    ): array {
+        $dir = $this->uploadDirectory(...$dirSegments);
+        $name = $this->uniqueName($namePrefix, 'webp');
+        $path = $dir.DIRECTORY_SEPARATOR.$name;
+
+        $this->convertImageToWebp($sourcePath, $path, $maxWidth > 0 ? $maxWidth : $defaultMaxWidth);
+
+        $relative = 'uploads/'.implode('/', array_map(
+            static fn (string $part) => trim(str_replace(['\\', '..'], '', $part), '/'),
+            $dirSegments,
+        )).'/'.$name;
+
+        return [
+            'file_name' => $name,
+            'file_path' => $relative,
+        ];
+    }
+
     public function deletePublicFile(?string $relativePath): void
     {
         if (! $relativePath) {
@@ -328,6 +486,20 @@ class HomeMediaService
             $root = config('filesystems.disks.hero_videos.root');
             if (! is_string($root) || trim($root) === '') {
                 $root = dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'hero-videos';
+            }
+            $name = basename($path);
+            $full = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
+            if (is_file($full)) {
+                @unlink($full);
+            }
+
+            return;
+        }
+
+        if (str_starts_with($path, 'media/contact-video/')) {
+            $root = config('filesystems.disks.contact_videos.root');
+            if (! is_string($root) || trim($root) === '') {
+                $root = dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'contact-video';
             }
             $name = basename($path);
             $full = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
@@ -363,6 +535,20 @@ class HomeMediaService
             }
 
             return rtrim($base, '/').'/'.basename($path);
+        }
+
+        if (str_starts_with($path, 'media/contact-video/')) {
+            $configured = config('filesystems.disks.contact_videos.url');
+            $base = is_string($configured) ? trim($configured) : '';
+            if ($base === '') {
+                $base = $this->resolveMediaBaseUrl().'/media/contact-video';
+            }
+
+            return rtrim($base, '/').'/'.basename($path);
+        }
+
+        if (str_starts_with($path, 'media/contact/')) {
+            return $this->resolveMediaBaseUrl().'/'.$path;
         }
 
         // Keep the existing logic below this point unchanged.
@@ -420,18 +606,23 @@ class HomeMediaService
 
     private function ensureDir(string $dir): void
     {
-        if (is_dir($dir)) {
-            return;
+        $created = false;
+
+        if (! is_dir($dir)) {
+            try {
+                File::ensureDirectoryExists($dir, self::UPLOAD_DIR_MODE, true);
+                $created = true;
+            } catch (\Throwable $e) {
+                throw new RuntimeException(
+                    'Could not create upload folder: '.$dir,
+                    0,
+                    $e,
+                );
+            }
         }
 
-        try {
-            File::ensureDirectoryExists($dir, 0755, true);
-        } catch (\Throwable $e) {
-            throw new RuntimeException(
-                'Could not create upload folder: '.$dir,
-                0,
-                $e,
-            );
+        if ($created) {
+            @chmod($dir, self::UPLOAD_DIR_MODE);
         }
 
         if (! is_dir($dir) || ! is_writable($dir)) {
