@@ -1,8 +1,10 @@
-import React from "react";
-import { ImagePlus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ImagePlus, Trash2, Upload } from "lucide-react";
 
 export interface TandCGeneralData {
   banner: File | null;
+  bannerUrl: string | null;
+  removeBanner: boolean;
   content: string;
 }
 
@@ -14,75 +16,124 @@ interface Props {
   ) => void;
 }
 
-const AdminTandCGeneralTab: React.FC<Props> = ({
+const AdminTandCGeneralTab = ({
   formData,
   onChange,
-}) => {
+}: Props) => {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    formData.bannerUrl
+  );
+
+  useEffect(() => {
+    if (!formData.banner) {
+      setPreviewUrl(formData.bannerUrl);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(formData.banner);
+    setPreviewUrl(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [formData.banner, formData.bannerUrl]);
+
   const handleImageChange = (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
 
-    if (file) {
-      onChange("banner", file);
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("Please upload a JPG, PNG or WEBP image.");
+      event.target.value = "";
+      return;
     }
 
-    event.target.value = "";
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Image size must be less than 5MB.");
+      event.target.value = "";
+      return;
+    }
+
+    onChange("banner", file);
+    onChange("removeBanner", false);
   };
 
   const handleRemoveImage = () => {
     onChange("banner", null);
+    onChange("bannerUrl", null);
+    onChange("removeBanner", true);
   };
-
-  const previewUrl = formData.banner
-    ? URL.createObjectURL(formData.banner)
-    : null;
 
   return (
     <div className="space-y-8">
-      {/* Banner Image Upload */}
-      <div className="space-y-3">
+      {/* Banner Image */}
+      <div className="space-y-4">
         <div>
-          <h3 className="text-base font-semibold text-[#40382F]">
+          <h3 className="text-base font-semibold text-[#332C26]">
             Banner Image
           </h3>
           <p className="mt-1 text-sm text-[#82776B]">
-            Upload the banner image displayed at the top of the Terms &
-            Conditions page.
+            Upload the banner image for your Terms & Conditions page.
           </p>
         </div>
 
         {previewUrl ? (
-          <div className="relative max-w-2xl overflow-hidden rounded-xl border border-[#E8DFD0]">
+          <div className="relative w-full overflow-hidden rounded-xl border border-[#E8DFD0] bg-[#FAF7F2]">
             <img
               src={previewUrl}
-              alt="Banner preview"
-              className="h-52 w-full object-cover"
+              alt="Terms and Conditions banner"
+              className="aspect-[1920/500] w-full object-cover"
             />
 
             <button
               type="button"
               onClick={handleRemoveImage}
-              className="absolute right-3 top-3 rounded-full bg-white p-2 text-red-500 shadow-md transition hover:bg-red-50"
-              aria-label="Remove banner image"
+              className="absolute right-3 top-3 inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-600 shadow-sm transition hover:bg-red-50"
             >
-              <X size={17} />
+              <Trash2 size={15} />
+              Remove Image
             </button>
           </div>
         ) : (
-          <label className="flex min-h-52 max-w-2xl cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D9CEBD] bg-[#FCFAF7] px-5 py-8 text-center transition hover:border-[#8FAA42] hover:bg-[#F8FAF3]">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF2E5] text-[#718A38]">
-              <ImagePlus size={24} />
+          <label className="flex aspect-[1920/500] w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[#D8CDBD] bg-[#FAF7F2] transition hover:border-[#8FAA42] hover:bg-[#F6F7EF]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#8FAA42] shadow-sm">
+              <ImagePlus size={23} />
             </div>
 
-            <span className="text-sm font-semibold text-[#40382F]">
-              Click to upload banner image
-            </span>
+            <div className="text-center">
+              <p className="text-sm font-semibold text-[#3D4A22]">
+                Click to upload banner image
+              </p>
+              <p className="mt-1 text-xs text-[#82776B]">
+                PNG, JPG or WEBP · Maximum 5MB
+              </p>
+              <p className="mt-1 text-xs text-[#82776B]">
+                Recommended size: 1920 × 500 px
+              </p>
+            </div>
 
-            <span className="mt-2 text-xs text-[#82776B]">
-              PNG, JPG or WEBP (Recommended: 1920 × 500 px)
-            </span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleImageChange}
+              className="hidden"
+            />
+          </label>
+        )}
 
+        {previewUrl && (
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E8DFD0] px-4 py-2.5 text-sm font-medium text-[#5D554C] transition hover:bg-[#FAF7F2]">
+            <Upload size={16} />
+            Change Banner
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -96,12 +147,11 @@ const AdminTandCGeneralTab: React.FC<Props> = ({
       {/* General Content */}
       <div className="space-y-3">
         <div>
-          <h3 className="text-base font-semibold text-[#40382F]">
-            General Content
+          <h3 className="text-base font-semibold text-[#332C26]">
+            Terms & Conditions Content
           </h3>
-
           <p className="mt-1 text-sm text-[#82776B]">
-            Add the introductory Terms & Conditions content.
+            Add the main Terms & Conditions content displayed on the page.
           </p>
         </div>
 
@@ -112,8 +162,12 @@ const AdminTandCGeneralTab: React.FC<Props> = ({
           }
           rows={12}
           placeholder="Enter Terms & Conditions content..."
-          className="w-full rounded-xl border border-[#E8DFD0] bg-white px-4 py-3 text-sm text-[#40382F] outline-none transition placeholder:text-[#A69A8B] focus:border-[#8FAA42] focus:ring-2 focus:ring-[#8FAA42]/10"
+          className="w-full resize-y rounded-xl border border-[#E8DFD0] bg-white px-4 py-3 text-sm leading-7 text-[#332C26] outline-none transition placeholder:text-[#A69B8E] focus:border-[#8FAA42] focus:ring-2 focus:ring-[#8FAA42]/10"
         />
+
+        <p className="text-xs text-[#82776B]">
+          You can add and edit the main terms and conditions content here.
+        </p>
       </div>
     </div>
   );
