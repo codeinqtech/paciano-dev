@@ -1,5 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  PACIANO_GOOGLE_MAPS_PLACE_URL,
+  PACIANO_MAP_LAT,
+  PACIANO_MAP_LNG,
+} from "@/lib/pacianoGoogleMaps";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 
 export type FooterSettings = {
   id?: number;
@@ -46,8 +56,8 @@ const DEFAULT_SETTINGS: FooterSettings = {
   intro_paragraph: DEFAULT_INTRO,
   map_address:
     "Para: Banshbari, Vill: Manabari tea garden, Oodlabari, Ps: Malbazar, Dist: Jalpaiguri, State: West Bengal 735222",
-  map_latitude: 26.869761,
-  map_longitude: 88.732941,
+  map_latitude: PACIANO_MAP_LAT,
+  map_longitude: PACIANO_MAP_LNG,
   map_title: "Manabari, Oodlabari",
   map_subtitle: "Jalpaiguri, West Bengal, India",
   map_description:
@@ -57,15 +67,14 @@ const DEFAULT_SETTINGS: FooterSettings = {
   location_subtitle: "Manabari Tea Garden, Oodlabari — Jalpaiguri, West Bengal",
   location_description:
     "Tucked within the emerald foothills of the Eastern Himalayas, Paciano sits at Manabari tea garden near Oodlabari — accessible from Siliguri and Alipurduar, a journey as scenic as the destination itself.",
-  maps_link:
-    "https://www.google.com/maps/search/?api=1&query=Manabari+tea+garden+Oodlabari+Malbazar+735222",
+  maps_link: PACIANO_GOOGLE_MAPS_PLACE_URL,
 };
 
 const DEFAULT_SOCIAL: FooterSocialLink[] = [
-  { id: 0, platform: "instagram", url: "https://instagram.com/", sort_order: 10 },
-  { id: 0, platform: "facebook", url: "https://facebook.com/", sort_order: 20 },
-  { id: 0, platform: "youtube", url: "https://youtube.com/", sort_order: 30 },
-  { id: 0, platform: "linkedin", url: "https://linkedin.com/", sort_order: 40 },
+  { id: 0, platform: "instagram", url: "https://www.instagram.com/paciano.in/", sort_order: 10 },
+  { id: 0, platform: "facebook", url: "https://www.facebook.com/pacianoresortindia", sort_order: 20 },
+  { id: 0, platform: "youtube", url: "https://www.youtube.com/@pacianoresort", sort_order: 30 },
+  { id: 0, platform: "linkedin", url: "https://www.linkedin.com/company/paciano", sort_order: 40 },
 ];
 
 const DEFAULT_LOCATION_INFO: FooterLocationInfo[] = [
@@ -104,18 +113,30 @@ export function useSiteFooter(): SiteFooterData {
     social: DEFAULT_SOCIAL,
     location_info: DEFAULT_LOCATION_INFO,
   });
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
+  const refetch = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     const base = getApiBaseUrl();
 
-    fetch(`${base}/site-footer`, { headers: { Accept: "application/json" } })
+    fetch(
+      withCmsCacheBust(`${base}/site-footer`),
+      cmsFetchInit(controller.signal),
+    )
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: ApiPayload }) => {
+        if (controller.signal.aborted) return;
         const payload = body.data;
         if (!payload) return;
 
+        const settings = payload.settings ?? DEFAULT_SETTINGS;
         setData({
-          settings: payload.settings ?? DEFAULT_SETTINGS,
+          settings: {
+            ...settings,
+            maps_link: PACIANO_GOOGLE_MAPS_PLACE_URL,
+          },
           social:
             payload.social && payload.social.length > 0
               ? payload.social
@@ -127,9 +148,16 @@ export function useSiteFooter(): SiteFooterData {
         });
       })
       .catch(() => {
-        /* keep defaults */
+        /* keep previous */
       });
   }, []);
+
+  useEffect(() => {
+    refetch();
+    return () => abortRef.current?.abort();
+  }, [refetch]);
+
+  useCmsAutoRefresh(refetch);
 
   return data;
 }

@@ -4,6 +4,7 @@ import FreeLocationMap, {
   formatMapCoordinates,
   useMapCoordinates,
 } from "@/components/FreeLocationMap";
+import { PACIANO_GOOGLE_MAPS_PLACE_URL } from "@/lib/pacianoGoogleMaps";
 
 function MapDistanceIcon({ iconKey }: { iconKey: string }) {
   if (iconKey === "train") {
@@ -70,9 +71,7 @@ const PacianoLocationMapCard = forwardRef<HTMLDivElement, Props>(
       settings.map_description?.trim() ||
       "A serene location at the edge of the Himalayas, perfectly connected yet wonderfully secluded.";
 
-    const mapsLink =
-      settings.maps_link?.trim() ||
-      `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    const mapsLink = PACIANO_GOOGLE_MAPS_PLACE_URL;
 
     const isHome = variant === "home";
 

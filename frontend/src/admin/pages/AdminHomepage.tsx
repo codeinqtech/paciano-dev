@@ -377,7 +377,7 @@ export default function AdminHomepage() {
     try {
       const fd = new FormData();
       fd.append("reviewer_name", reviewForm.reviewer_name.trim());
-      fd.append("location", "");
+      fd.append("location", (reviewForm.location ?? "").trim());
       if (reviewForm.display_title.trim()) {
         fd.append("display_title", reviewForm.display_title.trim());
       }
@@ -452,7 +452,7 @@ export default function AdminHomepage() {
     <AdminCmsPageRoot>
       <AdminCmsPageHeader
         title="Homepage"
-        subtitle="Manage banner slides, the location section, and guest review videos. Images: max 2 MB upload, saved as WebP. Videos: max 50 MB upload, then compressed with ffmpeg when available on the server."
+        subtitle="Manage banner slides, the location section, and guest review videos. Images: max 5 MB upload, saved as WebP. Videos: max 50 MB upload, then compressed with ffmpeg when available on the server."
         // badge="Page Settings"
       />
       <AdminCmsTabbedCard
@@ -571,6 +571,7 @@ export default function AdminHomepage() {
             Our location section
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
+            {/*
             <label className="block sm:col-span-2">
               <span className="text-xs font-medium text-[#6E655C]">
                 Small line above the main heading
@@ -583,6 +584,7 @@ export default function AdminHomepage() {
                 }
               />
             </label>
+            */}
             <label className="block">
               <span className="text-xs font-medium text-[#6E655C]">
                 Heading line 1
@@ -669,6 +671,7 @@ export default function AdminHomepage() {
               ))}
             </div> */}
           </div>
+          {/*
           <div>
             <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#6E655C]">
               Landscape photo
@@ -683,6 +686,7 @@ export default function AdminHomepage() {
               onFileChange={setLandscapeFile}
             />
           </div>
+          */}
           <button
             type="button"
             disabled={locationSaving}
@@ -714,9 +718,10 @@ export default function AdminHomepage() {
               These fields control the title and description above the video
               cards on the home page.
             </p>
+            {/*
             <label className="block">
               <span className="text-xs font-medium text-[#6E655C]">
-                Small line above the main heading
+                Eyebrow (small line above heading)
               </span>
               <input
                 className="admin-input mt-1 w-full rounded-xl px-4 py-2.5"
@@ -730,6 +735,7 @@ export default function AdminHomepage() {
                 }
               />
             </label>
+            */}
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs font-medium text-[#6E655C]">
@@ -1076,15 +1082,22 @@ function Field({
   label,
   children,
   className = "",
+  required = false,
 }: {
   label: string;
   children: ReactNode;
   className?: string;
+  required?: boolean;
 }) {
   return (
     <div className={className}>
       <label className="mb-1.5 block text-xs font-medium text-[#6E655C]">
         {label}
+        {required ? (
+          <span className="ml-0.5 text-[#8B0000]" aria-hidden="true">
+            *
+          </span>
+        ) : null}
       </label>
       {children}
     </div>

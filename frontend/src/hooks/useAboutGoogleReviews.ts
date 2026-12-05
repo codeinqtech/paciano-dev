@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 
 export type AboutGoogleReview = {
   id: number;
@@ -28,36 +33,41 @@ export function useAboutGoogleReviews() {
   const [loading, setLoading] = useState(true);
   const [place, setPlace] = useState<AboutGooglePlaceSummary | null>(null);
   const [reviews, setReviews] = useState<AboutGoogleReview[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    let ignore = false;
+  const refetch = useCallback((showLoading: boolean) => {
+    abortRef.current?.abort();
     const controller = new AbortController();
+    abortRef.current = controller;
+    if (showLoading) setLoading(true);
 
-    (async () => {
+    void (async () => {
       try {
-        const res = await fetch(`${getApiBaseUrl()}/about/google-reviews`, {
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          withCmsCacheBust(`${getApiBaseUrl()}/about/google-reviews`),
+          cmsFetchInit(controller.signal),
+        );
         if (!res.ok) return;
         const body = (await res.json()) as {
           data?: AboutGoogleReviewsPayload;
         };
-        if (ignore) return;
+        if (controller.signal.aborted) return;
         setPlace(body.data?.place ?? null);
         setReviews(body.data?.reviews ?? []);
       } catch {
-        /* keep empty */
+        /* keep previous */
       } finally {
-        if (!ignore) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     })();
-
-    return () => {
-      ignore = true;
-      controller.abort();
-    };
   }, []);
+
+  useEffect(() => {
+    refetch(true);
+    return () => abortRef.current?.abort();
+  }, [refetch]);
+
+  useCmsAutoRefresh(useCallback(() => refetch(false), [refetch]));
 
   return { loading, place, reviews };
 }

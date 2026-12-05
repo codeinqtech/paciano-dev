@@ -351,6 +351,129 @@ class HomeMediaService
         ];
     }
 
+    /**
+     * Import a reference asset from disk (e.g. legacy PACIANO static site) into uploads.
+     *
+     * @param  'banner'|'contact'|'home'|'gallery'|'events'  $scope
+     * @return array{file_name: string, file_path: string}|null
+     */
+    public function importLocalImage(
+        string $sourcePath,
+        string $scope,
+        string $folder = 'misc',
+        int $maxWidth = 2400,
+    ): ?array {
+        if (! is_file($sourcePath) || ! is_readable($sourcePath)) {
+            return null;
+        }
+
+        try {
+            return match ($scope) {
+                'banner' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['banner', 'images'],
+                    'banner',
+                    2400,
+                    $maxWidth,
+                ),
+                'contact' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['contact', 'images'],
+                    'contact',
+                    2400,
+                    $maxWidth,
+                ),
+                'home' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['home', preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'],
+                    'home_'.(preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'),
+                    2400,
+                    $maxWidth,
+                ),
+                'gallery' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['gallery', preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'],
+                    'gallery_'.(preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'),
+                    2560,
+                    $maxWidth,
+                ),
+                'events' => $this->ingestLocalImage(
+                    $sourcePath,
+                    ['events', preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'],
+                    'events_'.(preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc'),
+                    2400,
+                    $maxWidth,
+                ),
+                default => null,
+            };
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array{file_name: string, file_path: string}|null
+     */
+    public function importLocalContactVideo(string $sourcePath): ?array
+    {
+        if (! is_file($sourcePath) || ! is_readable($sourcePath)) {
+            return null;
+        }
+
+        try {
+            $file = new UploadedFile(
+                $sourcePath,
+                basename($sourcePath),
+                null,
+                null,
+                true,
+            );
+
+            return $this->storeContactPageVideo($file);
+        } catch (\Throwable) {
+            $dir = $this->ensureContactVideoDirectory();
+            $ext = strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION) ?: 'mp4');
+            $name = $this->uniqueName('contact_vid', $ext);
+            $dest = rtrim($dir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
+            if (! @copy($sourcePath, $dest)) {
+                return null;
+            }
+
+            return [
+                'file_name' => $name,
+                'file_path' => 'media/contact-video/'.$name,
+            ];
+        }
+    }
+
+    /**
+     * @param  list<string>  $dirSegments  Path segments under public/uploads
+     * @return array{file_name: string, file_path: string}
+     */
+    private function ingestLocalImage(
+        string $sourcePath,
+        array $dirSegments,
+        string $namePrefix,
+        int $defaultMaxWidth,
+        int $maxWidth,
+    ): array {
+        $dir = $this->uploadDirectory(...$dirSegments);
+        $name = $this->uniqueName($namePrefix, 'webp');
+        $path = $dir.DIRECTORY_SEPARATOR.$name;
+
+        $this->convertImageToWebp($sourcePath, $path, $maxWidth > 0 ? $maxWidth : $defaultMaxWidth);
+
+        $relative = 'uploads/'.implode('/', array_map(
+            static fn (string $part) => trim(str_replace(['\\', '..'], '', $part), '/'),
+            $dirSegments,
+        )).'/'.$name;
+
+        return [
+            'file_name' => $name,
+            'file_path' => $relative,
+        ];
+    }
+
     public function deletePublicFile(?string $relativePath): void
     {
         if (! $relativePath) {

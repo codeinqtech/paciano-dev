@@ -7,7 +7,6 @@ import {
   useTransform,
 } from "framer-motion";
 
-import bannerAboutImg from "@/images/about/about-banner.png";
 import contactLeafIcon from "@/images/contact/paciano-leaf-gold-transparent.png";
 import type { AboutContentBlock } from "@/hooks/useAboutPageContent";
 import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
@@ -15,12 +14,6 @@ import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 const PARCHMENT = "#eee9dc";
 const GOLD = "#D6BE84";
 const OLIVE = "#8faa42";
-
-const DEFAULT_EYEBROW = "THE SOUL OF PACIANO";
-const DEFAULT_HEADLINE_1 = "Where Nature Whispers,";
-const DEFAULT_HEADLINE_ACCENT = "Luxury Lingers.";
-const DEFAULT_BODY =
-  "An intimate escape where refined comfort, natural beauty, and thoughtful hospitality come together in perfect harmony.";
 
 const contentSequence = {
   hidden: {},
@@ -77,15 +70,14 @@ export default function AboutUsHero({
   const ref = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
 
-  const eyebrow = content?.eyebrow?.trim() || DEFAULT_EYEBROW;
-  const headline1 = content?.heading_line_1?.trim() || DEFAULT_HEADLINE_1;
-  const headlineAccent =
-    content?.heading_accent?.trim() || DEFAULT_HEADLINE_ACCENT;
-  const bodyText = content?.body_text?.trim() || DEFAULT_BODY;
+  const eyebrow = content?.eyebrow?.trim() ?? "";
+  const headline1 = content?.heading_line_1?.trim() ?? "";
+  const headlineAccent = content?.heading_accent?.trim() ?? "";
+  const bodyText = content?.body_text?.trim() ?? "";
 
   const bannerSrc = content?.image_url
     ? (resolveMediaUrl(content.image_url) ?? content.image_url)
-    : bannerAboutImg;
+    : null;
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -126,18 +118,20 @@ export default function AboutUsHero({
           scale: reduceMotion ? 1.02 : imageScale,
         }}
       >
-        <img
-          src={bannerSrc}
-          alt="The natural surroundings and architecture of Paciano"
-          fetchPriority="high"
-          className="h-full w-full object-cover
-            object-[60%_center]
-            sm:object-[54%_center]
-            lg:object-center"
-          style={{
-            filter: "brightness(0.91) saturate(1.06) contrast(1.03)",
-          }}
-        />
+        {bannerSrc ? (
+          <img
+            src={bannerSrc}
+            alt="The natural surroundings and architecture of Paciano"
+            fetchPriority="high"
+            className="h-full w-full object-cover
+              object-[60%_center]
+              sm:object-[54%_center]
+              lg:object-center"
+            style={{
+              filter: "brightness(0.91) saturate(1.06) contrast(1.03)",
+            }}
+          />
+        ) : null}
       </motion.div>
 
       <div

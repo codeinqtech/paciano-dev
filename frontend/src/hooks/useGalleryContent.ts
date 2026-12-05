@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 
 export type GalleryPageCms = {
   hero_eyebrow: string | null;
@@ -9,6 +14,8 @@ export type GalleryPageCms = {
   moments_eyebrow: string | null;
   all_moments_label: string | null;
   closing_image_url: string | null;
+  closing_line_primary: string | null;
+  closing_line_accent: string | null;
 };
 
 export type GalleryCategoryCms = {
@@ -17,6 +24,7 @@ export type GalleryCategoryCms = {
   label: string;
   icon_prefix: string | null;
   sort_order: number;
+  is_active?: boolean;
 };
 
 export type GalleryItemCms = {
@@ -39,17 +47,40 @@ export type GalleryContentCms = {
 export function useGalleryContent() {
   const [data, setData] = useState<GalleryContentCms | null>(null);
   const [ready, setReady] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
+  const refetch = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     const base = getApiBaseUrl();
-    fetch(`${base}/gallery/content`, { headers: { Accept: "application/json" } })
+
+    fetch(
+      withCmsCacheBust(`${base}/gallery/content`),
+      cmsFetchInit(controller.signal),
+    )
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: GalleryContentCms | null }) => {
-        if (body.data) setData(body.data);
+        if (controller.signal.aborted) return;
+        if (body.data == null) return;
+        setData({
+          page: body.data.page,
+          categories: body.data.categories ?? [],
+          items: body.data.items ?? [],
+        });
       })
       .catch(() => {})
-      .finally(() => setReady(true));
+      .finally(() => {
+        if (!controller.signal.aborted) setReady(true);
+      });
   }, []);
 
-  return { data, ready };
+  useEffect(() => {
+    refetch();
+    return () => abortRef.current?.abort();
+  }, [refetch]);
+
+  useCmsAutoRefresh(refetch);
+
+  return { data, ready, loading: !ready };
 }

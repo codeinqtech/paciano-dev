@@ -1,12 +1,19 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 import { normalizeAboutIntro } from "./useAboutPageContent";
 
 export type HomeBannerSlide = {
@@ -164,9 +171,8 @@ async function fetchJson<T>(
   signal: AbortSignal,
 ): Promise<T | null> {
   try {
-    const res = await fetch(`${apiBase}${path}`, {
-      headers: { Accept: "application/json" },
-      signal,
+    const res = await fetch(withCmsCacheBust(`${apiBase}${path}`), {
+      ...cmsFetchInit(signal),
     });
     if (!res.ok) {
       return null;
@@ -180,13 +186,19 @@ async function fetchJson<T>(
 
 export function HomeContentProvider({ children }: { children: ReactNode }) {
   const [value, setValue] = useState<HomeContentValue>(defaultValue);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    let ignore = false;
+  const load = useCallback((showLoading: boolean) => {
+    abortRef.current?.abort();
     const controller = new AbortController();
+    abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-    (async () => {
+    if (showLoading) {
+      setValue((prev) => ({ ...prev, loading: true }));
+    }
+
+    void (async () => {
       let bannerSlides: HomeBannerSlide[] = [];
       let location: HomeLocationContent | null = null;
       let reviewVideos: HomeReviewVideo[] = [];
@@ -228,6 +240,9 @@ export function HomeContentProvider({ children }: { children: ReactNode }) {
             controller.signal,
           ),
         ]);
+        if (controller.signal.aborted) {
+          return;
+        }
         bannerSlides = b ?? [];
         location = l;
         reviewVideos = r ?? [];
@@ -238,11 +253,7 @@ export function HomeContentProvider({ children }: { children: ReactNode }) {
         experiences = e;
         stays = s;
         dining = d;
-      } finally {
-        window.clearTimeout(timeout);
-        if (ignore) {
-          return;
-        }
+
         setValue({
           loading: false,
           ready: true,
@@ -255,15 +266,18 @@ export function HomeContentProvider({ children }: { children: ReactNode }) {
           stays,
           dining,
         });
+      } finally {
+        window.clearTimeout(timeout);
       }
     })();
-
-    return () => {
-      ignore = true;
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
   }, []);
+
+  useEffect(() => {
+    load(true);
+    return () => abortRef.current?.abort();
+  }, [load]);
+
+  useCmsAutoRefresh(useCallback(() => load(false), [load]));
 
   const memo = useMemo(() => value, [value]);
 

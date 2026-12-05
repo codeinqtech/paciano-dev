@@ -4,107 +4,40 @@ import Footer from "@/components/Footer";
 import GalleryHero from "@/components/Gallery/GalleryHero";
 import GalleryMoments from "@/components/Gallery/GalleryMoments";
 import { useGalleryContent } from "@/hooks/useGalleryContent";
-
-import celebration from "@/images/gallery/celebration.png";
-import deluxeRoom from "@/images/gallery/deluxeRoom.webp";
-import dining from "@/images/gallery/dining.png";
-import garden from "@/images/gallery/garden.png";
-import experience from "@/images/gallery/experience.webp";
-import resort from "@/images/gallery/resort.png";
-import familyRoom from "@/images/gallery/familyRoom.webp";
-import outdoorDining from "@/images/gallery/outdoorDining.png";
-import property from "@/images/gallery/property.png";
+import PacianoPublicPageShell from "@/components/PacianoPublicPageShell";
 
 import type { GalleryImage } from "@/components/Gallery/GalleryMoments";
 
-const STATIC_GALLERY: GalleryImage[] = [
-  {
-    id: "celebration",
-    src: celebration,
-    alt: "Beautiful celebrations at Paciano",
-    category: "Celebrations",
-    title: "Beautifully Celebrated",
-  },
-  {
-    id: "deluxe-room",
-    src: deluxeRoom,
-    alt: "Deluxe accommodation at Paciano",
-    category: "Stays",
-    title: "A Stay to Remember",
-  },
-  {
-    id: "dining",
-    src: dining,
-    alt: "Dining experience at Paciano",
-    category: "Dining",
-    title: "Dining in Nature",
-  },
-  {
-    id: "garden",
-    src: garden,
-    alt: "Beautiful resort garden",
-    category: "Experiences",
-    title: "Nature's Embrace",
-  },
-  {
-    id: "outdoor-dining",
-    src: outdoorDining,
-    alt: "Outdoor dining experience",
-    category: "Dining",
-  },
-  {
-    id: "experience",
-    src: experience,
-    alt: "Nature and river views",
-    category: "Experiences",
-  },
-  {
-    id: "family-room",
-    src: familyRoom,
-    alt: "Family accommodation",
-    category: "Stays",
-  },
-  {
-    id: "resort",
-    src: resort,
-    alt: "Paciano resort surroundings",
-    category: "Property",
-  },
-  {
-    id: "property",
-    src: property,
-    alt: "Aerial view of Paciano property",
-    category: "Property",
-  },
-];
-
 export default function GalleryPage() {
   const [scrolled, setScrolled] = useState(false);
-  const { data } = useGalleryContent();
+  const { data, loading } = useGalleryContent();
 
   const galleryImages = useMemo((): GalleryImage[] => {
     if (!data?.items?.length) {
-      return STATIC_GALLERY;
+      return [];
     }
 
-    return data.items.map((item, index) => {
-      const fallback = STATIC_GALLERY[index % STATIC_GALLERY.length];
-      return {
+    return data.items
+      .map((item) => ({
         id: `gallery-${item.id}`,
-        src: item.image_url ?? fallback.src,
-        alt: item.alt_text?.trim() || fallback.alt,
-        category: item.category_label ?? fallback.category,
-        title: item.title ?? fallback.title,
-      };
-    });
+        src: item.image_url ?? "",
+        alt: item.alt_text?.trim() || item.title?.trim() || "Gallery image",
+        category: item.category_label?.trim() || "Uncategorized",
+        categoryId: item.category_id,
+        title: item.title ?? undefined,
+      }))
+      .filter((row) => row.src.length > 0);
   }, [data]);
 
   const filterCategories = useMemo(() => {
     if (!data?.categories?.length) return undefined;
-    return data.categories.map((c) => ({
-      label: c.label,
-      icon_prefix: c.icon_prefix,
-    }));
+    return data.categories
+      .filter((c) => c.is_active !== false)
+      .map((c) => ({
+        id: c.id,
+        label: c.label,
+        icon_prefix: c.icon_prefix,
+      }));
   }, [data]);
 
   useEffect(() => {
@@ -115,7 +48,7 @@ export default function GalleryPage() {
   }, []);
 
   return (
-    <>
+    <PacianoPublicPageShell loading={loading}>
       <Navbar scrolled={scrolled} activeNav="gallery" />
       <main className="overflow-hidden bg-[#F8F5EE]">
         <GalleryHero page={data?.page ?? null} />
@@ -124,9 +57,11 @@ export default function GalleryPage() {
           allMomentsLabel={data?.page?.all_moments_label ?? undefined}
           filterCategories={filterCategories}
           closingImageUrl={data?.page?.closing_image_url}
+          closingLinePrimary={data?.page?.closing_line_primary}
+          closingLineAccent={data?.page?.closing_line_accent}
         />
         <Footer />
       </main>
-    </>
+    </PacianoPublicPageShell>
   );
 }
