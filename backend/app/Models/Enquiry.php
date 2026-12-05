@@ -16,5 +16,7 @@ class Enquiry extends Model
         'whatsapp_status',
         'whatsapp_message_sid',
         'whatsapp_error',
+        'swyftin_status',
+        'swyftin_error',
     ];
 }
