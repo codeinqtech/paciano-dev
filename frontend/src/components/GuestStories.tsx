@@ -6,7 +6,9 @@ import {
     useState,
   } from "react";
   import { createPortal } from "react-dom";
+  import { X } from "lucide-react";
   import testimonialLeaf from "@/images/testimonial-leaf.png";
+  import "@/components/guest-stories/postcard-video-lightbox.css";
   import guestStoriesLandscape from "@/images/paciano-guest-stories-landscape.webp";
   import {
     useHomeContent,
@@ -574,6 +576,26 @@ import {
       null,
     );
 
+    useEffect(() => {
+      if (!activeVideo?.video_url) return;
+
+      document.documentElement.classList.add(
+        "paciano-postcard-video-lightbox-open",
+      );
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setActiveVideo(null);
+      };
+      window.addEventListener("keydown", onKeyDown);
+
+      return () => {
+        document.documentElement.classList.remove(
+          "paciano-postcard-video-lightbox-open",
+        );
+        window.removeEventListener("keydown", onKeyDown);
+      };
+    }, [activeVideo]);
+
     const memoryStories =
       ready && apiVideos.length > 0
         ? apiVideos.map((v) => ({
@@ -586,7 +608,49 @@ import {
           }))
         : STATIC_MEMORY_STORIES;
 
+    const videoLightbox =
+      activeVideo?.video_url && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="paciano-postcard-video-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Guest review video"
+              onClick={() => setActiveVideo(null)}
+            >
+              <div
+                className="paciano-postcard-video-lightbox__panel"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="paciano-postcard-video-lightbox__close"
+                  aria-label="Close video"
+                  onClick={() => setActiveVideo(null)}
+                >
+                  <X size={18} strokeWidth={2} />
+                </button>
+                <div className="paciano-postcard-video-lightbox__video-wrap">
+                  <video
+                    key={activeVideo.video_url}
+                    src={activeVideo.video_url}
+                    className="paciano-postcard-video-lightbox__video"
+                    controls
+                    autoPlay
+                    playsInline
+                  />
+                </div>
+                <p className="mt-3 shrink-0 px-1 text-center font-[Mona_Sans,sans-serif] text-sm text-white/90">
+                  {activeVideo.reviewer_name}
+                </p>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null;
+
     return (
+      <>
       <section className="relative isolate overflow-hidden bg-[#F4F0E7] pb-6 text-[#1d2828] max-md:pb-10 md:pb-0">
         {/* <section className="relative isolate overflow-hidden bg-[#f4efe4] text-[#1d2828]"></section> */}
         
@@ -1077,13 +1141,15 @@ import {
           ======================================================= */}
   
           <RevealItem delay={180}>
+            <div className="mx-auto mt-2 w-full max-w-[1080px] px-2 sm:px-4">
             <Carousel
-              gap={20}
+              gap={18}
               interval={4600}
               autoPlay={true}
               pauseOnHover={true}
               desktopCards={4}
               tabletCards={2}
+              fixedSlotLayout
               showControls={false}
             >
               {memoryStories.map((story) => (
@@ -1091,9 +1157,9 @@ import {
                   <div
                     className="
                     relative
-                    aspect-[1.45/1]
+                    aspect-[4/3]
                     overflow-hidden
-                    rounded-[12px]
+                    rounded-[10px]
                     mt-[8px]
                     bg-[#d6d0bf]
                   "
@@ -1181,42 +1247,10 @@ import {
                 </article>
               ))}
             </Carousel>
+            </div>
           </RevealItem>
         </div>
 
-        {activeVideo?.video_url ? (
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Guest review video"
-            onClick={() => setActiveVideo(null)}
-          >
-            <div
-              className="relative w-full max-w-4xl rounded-2xl bg-[#0a0a0a] p-2 shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="absolute -top-10 right-0 text-sm text-white/90 hover:text-white"
-                onClick={() => setActiveVideo(null)}
-              >
-                Close
-              </button>
-              <video
-                src={activeVideo.video_url}
-                className="max-h-[80vh] w-full rounded-xl"
-                controls
-                autoPlay
-                playsInline
-              />
-              <p className="mt-3 px-2 text-center font-[Mona_Sans,sans-serif] text-sm text-white/90">
-                {activeVideo.reviewer_name}
-              </p>
-            </div>
-          </div>
-        ) : null}
-  
         {/* =========================================================
             REFERENCE LANDSCAPE BELOW GUEST STORIES
             Pulled upward to visually meet the video stories, matching
@@ -1321,6 +1355,8 @@ import {
           </div>
         </RevealItem> */}
       </section>
+      {videoLightbox}
+      </>
     );
   };
   

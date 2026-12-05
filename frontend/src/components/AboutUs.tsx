@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useHomeContent } from "@/hooks/useHomeContent";
 import { PacianoExperienceIcon } from "@/components/common/icons/paciano";
@@ -2290,9 +2290,11 @@ export default function AboutUs() {
             ========================================================== */}
 
         <div
+          id="experiences"
           className="
         paciano-reveal
         relative
+        scroll-mt-[92px]
 
         mt-[15px]
 

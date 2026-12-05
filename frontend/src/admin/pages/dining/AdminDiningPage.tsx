@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Images, Loader2, Save, UtensilsCrossed } from "lucide-react";
+import { Images, LayoutGrid, Loader2, Save, Sparkles, UtensilsCrossed } from "lucide-react";
+import { AdminDiningPageCmsTabs } from "./AdminDiningPageCms";
 import { toast } from "sonner";
 import { AdminImageUpload } from "../../components/MediaFileUploadZone";
 import {
@@ -22,10 +23,16 @@ type DiningSlide = {
   image_url: string | null;
 };
 
-type DiningTabId = "home" | "slides";
+type DiningTabId =
+  | "page-hero"
+  | "page-flavours"
+  | "page-highlights"
+  | "page-spaces"
+  | "home"
+  | "slides";
 
 export function AdminDiningPage() {
-  const [tab, setTab] = useState<DiningTabId>("home");
+  const [tab, setTab] = useState<DiningTabId>("page-hero");
   const [loading, setLoading] = useState(true);
   const [sectionSaving, setSectionSaving] = useState(false);
   const [slideSaving, setSlideSaving] = useState<number | null>(null);
@@ -129,16 +136,28 @@ export function AdminDiningPage() {
   return (
     <TabbedPageShell
       pageTitle="Dining at Paciano"
-      subtitle="Edit the dining section headline on the home page and each carousel slide."
-      wide={tab === "slides"}
+      subtitle="Manage the /dining page and the home-page dining section."
+      wide={tab === "slides" || tab === "page-spaces"}
       tabs={[
+        { id: "page-hero", label: "Page hero", icon: UtensilsCrossed },
+        { id: "page-flavours", label: "Flavours section", icon: Sparkles },
+        { id: "page-highlights", label: "Highlights", icon: LayoutGrid },
+        { id: "page-spaces", label: "Dining spaces", icon: Images },
         { id: "home", label: "Home section", icon: UtensilsCrossed },
-        { id: "slides", label: "Carousel slides", icon: Images },
+        { id: "slides", label: "Home slides", icon: Images },
       ]}
       activeTab={tab}
       onTabChange={(id) => setTab(id as DiningTabId)}
     >
-      {tab === "home" ? (
+      {tab === "page-hero" ? (
+        <AdminDiningPageCmsTabs tab="hero" />
+      ) : tab === "page-flavours" ? (
+        <AdminDiningPageCmsTabs tab="flavours" />
+      ) : tab === "page-highlights" ? (
+        <AdminDiningPageCmsTabs tab="highlights" />
+      ) : tab === "page-spaces" ? (
+        <AdminDiningPageCmsTabs tab="spaces" />
+      ) : tab === "home" ? (
         <div>
           <div className={formTwoColPairedRowClass}>
             <Field label="First headline line">

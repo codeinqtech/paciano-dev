@@ -421,7 +421,7 @@ export function MediaFileUploadZone({
 }
 
 const DEFAULT_IMAGE_HINT =
-  "PNG/JPG/WebP, max 2 MB — saved as WebP on the server";
+  "PNG/JPG/WebP, max 5 MB — saved as WebP on the server";
 
 export function AdminImageUpload({
   title,

@@ -18,6 +18,7 @@ import teaGarden from "@/images/home/teaGarden.webp";
 import culinary from "@/images/home/culinary-delights.webp";
 import swimming from "@/images/home/swimming-pool.webp";
 import sustainable from "@/images/home/sustaianable-stay.webp";
+import { toAppPath } from "@/lib/appBase";
 
 const experiences = [
   {
@@ -734,7 +735,7 @@ function PacianoOurPlaceSection({
             className="mt-[35px] will-change-transform"
           >
             <a
-              href="#location-details"
+              href={toAppPath("/contact")}
               className="
                 group
                 relative

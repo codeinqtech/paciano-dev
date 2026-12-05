@@ -11,7 +11,7 @@ class SiteNavigationMenuSeeder extends Seeder
     {
         $top = [
             ['label' => 'Stay', 'url' => '/stay', 'sort_order' => 10],
-            ['label' => 'Dining', 'url' => '#dining', 'sort_order' => 20],
+            ['label' => 'Dining', 'url' => '/dining', 'sort_order' => 20],
             ['label' => 'Events', 'url' => '/events', 'sort_order' => 30],
             ['label' => 'About Us', 'url' => '/about', 'sort_order' => 40],
             ['label' => 'Contact', 'url' => '/contact', 'sort_order' => 50],

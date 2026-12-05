@@ -609,7 +609,7 @@ export default function GuestReviews() {
           className="mt-9 flex justify-center sm:mt-11"
         >
           <a
-            href="https://www.google.com/search?q=Paciano+Hospitality+reviews"
+            href="https://www.google.com/travel/search?q=Paciano%20Hospitality%20reviews&g2lbs=ALtlIY1KJv2YcbJcMRNKt9z5LWO4-o5EQc4mU_I3ygEmWs7Lm7hPRVnPZMUb-MysV4YCisJIyXD4KHdT6hlBo0769bkqczekQ_z4twHTfD9RmjbPEc60bO86mjuR9V5fdVv-CQreB5Ih4Bmlly56GjsMf9WBJOp63JoMS2QV99wxr8wvRQmpodEHSbXHVoiVWQY2uFdPvjo2jc65mnPwWniTfUtm7fmPxPyv_whbmrqB4xpwR7JnFqY%3D&hl=en-IN&gl=in&cs=1&ssta=1&ts=CAEaRwopEicyJTB4MzllNDExNTA5ODUyN2VmMzoweDdlNDE3ZGYwMDQ0ODI5OWISGhIUCgcI6g8QDBgFEgcI6g8QDBgGGAEyAggC&qs=CAEyE0Nnb0ltOU9nb29DLTM2Qi1FQUU4AkIJCZspSATwfUF-&ap=ugEHcmV2aWV3cw&ictx=111&ved=0CAAQ5JsGahcKEwjw2on6o7mYAxUAAAAAHQAAAAAQBw"
             target="_blank"
             rel="noopener noreferrer"
             className="
