@@ -9,16 +9,17 @@ import { API_URL } from "@/config/api";
 
 import footerArchitecture from "@/images/footer-architecture.png";
 import footerLeaf from "@/images/location-left-leaves.png";
-
+import { homeHref, toAppPath } from "@/lib/appBase";
 import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
 import { useSiteFooter } from "@/hooks/useSiteFooter";
 import { PACIANO_GOOGLE_MAPS_PLACE_URL } from "@/lib/pacianoGoogleMaps";
 
+
 const exploreNav = [
   { label: "Home", href: toAppPath("/") },
   { label: "Stay", href: toAppPath("/stay") },
-  { label: "Experiences", href: toAppPath("/about") },
-  { label: "Dining", href: toAppPath("/about") },
+  { label: "Experiences", href: homeHref("experiences") },
+  { label: "Dining", href: toAppPath("/dining") },
   { label: "Gallery", href: toAppPath("/gallery") },
   { label: "Events", href: toAppPath("/events") },
 ] as const;
@@ -241,13 +242,92 @@ function FooterLink({
   external = false,
   onClick,
   delay = 0,
+  nonInteractive = false,
 }: {
   children: React.ReactNode;
   href?: string;
   external?: boolean;
   onClick?: () => void;
   delay?: number;
+  /** Label-only row (no navigation). */
+  nonInteractive?: boolean;
 }) {
+  const textClass = `
+        group
+        relative
+        inline-flex
+        w-fit
+        items-center
+
+        font-manrope
+        text-[12px]
+        lg:text-[14px]
+        font-light
+        leading-[1.8]
+
+        tracking-[-0.01em]
+        text-[#F2EBDD]/[0.68]
+
+        transition-all
+        duration-[900ms]
+        ease-[cubic-bezier(.22,1,.36,1)]
+
+        ${nonInteractive ? "cursor-default" : "hover:text-[#F7F2E7]"}
+      `;
+
+  const inner = (
+    <span
+      className={`
+          relative
+          transition-transform
+          duration-[900ms]
+          ease-[cubic-bezier(.22,1,.36,1)]
+          ${nonInteractive ? "" : "group-hover:translate-x-[2px]"}
+        `}
+    >
+      {children}
+
+      {!nonInteractive ? (
+        <span
+          className="
+            pointer-events-none
+            absolute
+            bottom-[-5px]
+            left-0
+            h-px
+            w-full
+            origin-left
+            scale-x-0
+            bg-gradient-to-r
+            from-[#C8BC82]/80
+            via-[#C8BC82]/45
+            to-transparent
+
+            transition-transform
+            duration-[900ms]
+            ease-[cubic-bezier(.22,1,.36,1)]
+
+            group-hover:scale-x-100
+          "
+        />
+      ) : null}
+    </span>
+  );
+
+  if (nonInteractive) {
+    return (
+      <motion.span
+        initial={{ opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.65 }}
+        transition={{ duration: 1, delay, ease: [0.22, 1, 0.36, 1] }}
+        className={textClass}
+      >
+        {inner}
+      </motion.span>
+    );
+  }
+
   return (
     <motion.a
       href={href}
@@ -1045,7 +1125,11 @@ export default function Footer({
               "
               >
                 {experienceLinks.map((item, index) => (
-                  <FooterLink key={item} delay={0.25 + index * 0.11}>
+                  <FooterLink
+                    key={item}
+                    delay={0.25 + index * 0.11}
+                    nonInteractive
+                  >
                     {item}
                   </FooterLink>
                 ))}
@@ -1427,8 +1511,9 @@ export default function Footer({
                   BOOK YOUR STAY BUTTON
               ========================================================= */}
 
-            <motion.a
-              href="#"
+            <motion.button
+              type="button"
+              onClick={() => requestPacianoBookingPlanner()}
               initial={{
                 opacity: 0,
                 x: 20,
@@ -1458,6 +1543,7 @@ export default function Footer({
                 mt-7
                 flex
                 h-[44px]
+                cursor-pointer
                 lg:h-[50px]
                 w-[245px]
                 max-w-full
@@ -1638,7 +1724,7 @@ export default function Footer({
                   "
                 />
               </motion.span>
-            </motion.a>
+            </motion.button>
           </motion.div>
 
           {/* ========================================================

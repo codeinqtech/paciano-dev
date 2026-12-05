@@ -35,6 +35,7 @@ import GalleryPage from "@/pages/GalleryPage";
 import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 import TermsConditionsPage from "@/pages/TermsConditionsPage";
 import AdminTermsAndCondition from "./admin/pages/tandc/AdminTermsAndCondition";
+import DiningPage from "./pages/DiningPage";
 
 export default function App() {
   return (
@@ -52,6 +53,7 @@ export default function App() {
       <Route path="gallery" element={<GalleryPage />} />
       <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="terms-conditions" element={<TermsConditionsPage />} />
+      <Route path="dining" element={<DiningPage />} />
       
 
       <Route path="/admin/login" element={<AdminLogin />} />
