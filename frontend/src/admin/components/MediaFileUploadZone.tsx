@@ -240,7 +240,9 @@ export function MediaFileUploadZone({
             {title}
 
             {required && (
-              <span className="ml-1 text-[#68704D]">*</span>
+              <span className="ml-0.5 text-[#8B0000]" aria-hidden="true">
+                *
+              </span>
             )}
 
             {optional && (

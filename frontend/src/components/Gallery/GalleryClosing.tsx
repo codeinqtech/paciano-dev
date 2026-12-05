@@ -3,9 +3,19 @@ import contactLeafIcon from "@/images/contact/paciano-leaf-gold-transparent.png"
 
 interface MomentsClosingSectionProps {
   image: string;
+  linePrimary?: string | null;
+  lineAccent?: string | null;
 }
 
-export default function GalleryClosing({ image }: MomentsClosingSectionProps) {
+export default function GalleryClosing({
+  image,
+  linePrimary,
+  lineAccent,
+}: MomentsClosingSectionProps) {
+  const primary =
+    linePrimary?.trim() || "Some places stay with you,";
+  const accent =
+    lineAccent?.trim() || "long after you leave.";
   const reduceMotion = useReducedMotion();
 
   // Match this with your actual footer background.
@@ -224,35 +234,27 @@ export default function GalleryClosing({ image }: MomentsClosingSectionProps) {
             text-center
         "
         >
-          {/* EYEBROW */}
+          {/* Eyebrow is fixed — only the two quote lines below are editable in admin. */}
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 1, delay: 0.2 }}
-            className="
-                mb-4 sm:mb-5
-                flex items-center justify-center gap-2.5
-                "
+            className="mb-4 flex items-center justify-center gap-2.5 sm:mb-5"
           >
             <span className="h-px w-5 bg-[#BDA36C]/80" />
-
             <span
               className="
-                font-manrope
-                text-[11px] sm:text-[9px]
-                font-semibold
-                uppercase tracking-[0.32em]
-                text-[#E2C991]
-            "
+                font-manrope text-[11px] font-semibold uppercase
+                tracking-[0.32em] text-[#E2C991] sm:text-[9px]
+              "
             >
               A Place to Remember
             </span>
-
             <span className="h-px w-5 bg-[#BDA36C]/80" />
           </motion.div>
 
-          {/* MAIN MESSAGE */}
+          {/* MAIN MESSAGE — CMS: closing_line_primary / closing_line_accent */}
           <div className="flex flex-col items-center">
             {/* <motion.p
               initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -306,7 +308,7 @@ export default function GalleryClosing({ image }: MomentsClosingSectionProps) {
                 drop-shadow-[0_3px_12px_rgba(0,0,0,0.45)]
             "
             >
-              Some places stay with you,
+              {primary}
             </motion.p>
 
             {/* SECOND LINE */}
@@ -326,7 +328,7 @@ export default function GalleryClosing({ image }: MomentsClosingSectionProps) {
                 drop-shadow-[0_3px_14px_rgba(0,0,0,0.5)]
             "
             >
-              long after you leave.
+              {accent}
             </motion.p>
 
             {/* CENTER LEAF DIVIDER */}

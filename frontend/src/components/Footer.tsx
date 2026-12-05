@@ -10,21 +10,30 @@ import { API_URL } from "@/config/api";
 import footerArchitecture from "@/images/footer-architecture.png";
 import footerLeaf from "@/images/location-left-leaves.png";
 
-const exploreLinks = [
-  "Home",
-  "Stay",
-  "Experiences",
-  "Dining",
-  "Gallery",
-  "Offers",
-];
+import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
+import { useSiteFooter } from "@/hooks/useSiteFooter";
+import { PACIANO_GOOGLE_MAPS_PLACE_URL } from "@/lib/pacianoGoogleMaps";
 
-const stayLinks = [
-  "Plan Your Stay",
-  "How to Reach",
-  "Location",
-  "FAQs",
-  "Contact Us",
+const exploreNav = [
+  { label: "Home", href: toAppPath("/") },
+  { label: "Stay", href: toAppPath("/stay") },
+  { label: "Experiences", href: toAppPath("/about") },
+  { label: "Dining", href: toAppPath("/about") },
+  { label: "Gallery", href: toAppPath("/gallery") },
+  { label: "Events", href: toAppPath("/events") },
+] as const;
+
+const stayNav: {
+  label: string;
+  href?: string;
+  external?: boolean;
+  onClick?: () => void;
+}[] = [
+  { label: "Plan Your Stay", onClick: () => requestPacianoBookingPlanner() },
+  { label: "Location", href: PACIANO_GOOGLE_MAPS_PLACE_URL, external: true },
+  { label: "Terms & Conditions", href: toAppPath("/terms-conditions") },
+  { label: "Privacy Policy", href: toAppPath("/privacy-policy") },
+  { label: "Contact Us", href: toAppPath("/contact") },
 ];
 
 const experienceLinks = [
@@ -33,7 +42,7 @@ const experienceLinks = [
   "Riverside Moments",
   "Tea Garden Visits",
   "Local Culture",
-  "Wellness & Relaxation",
+  "Bird Watching",
 ];
 
 function LuxurySocialButton({
@@ -228,14 +237,28 @@ function LuxurySocialButton({
 
 function FooterLink({
   children,
+  href = "#",
+  external = false,
+  onClick,
   delay = 0,
 }: {
   children: React.ReactNode;
+  href?: string;
+  external?: boolean;
+  onClick?: () => void;
   delay?: number;
 }) {
   return (
     <motion.a
-      href="#"
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      onClick={(e) => {
+        if (onClick) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       initial={{
         opacity: 0,
         y: 10,
@@ -328,7 +351,27 @@ type FooterProps = {
   contactOverlap?: boolean;
 };
 
-export default function Footer({ contactOverlap = false }: FooterProps) {
+export default function Footer({
+  contactOverlap = false,
+  homeLocationMapOverlap = false,
+}: FooterProps) {
+  const { settings, social } = useSiteFooter();
+  const footerIntro =
+    settings?.intro_paragraph?.trim() ||
+    "A quiet retreat in the heart of Dooars, shaped by forest mornings, riverside stillness and the timeless rhythm of nature. Come away from the ordinary and return to what matters.";
+  const mapsHref = PACIANO_GOOGLE_MAPS_PLACE_URL;
+  const copyrightYear = new Date().getFullYear();
+
+  const socialByPlatform = [...social].sort(
+    (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
+  );
+
+  const overlapClass = contactOverlap
+    ? "z-40 -mt-6 rounded-none shadow-[0_-32px_70px_rgba(0,0,0,0.55),0_-10px_28px_rgba(0,0,0,0.35)] sm:-mt-8 lg:-mt-10"
+    : homeLocationMapOverlap
+      ? "z-20 -mt-[52px] max-md:z-40 max-md:-mt-[7.5rem] max-md:pt-[6.5rem]"
+      : "z-20 -mt-[52px]";
+
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
 
   useEffect(() => {
@@ -823,9 +866,7 @@ export default function Footer({ contactOverlap = false }: FooterProps) {
                   [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[13px]                  
                 "
               >
-                A quiet retreat in the heart of Dooars, shaped by forest
-                mornings, riverside stillness and the timeless rhythm of nature.
-                Come away from the ordinary and return to what matters.
+                {footerIntro}
               </motion.p>
 
               {/* ====================================================
@@ -936,9 +977,13 @@ export default function Footer({ contactOverlap = false }: FooterProps) {
                 [@media(orientation:landscape)_and_(max-height:700px)_and_(max-width:900px)]:text-[13px]
               "
               >
-                {exploreLinks.map((item, index) => (
-                  <FooterLink key={item} delay={0.15 + index * 0.11}>
-                    {item}
+                {exploreNav.map((item, index) => (
+                  <FooterLink
+                    key={item.label}
+                    href={item.href}
+                    delay={0.15 + index * 0.11}
+                  >
+                    {item.label}
                   </FooterLink>
                 ))}
               </div>
@@ -1069,14 +1114,17 @@ export default function Footer({ contactOverlap = false }: FooterProps) {
                 lg:items-start
               "
               >
-                {stayLinks.map(
-                  (item, index) => (
-                    <FooterLink key={item} delay={0.35 + index * 0.11}>
-                      {item}
-                    </FooterLink>
-                  ),
-                  // ),
-                )}
+                {stayNav.map((item, index) => (
+                  <FooterLink
+                    key={item.label}
+                    href={item.href ?? mapsHref}
+                    external={item.external}
+                    onClick={item.onClick}
+                    delay={0.24 + index * 0.11}
+                  >
+                    {item.label}
+                  </FooterLink>
+                ))}
               </div>
             </motion.div>
           </motion.div>
@@ -1624,28 +1672,49 @@ export default function Footer({ contactOverlap = false }: FooterProps) {
             "
           >
             <div
-              className="
-                flex
-                min-w-0
-                flex-col
-                items-center
-                gap-2
-                text-center
-                text-[11px]
-                lg:text-[13px]
-                text-[#F1EBDD]/42
-                sm:gap-3
-                md:flex-row
-                md:items-center
-                md:justify-between
-                md:gap-4
-                md:text-left
-              "
+            //   className="
+            //   flex
+            //   flex-col
+            //   gap-4
+            //   text-[13px]
+            //   text-[#F1EBDD]/42
+            //   sm:flex-row
+            //   sm:items-center
+            //   sm:justify-between
+            // "
+            className="
+              flex
+              min-w-0
+              flex-col
+              items-center
+              gap-2
+              text-center
+              text-[11px]
+              lg:text-[13px]
+              text-[#F1EBDD]/42
+              sm:gap-3
+              md:flex-row
+              md:items-center
+              md:justify-between
+              md:gap-4
+              md:text-left
+            "
             >
-              <span>© 2025 Paciano. All rights reserved.</span>
+              <span className="transition-colors duration-500 hover:text-[#C8BC82]">
+                © {copyrightYear} Paciano. All rights reserved.
+              </span>
 
-              <span
-                className="
+              
+            <span
+              // className="
+              //   text-[13px]
+              //   text-[#F1EBDD]/42
+              //   sm:flex-row
+              //   sm:items-center
+              //   sm:justify-between
+              //   transition-colors duration-500
+              // "
+              className="
                 min-w-0
                 text-center
                 text-[13px]
@@ -1691,29 +1760,40 @@ export default function Footer({ contactOverlap = false }: FooterProps) {
               "
               >
                 <a
+                  href={toAppPath("/admin/login")}
+                  className="transition-colors duration-500 hover:text-[#C8BC82] text-[13px]"
+                >
+                  Admin
+                </a>
+                {/* <span className="hidden sm:inline h-3 w-px bg-[#F4EFE4]/15" /> */}
+
+                {/* Privacy Policy & Terms — removed from footer bar per client request
+                <a
                   href={toAppPath("/privacy-policy")}
-                  className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
+                  className="transition-colors duration-500 hover:text-[#F4EFE4] text-[13px]"
                 >
                   Privacy Policy
                 </a>
-
                 <span className="h-3 w-px bg-[#F4EFE4]/15" />
-
                 <a
-                  href={toAppPath("/terms-conditions")}
-                  className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
+                  href={toAppPath("/terms-and-conditions")}
+                  className="transition-colors duration-500 hover:text-[#F4EFE4] text-[13px]"
                 >
                   Terms & Conditions
                 </a>
+                */}
 
-                <span className="h-3 w-px bg-[#F4EFE4]/15" />
+                {/* <span className="hidden sm:inline h-3 w-px bg-[#F4EFE4]/15" /> */}
 
-                <a
-                  href="#"
-                  className="transition-colors duration-500 hover:text-[#F4EFE4]  text-[13px]"
+                {/* <a
+                  href={PACIANO_GOOGLE_MAPS_PLACE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors duration-500 hover:text-[#F4EFE4] text-[13px]"
                 >
                   Sitemap
-                </a>
+                </a> */}
+
               </div>
             </div>
           </motion.div>

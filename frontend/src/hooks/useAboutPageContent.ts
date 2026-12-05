@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
-import { apiRequest } from "@/api/client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getApiBaseUrl } from "@/lib/apiBase";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 import type { HomeAboutContent, HomeExperiencesContent } from "./useHomeContent";
 
 export type AboutContentBlock = {
@@ -56,41 +61,55 @@ export function normalizeAboutIntro(
 export function useAboutPageContent() {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AboutPageContent>(empty);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await apiRequest<{
+  const refetch = useCallback((showLoading: boolean) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    if (showLoading) setLoading(true);
+
+    fetch(withCmsCacheBust(`${getApiBaseUrl()}/about/page`), {
+      ...cmsFetchInit(controller.signal),
+    })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then(
+        (res: {
           data: {
             intro: Record<string, unknown> | null;
             experiences: HomeExperiencesContent | null;
             blocks: Record<string, AboutContentBlock>;
             values: AboutValueItem[];
           } | null;
-        }>("/about/page");
-        if (cancelled) return;
-        const payload = res.data;
-        if (!payload) {
-          setData(empty);
-          return;
-        }
-        setData({
-          intro: normalizeAboutIntro(payload.intro),
-          experiences: payload.experiences ?? null,
-          blocks: payload.blocks ?? {},
-          values: payload.values ?? [],
-        });
-      } catch {
-        if (!cancelled) setData(empty);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+        }) => {
+          if (controller.signal.aborted) return;
+          const payload = res.data;
+          if (!payload) {
+            setData(empty);
+            return;
+          }
+          setData({
+            intro: normalizeAboutIntro(payload.intro),
+            experiences: payload.experiences ?? null,
+            blocks: payload.blocks ?? {},
+            values: payload.values ?? [],
+          });
+        },
+      )
+      .catch(() => {
+        if (!controller.signal.aborted) setData(empty);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
   }, []);
+
+  useEffect(() => {
+    refetch(true);
+    return () => abortRef.current?.abort();
+  }, [refetch]);
+
+  useCmsAutoRefresh(useCallback(() => refetch(false), [refetch]));
 
   return { loading, ...data };
 }
