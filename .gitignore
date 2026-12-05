@@ -130,4 +130,4 @@ pnpm-debug.log*
 !/backend/public/media/hero-videos/.gitkeep
 
 4k_Thetestdata.mp4
-contact-video.mov
+contact-video.mov/backend/public/media/contact-video/*.mp4
