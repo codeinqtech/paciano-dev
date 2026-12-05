@@ -14,12 +14,10 @@ interface EventCategoryPageProps {
 
 function buildCategoryConfig(
   isWedding: boolean,
-  cms: EventsContentCms | null,
+  cms: EventsContentCms,
 ) {
-  if (!cms) return null;
   const key = isWedding ? "wedding" : "corporate";
-  const cat = cms.categories?.[key];
-  if (!cat) return null;
+  const cat = cms.categories[key];
 
   const hero = cat.page.hero;
   const adv = cat.page.advantage;
@@ -90,13 +88,11 @@ export default function EventCategoryPage({ path }: EventCategoryPageProps) {
   return (
     <PacianoPublicPageShell loading={loading}>
       <Navbar scrolled={scrolled} activeNav="events" />
-      {config ? (
-        <main className="overflow-hidden bg-[#F8F5EE]">
-          <EventTypeHero {...config.hero} />
-          <EventTypeAdvantage {...config.advantage} />
-          <EventsTypeVenues {...config.venues} />
-        </main>
-      ) : null}
+      <main className="overflow-hidden bg-[#F8F5EE]">
+        <EventTypeHero {...config.hero} />
+        <EventTypeAdvantage {...config.advantage} />
+        <EventsTypeVenues {...config.venues} />
+      </main>
       <Footer />
     </PacianoPublicPageShell>
   );

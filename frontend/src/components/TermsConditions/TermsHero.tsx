@@ -9,12 +9,12 @@ import {
 import termsBanner from "@/images/termsconditions/terms-banner.png";
 import termsEmblem from "@/images/termsconditions/terms-emblem.png";
 
-interface TermsHeroProps {
-  bannerSrc?: string | null;
-}
+const PARCHMENT = "#F8F3E9";
+// const GOLD = "#D9AD55";
 
 const CREAM = "#F8F3E9";
 const GOLD = "#D9B66E";
+const LIGHT_GOLD = "#F8DFA5";
 
 const contentSequence = {
   hidden: {},
@@ -42,6 +42,87 @@ const reveal = {
     },
   },
 };
+
+function TermsCreamWave() {
+  return (
+    <div
+      className="
+        pointer-events-none absolute
+        bottom-[-1px] left-0 z-30
+        h-[58px] w-full
+        sm:h-[65px]
+        md:h-[72px]
+        lg:h-[78px]
+      "
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 1440 140"
+        preserveAspectRatio="none"
+        className="h-full w-full"
+      >
+        {/* FOREST GREEN UNDERLAYER */}
+        <path
+          d="
+            M0 35
+            C145 0 235 15 370 48
+            C510 83 600 75 735 43
+            C875 10 985 9 1110 40
+            C1250 76 1350 70 1440 31
+            L1440 140
+            L0 140
+            Z
+          "
+          fill="#102619"
+        />
+
+        {/* CREAM WAVE */}
+        <path
+          d="
+            M0 43
+            C145 8 235 23 370 56
+            C510 91 600 83 735 51
+            C875 18 985 17 1110 48
+            C1250 84 1350 78 1440 39
+            L1440 140
+            L0 140
+            Z
+          "
+          fill="#F8F3E9"
+        />
+
+        {/* GOLDEN EDGE */}
+        <path
+          d="
+            M0 43
+            C145 8 235 23 370 56
+            C510 91 600 83 735 51
+            C875 18 985 17 1110 48
+            C1250 84 1350 78 1440 39
+          "
+          fill="none"
+          stroke="#D9AD55"
+          strokeWidth="2.2"
+        />
+
+        {/* SOFT GOLD HIGHLIGHT */}
+        <path
+          d="
+            M0 47
+            C145 12 235 27 370 60
+            C510 95 600 87 735 55
+            C875 22 985 21 1110 52
+            C1250 88 1350 82 1440 43
+          "
+          fill="none"
+          stroke="#FFF1CF"
+          strokeWidth="1"
+          opacity=".8"
+        />
+      </svg>
+    </div>
+  );
+}
 
 /* ----------------------------------
    GOLDEN BOTTOM WAVE
@@ -72,6 +153,7 @@ function PolicyWave() {
         preserveAspectRatio="none"
         className="h-full w-full"
       >
+        {/* CREAM WAVE FILL */}
         <path
           d="
             M0 38
@@ -87,6 +169,7 @@ function PolicyWave() {
           fill={CREAM}
         />
 
+        {/* GOLDEN OUTLINE */}
         <path
           d="
             M0 38
@@ -101,6 +184,7 @@ function PolicyWave() {
           fill="none"
         />
 
+        {/* SUBTLE DARK GREEN EDGE */}
         <path
           d="
             M0 43
@@ -120,15 +204,9 @@ function PolicyWave() {
   );
 }
 
-/* ----------------------------------
-   ANIMATED DOCUMENT EMBLEM
------------------------------------ */
+/* PACIANO — ANIMATED GOLDEN TERMS SCROLL */
 
-function TermsDocumentEmblem({
-  reduceMotion,
-}: {
-  reduceMotion: boolean;
-}) {
+function TermsDocumentEmblem({ reduceMotion }: { reduceMotion: boolean }) {
   return (
     <div
       className="
@@ -138,6 +216,7 @@ function TermsDocumentEmblem({
         md:h-[205px] md:w-[330px]
       "
     >
+      {/* SOFT GOLDEN AMBIENT GLOW */}
       <div
         className="
           absolute inset-[12%]
@@ -185,9 +264,7 @@ function TermsDocumentEmblem({
           border border-[#F4C66F]
         "
         initial={{ rotate: -12 }}
-        animate={
-          reduceMotion ? { rotate: -12 } : { rotate: 348 }
-        }
+        animate={reduceMotion ? { rotate: -12 } : { rotate: 348 }}
         transition={{
           duration: 45,
           repeat: Infinity,
@@ -204,7 +281,7 @@ function TermsDocumentEmblem({
         />
       </motion.div>
 
-      {/* GOLDEN SCROLL EMBLEM */}
+      {/* IMPORTED GOLDEN SCROLL EMBLEM */}
       <motion.img
         src={termsEmblem}
         alt="Terms and conditions emblem"
@@ -215,11 +292,7 @@ function TermsDocumentEmblem({
           md:h-[145px] md:w-[155px]
           object-contain
         "
-        initial={
-          reduceMotion
-            ? false
-            : { opacity: 0, scale: 0.88, y: 10 }
-        }
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.88, y: 10 }}
         animate={{
           opacity: 1,
           scale: 1,
@@ -241,13 +314,7 @@ function TermsDocumentEmblem({
   );
 }
 
-/* ----------------------------------
-   TERMS & CONDITIONS HERO
------------------------------------ */
-
-export default function TermsHero({
-  bannerSrc,
-}: TermsHeroProps) {
+export default function TermsHero() {
   const ref = useRef<HTMLElement | null>(null);
   const reduceMotion = Boolean(useReducedMotion());
 
@@ -256,17 +323,9 @@ export default function TermsHero({
     offset: ["start start", "end start"],
   });
 
-  const imageY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    ["0%", "7%"]
-  );
+  const imageY = useTransform(scrollYProgress, [0, 1], ["0%", "7%"]);
 
-  const imageScale = useTransform(
-    scrollYProgress,
-    [0, 1],
-    [1.02, 1.09]
-  );
+  const imageScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.09]);
 
   return (
     <section
@@ -300,9 +359,31 @@ export default function TermsHero({
           scale: reduceMotion ? 1 : imageScale,
         }}
       >
+        {/* <img
+          src={termsBanner}
+          alt="Golden sunset over the Paciano riverside"
+          fetchPriority="high"
+          className="
+            relative isolate w-full overflow-hidden
+            h-[375px]
+            min-[390px]:h-[390px]
+            sm:h-[425px]
+            md:h-[445px]
+            lg:h-[455px]
+            xl:h-[475px]
+            "
+          style={{
+            filter: `
+              brightness(.79)
+              saturate(1.08)
+              contrast(1.08)
+            `,
+          }}
+        /> */}
+
         <img
-          src={bannerSrc || termsBanner}
-          alt="Terms and Conditions banner"
+          src={termsBanner}
+          alt="Golden sunset over the Paciano riverside"
           fetchPriority="high"
           className="
             absolute inset-0
@@ -319,7 +400,6 @@ export default function TermsHero({
           }}
         />
       </motion.div>
-
       {/* CINEMATIC FOREST OVERLAY */}
       <div
         className="pointer-events-none absolute inset-0 z-[5]"
@@ -341,7 +421,6 @@ export default function TermsHero({
           `,
         }}
       />
-
       {/* CENTER SPOTLIGHT */}
       <div
         aria-hidden="true"
@@ -366,7 +445,6 @@ export default function TermsHero({
           filter: "blur(28px)",
         }}
       />
-
       {/* HERO CONTENT */}
       <motion.div
         variants={contentSequence}
@@ -386,9 +464,7 @@ export default function TermsHero({
       >
         {/* DOCUMENT EMBLEM */}
         <motion.div variants={reveal}>
-          <TermsDocumentEmblem
-            reduceMotion={reduceMotion}
-          />
+          <TermsDocumentEmblem reduceMotion={reduceMotion} />
         </motion.div>
 
         {/* HEADING */}
@@ -432,11 +508,7 @@ export default function TermsHero({
           />
 
           <motion.span
-            animate={
-              reduceMotion
-                ? {}
-                : { rotate: [45, 225, 405] }
-            }
+            animate={reduceMotion ? {} : { rotate: [45, 225, 405] }}
             transition={{
               duration: 7,
               repeat: Infinity,
@@ -459,8 +531,8 @@ export default function TermsHero({
           />
         </motion.div>
       </motion.div>
-
       {/* BOTTOM WAVE */}
+      {/* <TermsCreamWave /> */}
       <PolicyWave />
     </section>
   );

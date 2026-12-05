@@ -1,81 +1,54 @@
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 
-function resolvePublicBase(raw: string): string {
-  if (!raw) return "/";
-
-  const normalized = raw
-    .replace(/\/+$/, "")
-    .replace(/^\//, "");
-
+function resolvePublicBase(): string {
+  const raw = process.env.VITE_BASE_PATH?.trim() || "";
+  if (!raw) {
+    return "/";
+  }
+  const normalized = raw.replace(/\/+$/, "").replace(/^\//, "");
   return `/${normalized}/`;
 }
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
+/**
+ * Laravel `public/` URL for dev proxy.
+ * Default: `php artisan serve` — Laragon: set VITE_PROXY_TARGET in .env.development
+ */
+const devProxyTarget =
+  process.env.VITE_PROXY_TARGET?.trim() || "http://127.0.0.1:8000";
 
-  const proxyTarget = env.VITE_PROXY_TARGET?.trim();
-
-  const hmrClientPort = env.VITE_HMR_CLIENT_PORT
-    ? Number(env.VITE_HMR_CLIENT_PORT)
-    : undefined;
-
-  return {
-    base: resolvePublicBase(env.VITE_BASE_PATH || ""),
-
-    plugins: [react(), tailwindcss()],
-
-    resolve: {
-      alias: {
-        "@": path.resolve(import.meta.dirname, "src"),
+export default defineConfig({
+  base: resolvePublicBase(),
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+    },
+  },
+  appType: "spa",
+  server: {
+    host: "0.0.0.0",
+    port: parseInt(process.env.PORT || "5173", 10),
+    strictPort: true,
+    proxy: {
+      "/api": {
+        target: devProxyTarget,
+        changeOrigin: true,
+      },
+      "/uploads": {
+        target: devProxyTarget,
+        changeOrigin: true,
+      },
+      "/media": {
+        target: devProxyTarget,
+        changeOrigin: true,
       },
     },
-
-    appType: "spa",
-
-    server: {
-      host: "0.0.0.0",
-      port: 5173,
-      strictPort: true,
-
-      allowedHosts: [
-        "localhost",
-        "127.0.0.1",
-        "paciano.com",
-        "www.paciano.com",
-        "api.paciano.com",
-      ],
-
-      ...(hmrClientPort
-        ? {
-            hmr: {
-              clientPort: hmrClientPort,
-            },
-          }
-        : {}),
-
-      watch: {
-        usePolling: true,
-        interval: 1000,
-      },
-
-      ...(proxyTarget
-        ? {
-            proxy: {
-              "/api": {
-                target: proxyTarget,
-                changeOrigin: true,
-              },
-            },
-          }
-        : {}),
-    },
-
-    preview: {
-      host: "0.0.0.0",
-      port: 5173,
-    },
-  };
+  },
+  preview: {
+    host: "0.0.0.0",
+    port: parseInt(process.env.PORT || "5173", 10),
+  },
 });

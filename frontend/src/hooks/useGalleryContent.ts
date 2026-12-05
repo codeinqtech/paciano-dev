@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mergeGalleryContent } from "@/lib/mergeGalleryContent";
 import { getApiBaseUrl } from "@/lib/apiBase";
 import {
   cmsFetchInit,
   useCmsAutoRefresh,
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
+import { normalizeCmsMediaDeep } from "@/utils/resolveMediaUrl";
 
 export type GalleryPageCms = {
   hero_eyebrow: string | null;
@@ -63,11 +65,13 @@ export function useGalleryContent() {
       .then((body: { data?: GalleryContentCms | null }) => {
         if (controller.signal.aborted) return;
         if (body.data == null) return;
-        setData({
-          page: body.data.page,
-          categories: body.data.categories ?? [],
-          items: body.data.items ?? [],
-        });
+        setData(
+          normalizeCmsMediaDeep({
+            page: body.data.page,
+            categories: body.data.categories ?? [],
+            items: body.data.items ?? [],
+          }),
+        );
       })
       .catch(() => {})
       .finally(() => {
@@ -82,5 +86,7 @@ export function useGalleryContent() {
 
   useCmsAutoRefresh(refetch);
 
-  return { data, ready, loading: !ready };
+  const content = useMemo(() => mergeGalleryContent(data), [data]);
+
+  return { data: content, ready, loading: !ready };
 }

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mergeEventsContent } from "@/lib/mergeEventsContent";
 import { getApiBaseUrl } from "@/lib/apiBase";
 import {
   cmsFetchInit,
   useCmsAutoRefresh,
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
+import { normalizeCmsMediaDeep } from "@/utils/resolveMediaUrl";
 
 export type EventsLandingCms = {
   hero_kicker: string | null;
@@ -121,7 +123,7 @@ export function useEventsContent() {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: EventsContentCms | null }) => {
         if (controller.signal.aborted) return;
-        if (body.data) setData(body.data);
+        if (body.data) setData(normalizeCmsMediaDeep(body.data));
       })
       .catch(() => {})
       .finally(() => {
@@ -136,5 +138,7 @@ export function useEventsContent() {
 
   useCmsAutoRefresh(refetch);
 
-  return { data, ready, loading: !ready };
+  const content = useMemo(() => mergeEventsContent(data), [data]);
+
+  return { data: content, ready, loading: !ready };
 }

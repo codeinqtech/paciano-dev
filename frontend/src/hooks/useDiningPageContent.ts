@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mergeDiningContent } from "@/lib/mergeDiningContent";
 import { getApiBaseUrl } from "@/lib/apiBase";
 import {
   cmsFetchInit,
   useCmsAutoRefresh,
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
+import { normalizeCmsMediaDeep } from "@/utils/resolveMediaUrl";
 
 export type DiningPageCms = {
   hero_eyebrow: string | null;
@@ -67,7 +69,7 @@ export function useDiningPageContent() {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: DiningContentCms | null }) => {
         if (controller.signal.aborted) return;
-        if (body.data) setData(body.data);
+        if (body.data) setData(normalizeCmsMediaDeep(body.data));
       })
       .catch(() => {})
       .finally(() => {
@@ -82,5 +84,7 @@ export function useDiningPageContent() {
 
   useCmsAutoRefresh(refetch);
 
-  return { data, loading: !ready };
+  const content = useMemo(() => mergeDiningContent(data), [data]);
+
+  return { data: content, loading: !ready };
 }

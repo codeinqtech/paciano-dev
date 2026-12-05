@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mergeAboutPageContent } from "@/lib/mergeAboutPageContent";
 import { getApiBaseUrl } from "@/lib/apiBase";
 import {
   cmsFetchInit,
@@ -6,6 +7,7 @@ import {
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
 import type { HomeAboutContent, HomeExperiencesContent } from "./useHomeContent";
+import { normalizeCmsMediaDeep } from "@/utils/resolveMediaUrl";
 
 export type AboutContentBlock = {
   section_key: string;
@@ -32,7 +34,7 @@ export type AboutPageContent = {
   values: AboutValueItem[];
 };
 
-const empty: AboutPageContent = {
+const emptyCms: AboutPageContent = {
   intro: null,
   experiences: null,
   blocks: {},
@@ -60,7 +62,7 @@ export function normalizeAboutIntro(
 
 export function useAboutPageContent() {
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<AboutPageContent>(empty);
+  const [cms, setCms] = useState<AboutPageContent | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const refetch = useCallback((showLoading: boolean) => {
@@ -85,19 +87,21 @@ export function useAboutPageContent() {
           if (controller.signal.aborted) return;
           const payload = res.data;
           if (!payload) {
-            setData(empty);
+            setCms(null);
             return;
           }
-          setData({
-            intro: normalizeAboutIntro(payload.intro),
-            experiences: payload.experiences ?? null,
-            blocks: payload.blocks ?? {},
-            values: payload.values ?? [],
-          });
+          setCms(
+            normalizeCmsMediaDeep({
+              intro: normalizeAboutIntro(payload.intro),
+              experiences: payload.experiences ?? null,
+              blocks: payload.blocks ?? {},
+              values: payload.values ?? [],
+            }),
+          );
         },
       )
       .catch(() => {
-        if (!controller.signal.aborted) setData(empty);
+        if (!controller.signal.aborted) setCms(null);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -110,6 +114,8 @@ export function useAboutPageContent() {
   }, [refetch]);
 
   useCmsAutoRefresh(useCallback(() => refetch(false), [refetch]));
+
+  const data = useMemo(() => mergeAboutPageContent(cms), [cms]);
 
   return { loading, ...data };
 }

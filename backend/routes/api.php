@@ -25,7 +25,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\EnquiryController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
-use App\Http\Controllers\Api\Admin\TermsAndConditionController;
 
 
 Route::get('navigation-menus', [SiteNavigationMenuController::class, 'publicIndex']);
@@ -35,7 +34,6 @@ Route::get('site-footer', [SiteFooterController::class, 'publicIndex']);
 Route::get('contact-page', [ContactPageController::class, 'show']);
 Route::post('enquiries', [EnquiryController::class, 'store']);
 Route::get('contact-details', [ContactDetailController::class, 'indexPublic']);
-Route::get('terms-and-conditions', [TermsAndConditionController::class, 'index']);
 
 // Temporary testing route
 Route::get('about/google-reviews', [GoogleReviewPublicController::class, 'aboutReviews']);
@@ -167,6 +165,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('dining/spaces/{id}', [DiningAdminController::class, 'updateSpace']);
 
         Route::put('contact-page', [ContactPageController::class, 'update']);
+
         // Contact Details
         Route::apiResource('contact-details', ContactDetailController::class);
 
@@ -177,11 +176,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('whatsapp-settings', [WhatsAppSettingsController::class, 'store']);
         Route::put('whatsapp-settings/{whatsAppSetting}', [WhatsAppSettingsController::class, 'update']);
         Route::post('whatsapp-settings/{whatsAppSetting}/activate', [WhatsAppSettingsController::class, 'activate']);
-
-        // terms and conditions
-        Route::post('/terms-and-conditions',[TermsAndConditionController::class, 'store']);
-        Route::put('/terms-and-conditions/sections/{id}', [TermsAndConditionController::class, 'updateSection']);
-        Route::delete('/terms-and-conditions/sections/{id}', [TermsAndConditionController::class, 'destroySection']);
 
     });
 });

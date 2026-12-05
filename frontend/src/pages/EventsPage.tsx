@@ -22,13 +22,15 @@ export default function EventsPage() {
     <PacianoPublicPageShell loading={loading}>
       <Navbar scrolled={scrolled} activeNav="events" />
       <main className="overflow-hidden bg-[#F8F5EE]">
-        <EventsHero landing={data?.landing ?? null} />
+        <EventsHero landing={data.landing} />
         <EventsType
-          previews={data?.type_previews}
-          corporateImageUrl={data?.categories?.corporate?.landing_preview_image_url}
-          weddingImageUrl={data?.categories?.wedding?.landing_preview_image_url}
+          previews={data.type_previews}
+          corporateImageUrl={
+            data.categories.corporate.landing_preview_image_url
+          }
+          weddingImageUrl={data.categories.wedding.landing_preview_image_url}
         />
-        <EventsCarousel slides={data?.advantage_slides} />
+        <EventsCarousel slides={data.advantage_slides} />
         <Footer />
       </main>
     </PacianoPublicPageShell>

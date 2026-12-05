@@ -6,6 +6,13 @@ import {
   updateContactPage,
   type ContactPageData,
 } from "@/admin/services/contactPageService";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
+
+function resolveAdminMediaUrl(url: string | null | undefined): string | null {
+  if (!url?.trim()) return null;
+  return resolveMediaUrl(url.trim()) ?? url.trim();
+}
 
 import ContactPageTabs from "./ContactPageTabs";
 import ContactBannerSection from "./ContactBannerSection";
@@ -68,12 +75,14 @@ const AdminContactUsSection = () => {
 
         setFormData(loadedForm);
         setMediaUrls({
-          banner_image: data.banner_image ?? null,
-          connect_with_us_image_one:
-            data.connect_with_us_image_one ?? null,
-          connect_with_us_image_two:
-            data.connect_with_us_image_two ?? null,
-          until_we_meet_video: data.until_we_meet_video ?? null,
+          banner_image: resolveAdminMediaUrl(data.banner_image),
+          connect_with_us_image_one: resolveAdminMediaUrl(
+            data.connect_with_us_image_one,
+          ),
+          connect_with_us_image_two: resolveAdminMediaUrl(
+            data.connect_with_us_image_two,
+          ),
+          until_we_meet_video: resolveAdminMediaUrl(data.until_we_meet_video),
         });
       } catch (error: unknown) {
         console.error("Contact page loading error:", error);
@@ -132,17 +141,22 @@ const AdminContactUsSection = () => {
         await updateContactPage(payload);
 
       setMediaUrls({
-        banner_image: updatedData.banner_image ?? null,
-        connect_with_us_image_one:
-          updatedData.connect_with_us_image_one ?? null,
-        connect_with_us_image_two:
-          updatedData.connect_with_us_image_two ?? null,
-        until_we_meet_video: updatedData.until_we_meet_video ?? null,
+        banner_image: resolveAdminMediaUrl(updatedData.banner_image),
+        connect_with_us_image_one: resolveAdminMediaUrl(
+          updatedData.connect_with_us_image_one,
+        ),
+        connect_with_us_image_two: resolveAdminMediaUrl(
+          updatedData.connect_with_us_image_two,
+        ),
+        until_we_meet_video: resolveAdminMediaUrl(
+          updatedData.until_we_meet_video,
+        ),
       });
 
       setImageFiles(initialContactImageFiles);
       setVideoFile(null);
       setSuccessMessage("Contact Us content updated successfully.");
+      notifyCmsUpdated();
     } catch (error: unknown) {
       console.error("Contact page update error:", error);
       setErrorMessage(
