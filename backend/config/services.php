@@ -72,4 +72,10 @@ return [
         'refresh_token' => env('GOOGLE_REFRESH_TOKEN'),
         'max_sync_pages' => (int) env('GOOGLE_BUSINESS_MAX_SYNC_PAGES', 120),
     ],
+
+    'swyftin' => [
+        'url' => env('SWYFTIN_API_URL'),
+        'authorization' => env('SWYFTIN_AUTH'),
+        'message_name' => env('SWYFTIN_MESSAGE_NAME'),
+    ],
 ];

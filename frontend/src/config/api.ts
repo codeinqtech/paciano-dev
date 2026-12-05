@@ -1,9 +1,12 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || ""
-).replace(/\/+$/, "");
+import { getApiBaseUrl } from "@/lib/apiBase";
 
-export const API_URL = (endpoint: string) => {
+/**
+ * Generate API endpoint URL.
+ * Supports Docker, Laragon and Production.
+ */
+export const API_URL = (endpoint: string): string => {
+  const base = getApiBaseUrl().replace(/\/+$/, "");
   const path = endpoint.replace(/^\/+/, "");
 
-  return `${API_BASE_URL}/${path}`;
+  return `${base}/${path}`;
 };

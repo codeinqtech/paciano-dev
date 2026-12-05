@@ -8,7 +8,8 @@ use Throwable;
 class EnquiryService
 {
     public function __construct(
-        private WhatsAppService $whatsapp
+        private WhatsAppService $whatsapp,
+        private SwyftinService $swyftin
     ) {}
 
     public function create(array $data): Enquiry
@@ -22,9 +23,10 @@ class EnquiryService
             'message' => $data['message'],
             'status' => 'new',
             'whatsapp_status' => 'pending',
+            'swyftin_status' => 'pending',
         ]);
 
-        // Then send WhatsApp notification.
+        // Send WhatsApp notification.
         try {
             $result = $this->whatsapp->sendEnquiry($enquiry);
 
@@ -47,6 +49,28 @@ class EnquiryService
                 'whatsapp_error' => $e->getMessage(),
             ]);
         }
+
+        // Send Swyftin notification independently.
+        try {
+            $result = $this->swyftin->sendEnquiry($enquiry);
+
+            $enquiry->update([
+                'swyftin_status' => 'accepted',
+                'swyftin_error' => null,
+            ]);
+
+        } catch (Throwable $e) {
+            logger()->error('Enquiry Swyftin notification failed', [
+                'enquiry_id' => $enquiry->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $enquiry->update([
+                'swyftin_status' => 'failed',
+                'swyftin_error' => $e->getMessage(),
+            ]);
+        }
+
         return $enquiry->fresh();
     }
 }

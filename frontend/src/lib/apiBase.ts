@@ -1,19 +1,21 @@
 const DEV_PROXY_API = "/api";
 
 const DEV_LARAGON_PUBLIC =
-  import.meta.env.VITE_DEV_MEDIA_URL?.trim() ||
-  "http://PACIANO-DEV.test:8080/backend/public";
+  "http://paciano-dev-develop.test/paciano-dev/backend/public";
 
-const HOSTED_API_PATH = "/backend/public/api";
-const HOSTED_PUBLIC_PATH = "/backend/public";
+const DEFAULT_PRODUCTION_API =
+  "https://paciano-dev.codeinq.com/backend/public/api";
+
+const DEFAULT_PRODUCTION_PUBLIC =
+  "https://paciano-dev.codeinq.com/backend/public";
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
 }
 
 /**
- * REST API base including /api suffix.
- * VITE_API_URL overrides environment-specific defaults.
+ * REST API base URL.
+ * VITE_API_URL is configured separately in each environment.
  */
 export function getApiBaseUrl(): string {
   const fromEnv = import.meta.env.VITE_API_URL?.trim();
@@ -22,25 +24,18 @@ export function getApiBaseUrl(): string {
     return trimTrailingSlash(fromEnv);
   }
 
-  // Docker: API runs on a separate subdomain.
-  if (import.meta.env.VITE_DOCKER === "true") {
-    return "http://api.paciano.com/api";
-  }
-
-  // Laragon: same-origin Vite proxy.
+  // Laragon development fallback
   if (import.meta.env.DEV) {
     return DEV_PROXY_API;
   }
 
-  // Hostinger production.
-  if (typeof window !== "undefined" && window.location?.origin) {
-    return `${window.location.origin}${HOSTED_API_PATH}`;
-  }
-
-  return HOSTED_API_PATH;
+  // Production fallback
+  return DEFAULT_PRODUCTION_API;
 }
 
-/** Origin for uploaded media under Laravel public/. */
+/**
+ * Base URL for uploaded media under Laravel public/.
+ */
 export function getBackendPublicUrl(): string {
   const fromMedia = import.meta.env.VITE_MEDIA_URL?.trim();
 
@@ -57,23 +52,16 @@ export function getBackendPublicUrl(): string {
   const fromApi = import.meta.env.VITE_API_URL?.trim();
 
   if (fromApi) {
-    return trimTrailingSlash(fromApi.replace(/\/api\/?$/i, ""));
+    return trimTrailingSlash(
+      fromApi.replace(/\/api\/?$/i, "")
+    );
   }
 
-  // Docker.
-  if (import.meta.env.VITE_DOCKER === "true") {
-    return "http://api.paciano.com";
-  }
-
-  // Laragon.
+  // Laragon development fallback
   if (import.meta.env.DEV) {
     return DEV_LARAGON_PUBLIC;
   }
 
-  // Hostinger production.
-  if (typeof window !== "undefined" && window.location?.origin) {
-    return `${window.location.origin}${HOSTED_PUBLIC_PATH}`;
-  }
-
-  return HOSTED_PUBLIC_PATH;
+  // Production fallback
+  return DEFAULT_PRODUCTION_PUBLIC;
 }
