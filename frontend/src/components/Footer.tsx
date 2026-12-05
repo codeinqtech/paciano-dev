@@ -9,7 +9,6 @@ import { API_URL } from "@/config/api";
 
 import footerArchitecture from "@/images/footer-architecture.png";
 import footerLeaf from "@/images/location-left-leaves.png";
-import { homeHref, toAppPath } from "@/lib/appBase";
 import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
 import { useSiteFooter } from "@/hooks/useSiteFooter";
 import { PACIANO_GOOGLE_MAPS_PLACE_URL } from "@/lib/pacianoGoogleMaps";
