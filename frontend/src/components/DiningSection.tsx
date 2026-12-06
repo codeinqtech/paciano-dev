@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useHomeContent } from "@/hooks/useHomeContent";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 import diningstory from "@/images/dining-story.png";
 import diningOne from "@/images/dining-1.png";
@@ -47,7 +48,10 @@ export default function DiningSection() {
       return defaultSlides;
     }
     return diningCms.slides.map((s, index) => ({
-      image: s.image_url || defaultSlides[index]?.image || diningstory,
+      image:
+        resolveMediaUrl(s.image_url) ||
+        defaultSlides[index]?.image ||
+        diningstory,
       quote: s.quote ?? defaultSlides[index]?.quote ?? "",
     }));
   }, [ready, diningCms]);

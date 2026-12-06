@@ -7,6 +7,7 @@ import {
 } from "framer-motion";
 import leafWhisper from "@/images/button-leaf.png";
 import type { EventsLandingCms } from "@/hooks/useEventsContent";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 function Wave({ flip = false }: { flip?: boolean }) {
   return (
@@ -36,7 +37,10 @@ export default function EventsHero({ landing = null }: EventsHeroProps) {
   const titleMain = landing?.hero_title_main?.trim() ?? "";
   const titleAccent = landing?.hero_title_accent?.trim() ?? "";
   const description = landing?.hero_description?.trim() ?? "";
-  const bannerSrc = landing?.hero_banner_url?.trim() ?? "";
+  const bannerSrc =
+    resolveMediaUrl(landing?.hero_banner_url?.trim()) ??
+    landing?.hero_banner_url?.trim() ??
+    "";
 
   const reveal = (delay: number) => ({
     initial: reduceMotion ? false : { opacity: 0, y: 28 },

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useHomeContent } from "@/hooks/useHomeContent";
 import { PacianoExperienceIcon } from "@/components/common/icons/paciano";
 import { truncateWords } from "@/utils/aboutWords";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 import storyImage from "@/images/story.png";
 import aboutNature from "@/images/home/about_left.webp";
 import aboutHospitality from "@/images/home/about_centre.webp";
@@ -575,9 +576,15 @@ export default function AboutUs() {
 
   const aboutPhotos = useMemo(
     () => ({
-      left: (ready && aboutCms?.photo_left_url) || aboutNature,
-      center: (ready && aboutCms?.photo_center_url) || aboutHospitality,
-      right: (ready && aboutCms?.photo_right_url) || aboutConscious,
+      left:
+        (ready && resolveMediaUrl(aboutCms?.photo_left_url)) ||
+        aboutNature,
+      center:
+        (ready && resolveMediaUrl(aboutCms?.photo_center_url)) ||
+        aboutHospitality,
+      right:
+        (ready && resolveMediaUrl(aboutCms?.photo_right_url)) ||
+        aboutConscious,
     }),
     [ready, aboutCms],
   );
@@ -590,7 +597,10 @@ export default function AboutUs() {
     return experiencesCms.items.map((item, index) => ({
       title: item.title || fallback[index]?.title || "",
       description: item.description ?? fallback[index]?.description ?? "",
-      image: item.image_url || fallback[index]?.image || riverside,
+      image:
+        resolveMediaUrl(item.image_url) ||
+        fallback[index]?.image ||
+        riverside,
     }));
   }, [ready, experiencesCms]);
 

@@ -7,6 +7,7 @@ import {
 } from "framer-motion";
 import leafWhisper from "@/images/button-leaf.png";
 import type { DiningPageCms } from "@/hooks/useDiningPageContent";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 function Wave({ flip = false }: { flip?: boolean }) {
   return (
@@ -36,7 +37,10 @@ export default function DiningHero({ page = null }: DiningHeroProps) {
   const titleMain = page?.hero_title_main?.trim() ?? "";
   const titleAccent = page?.hero_title_accent?.trim() ?? "";
   const description = page?.hero_description?.trim() ?? "";
-  const bannerSrc = page?.hero_banner_url?.trim() ?? "";
+  const bannerSrc =
+    resolveMediaUrl(page?.hero_banner_url?.trim()) ??
+    page?.hero_banner_url?.trim() ??
+    "";
 
   const reveal = (delay: number) => ({
     initial: reduceMotion ? false : { opacity: 0, y: 28 },

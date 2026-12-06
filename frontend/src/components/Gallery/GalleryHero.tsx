@@ -9,6 +9,7 @@ import {
 import galleryBanner from "@/images/gallery/gallery-banner.png";
 import contactLeafIcon from "@/images/contact/paciano-leaf-gold-transparent.png";
 import type { GalleryPageCms } from "@/hooks/useGalleryContent";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 const PARCHMENT = "#eee9dc";
 const FOREST = "#263b25";
@@ -85,7 +86,8 @@ export default function GalleryHero({ page = null }: GalleryHeroProps) {
   const subtitle =
     page?.hero_subtitle?.trim() ||
     "A Visual Journey of Stays, Celebrations and Experiences.";
-  const bannerSrc = page?.hero_banner_url || galleryBanner;
+  const bannerSrc =
+    resolveMediaUrl(page?.hero_banner_url) || galleryBanner;
   const ref = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
 

@@ -14,6 +14,7 @@ import {
     useHomeContent,
     type HomeReviewVideo,
   } from "@/hooks/useHomeContent";
+  import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
   type CarouselHandle = {
     next: () => void;
     previous: () => void;
@@ -603,8 +604,8 @@ import {
             title: v.display_title || v.reviewer_name,
             name: v.reviewer_name,
             location: v.location,
-            image: v.thumbnail_url ?? "",
-            videoUrl: v.video_url,
+            image: resolveMediaUrl(v.thumbnail_url) ?? v.thumbnail_url ?? "",
+            videoUrl: resolveMediaUrl(v.video_url) ?? v.video_url,
           }))
         : STATIC_MEMORY_STORIES;
 

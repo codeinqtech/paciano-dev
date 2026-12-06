@@ -142,8 +142,6 @@ type HomeContentValue = {
   dining: HomeDiningContent | null;
 };
 
-const apiBase = getApiBaseUrl();
-
 const FETCH_TIMEOUT_MS = 12_000;
 
 const emptyLoaded: Omit<HomeContentValue, "loading"> = {
@@ -171,7 +169,7 @@ async function fetchJson<T>(
   signal: AbortSignal,
 ): Promise<T | null> {
   try {
-    const res = await fetch(withCmsCacheBust(`${apiBase}${path}`), {
+    const res = await fetch(withCmsCacheBust(`${getApiBaseUrl()}${path}`), {
       ...cmsFetchInit(signal),
     });
     if (!res.ok) {
