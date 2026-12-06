@@ -5,11 +5,18 @@ import type {
   ContactDetailRecord,
   ContactPageRecord,
 } from "@/context/ContactPageContext";
+import {
+  DEFAULT_CONTACT_DETAILS,
+  DEFAULT_CONTACT_PAGE,
+  mergeContactDetails,
+  mergeContactPage,
+} from "@/data/cmsDefaults/contact";
 
 export function useContactPageContent() {
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState<ContactPageRecord | null>(null);
-  const [details, setDetails] = useState<ContactDetailRecord[]>([]);
+  const [page, setPage] = useState<ContactPageRecord>(DEFAULT_CONTACT_PAGE);
+  const [details, setDetails] =
+    useState<ContactDetailRecord[]>(DEFAULT_CONTACT_DETAILS);
   const abortRef = useRef<AbortController | null>(null);
 
   const refetch = useCallback((showLoading: boolean) => {
@@ -28,27 +35,23 @@ export function useContactPageContent() {
     ])
       .then(async ([pageRes, detailsRes]) => {
         if (controller.signal.aborted) return;
+
         if (pageRes.ok) {
           const body = await pageRes.json();
-          const data = (body.data ?? body) as ContactPageRecord;
-          setPage(data);
+          const raw = (body.data ?? body) as Record<string, unknown>;
+          setPage(mergeContactPage(raw));
         }
+
         if (detailsRes.ok) {
           const body = await detailsRes.json();
           const raw = body.data ?? body;
           const list = (Array.isArray(raw) ? raw : []) as ContactDetailRecord[];
-          setDetails(
-            list
-              .filter((item) => Boolean(item.is_active))
-              .sort((a, b) => a.sort_order - b.sort_order),
-          );
+          setDetails(mergeContactDetails(list));
         }
       })
       .catch(() => {})
       .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       });
   }, []);
 

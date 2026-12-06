@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 import { rejectOversizedUpload } from "../constants/mediaUploadLimits";
 import ImageCropper from "@/components/common/media/ImageCropper";
+import { useAuth } from "@/context/AuthContext";
 
 export type VideoCompressionInfo = {
   applied: boolean;
@@ -36,6 +37,12 @@ export function VideoCompressionPanel({
 }: {
   info: VideoCompressionInfo;
 }) {
+  const { isSuperAdmin } = useAuth();
+
+  if (!isSuperAdmin) {
+    return null;
+  }
+
   if (!info.applied) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-950">

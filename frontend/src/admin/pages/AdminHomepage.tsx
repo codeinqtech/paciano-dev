@@ -16,6 +16,7 @@ import {
   type VideoCompressionInfo,
 } from "../components/MediaFileUploadZone";
 import { apiRequest, apiUpload } from "../../api/client";
+import { useAuth } from "@/context/AuthContext";
 import { resolveMediaUrl } from "../../utils/resolveMediaUrl";
 import {
   AdminListSearchBar,
@@ -91,6 +92,7 @@ const defaultFeatures = (): HomeFeatureLabel[] => [
 ];
 
 export default function AdminHomepage() {
+  const { isSuperAdmin } = useAuth();
   const [tab, setTab] = useState<TabId>("banner");
   const [loading, setLoading] = useState(true);
 
@@ -253,10 +255,14 @@ export default function AdminHomepage() {
       });
       await loadBanners();
       if (bannerType === "video") {
-        if (res.video_compression) {
-          setBannerVideoCompression(res.video_compression);
-        }
         toast.success("Banner video uploaded");
+        if (isSuperAdmin && res.video_compression) {
+          setBannerVideoCompression(res.video_compression);
+        } else {
+          setBannerModal(false);
+          setBannerFile(null);
+          setBannerVideoCompression(null);
+        }
       } else {
         toast.success("Banner slide added");
         setBannerModal(false);
@@ -410,7 +416,7 @@ export default function AdminHomepage() {
         toast.success("Review video added");
       }
       await loadReviews();
-      if (videoFile && compression) {
+      if (videoFile && compression && isSuperAdmin) {
         setReviewVideoCompression(compression);
       } else {
         setReviewModal(false);
