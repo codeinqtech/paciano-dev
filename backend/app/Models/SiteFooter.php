@@ -57,7 +57,33 @@ class SiteFooter extends Model
      */
     public function activeSocialLinks(): array
     {
-        return $this->sortedActiveItems($this->social_links ?? []);
+        return $this->dedupeSocialLinksByPlatform(
+            $this->sortedActiveItems($this->social_links ?? []),
+        );
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function dedupeSocialLinksByPlatform(array $items): array
+    {
+        $seen = [];
+        $unique = [];
+
+        foreach ($items as $item) {
+            $platform = strtolower(trim((string) ($item['platform'] ?? '')));
+            $url = trim((string) ($item['url'] ?? ''));
+
+            if ($platform === '' || $url === '' || isset($seen[$platform])) {
+                continue;
+            }
+
+            $seen[$platform] = true;
+            $unique[] = $item;
+        }
+
+        return $unique;
     }
 
     /**

@@ -5,6 +5,10 @@ import {
   useCmsAutoRefresh,
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
+import {
+  DEFAULT_EVENTS_CONTENT,
+  mergeEventsContent,
+} from "@/data/cmsDefaults/events";
 
 export type EventsLandingCms = {
   hero_kicker: string | null;
@@ -104,7 +108,7 @@ export type EventsContentCms = {
 };
 
 export function useEventsContent() {
-  const [data, setData] = useState<EventsContentCms | null>(null);
+  const [data, setData] = useState<EventsContentCms>(DEFAULT_EVENTS_CONTENT);
   const [ready, setReady] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -121,7 +125,7 @@ export function useEventsContent() {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: EventsContentCms | null }) => {
         if (controller.signal.aborted) return;
-        if (body.data) setData(body.data);
+        setData(mergeEventsContent(body?.data ?? null));
       })
       .catch(() => {})
       .finally(() => {

@@ -5,6 +5,10 @@ import {
   useCmsAutoRefresh,
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
+import {
+  DEFAULT_GALLERY_CONTENT,
+  mergeGalleryContent,
+} from "@/data/cmsDefaults/gallery";
 
 export type GalleryPageCms = {
   hero_eyebrow: string | null;
@@ -45,7 +49,7 @@ export type GalleryContentCms = {
 };
 
 export function useGalleryContent() {
-  const [data, setData] = useState<GalleryContentCms | null>(null);
+  const [data, setData] = useState<GalleryContentCms>(DEFAULT_GALLERY_CONTENT);
   const [ready, setReady] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -62,12 +66,7 @@ export function useGalleryContent() {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((body: { data?: GalleryContentCms | null }) => {
         if (controller.signal.aborted) return;
-        if (body.data == null) return;
-        setData({
-          page: body.data.page,
-          categories: body.data.categories ?? [],
-          items: body.data.items ?? [],
-        });
+        setData(mergeGalleryContent(body?.data ?? null));
       })
       .catch(() => {})
       .finally(() => {

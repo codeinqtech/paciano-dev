@@ -1,16 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import logo from "@/images/paciano-logo.png";
 import ButtonLeaf from "@/images/footerbutton-leaf.png";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import { homeHref, toAppPath } from "@/lib/appBase";
 import { socialIconMap } from "@/utils/socialIcons";
-import { API_URL } from "@/config/api";
-
 import footerArchitecture from "@/images/footer-architecture.png";
 import footerLeaf from "@/images/location-left-leaves.png";
 import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
 import { useSiteFooter } from "@/hooks/useSiteFooter";
+import { dedupeFooterSocialLinks } from "@/lib/footerSocial";
 import { PACIANO_GOOGLE_MAPS_PLACE_URL } from "@/lib/pacianoGoogleMaps";
 
 
@@ -417,14 +416,6 @@ function FooterLink({
   );
 }
 
-type SocialLink = {
-  id: number;
-  platform: string;
-  url: string;
-  sort_order: number;
-  is_active: boolean;
-};
-
 type FooterProps = {
   /** Pull footer over the contact location panorama with a raised 3D lip */
   contactOverlap?: boolean;
@@ -441,8 +432,9 @@ export default function Footer({
   const mapsHref = PACIANO_GOOGLE_MAPS_PLACE_URL;
   const copyrightYear = new Date().getFullYear();
 
-  const socialByPlatform = [...social].sort(
-    (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
+  const socialByPlatform = useMemo(
+    () => dedupeFooterSocialLinks(social),
+    [social],
   );
 
   const overlapClass = contactOverlap
@@ -450,34 +442,6 @@ export default function Footer({
     : homeLocationMapOverlap
       ? "z-20 -mt-[52px] max-md:z-40 max-md:-mt-[7.5rem] max-md:pt-[6.5rem]"
       : "z-20 -mt-[52px]";
-
-  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
-
-  useEffect(() => {
-    const fetchSocialLinks = async () => {
-      try {
-        const response = await fetch(API_URL("/site-footer"), {
-          headers: {
-            Accept: "application/json",
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(`API Error: ${response.status}`);
-        }
-
-        const result = await response.json();
-
-        if (result.success) {
-          setSocialLinks(result.data?.social ?? []);
-        }
-      } catch (error) {
-        console.error("Social Links Error:", error);
-      }
-    };
-
-    fetchSocialLinks();
-  }, []);
 
   return (
     <>
@@ -975,9 +939,8 @@ export default function Footer({
                   gap-3
                 "
               >
-                {socialLinks
-                  .filter((social) => social.is_active && social.url?.trim())
-                  .sort((a, b) => a.sort_order - b.sort_order)
+                {socialByPlatform
+                  .filter((link) => link.url?.trim())
                   .map((social, index) => {
                     const icon =
                       socialIconMap[social.platform.toLowerCase().trim()];
@@ -986,7 +949,7 @@ export default function Footer({
 
                     return (
                       <LuxurySocialButton
-                        key={social.id}
+                        key={`${social.platform}-${social.id}`}
                         label={social.platform}
                         icon={icon}
                         url={social.url}

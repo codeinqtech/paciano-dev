@@ -6,6 +6,10 @@ import {
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
 import type { HomeAboutContent, HomeExperiencesContent } from "./useHomeContent";
+import {
+  DEFAULT_ABOUT_PAGE,
+  mergeAboutPageContent,
+} from "@/data/cmsDefaults/about";
 
 export type AboutContentBlock = {
   section_key: string;
@@ -32,13 +36,6 @@ export type AboutPageContent = {
   values: AboutValueItem[];
 };
 
-const empty: AboutPageContent = {
-  intro: null,
-  experiences: null,
-  blocks: {},
-  values: [],
-};
-
 export function normalizeAboutIntro(
   raw: Record<string, unknown> | null,
 ): HomeAboutContent | null {
@@ -60,7 +57,7 @@ export function normalizeAboutIntro(
 
 export function useAboutPageContent() {
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<AboutPageContent>(empty);
+  const [data, setData] = useState<AboutPageContent>(DEFAULT_ABOUT_PAGE);
   const abortRef = useRef<AbortController | null>(null);
 
   const refetch = useCallback((showLoading: boolean) => {
@@ -83,22 +80,10 @@ export function useAboutPageContent() {
           } | null;
         }) => {
           if (controller.signal.aborted) return;
-          const payload = res.data;
-          if (!payload) {
-            setData(empty);
-            return;
-          }
-          setData({
-            intro: normalizeAboutIntro(payload.intro),
-            experiences: payload.experiences ?? null,
-            blocks: payload.blocks ?? {},
-            values: payload.values ?? [],
-          });
+          setData(mergeAboutPageContent(res.data, normalizeAboutIntro));
         },
       )
-      .catch(() => {
-        if (!controller.signal.aborted) setData(empty);
-      })
+      .catch(() => {})
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
