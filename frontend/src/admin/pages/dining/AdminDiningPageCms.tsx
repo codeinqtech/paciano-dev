@@ -348,6 +348,23 @@ export function AdminDiningPageCmsTabs({
   }
 
   if (tab === "highlights") {
+    if (highlights.length === 0) {
+      return (
+        <div className="admin-card max-w-2xl rounded-2xl p-6 text-sm text-[#657067]">
+          <p className="font-semibold text-[#332C26]">No highlight cards in the database</p>
+          <p className="mt-2">
+            This section is filled from{" "}
+            <code className="text-xs">dining_highlight_items</code>. On the server,
+            run{" "}
+            <code className="text-xs">
+              php artisan db:seed --class=DiningPageContentSeeder
+            </code>{" "}
+            (or deploy the latest migrations) once, then refresh this page.
+          </p>
+        </div>
+      );
+    }
+
     return (
       <div className={diningAdminCardGridClass}>
         {highlights.map((row, index) => (
@@ -417,6 +434,22 @@ export function AdminDiningPageCmsTabs({
             </button>
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (spaces.length === 0) {
+    return (
+      <div className="admin-card max-w-2xl rounded-2xl p-6 text-sm text-[#657067]">
+        <p className="font-semibold text-[#332C26]">No dining spaces in the database</p>
+        <p className="mt-2">
+          Rows come from <code className="text-xs">dining_space_items</code>. Seed once
+          on staging with{" "}
+          <code className="text-xs">
+            php artisan db:seed --class=DiningPageContentSeeder
+          </code>
+          , then reload.
+        </p>
       </div>
     );
   }

@@ -3230,9 +3230,11 @@ function isDynamicNavActive(
   const key = label.trim().toLowerCase();
   if (key === "contact") return activeNav === "contact";
   if (key === "stay") return activeNav === "stay";
+  if (key === "dining") return activeNav === "dining";
+  if (key === "gallery") return activeNav === "gallery";
   if (key === "about us" || key === "about") return activeNav === "about";
   if (key === "events") return activeNav === "events";
-  return false;
+  return activeNav === key;
 }
 
 function NavMenuEntry({

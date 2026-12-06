@@ -11,6 +11,7 @@ import bottomLeaf from "@/images/location-bottom-leaf.png";
 import PacianoLocationMapCard from "@/components/PacianoLocationMapCard";
 import { useSiteFooter } from "@/hooks/useSiteFooter";
 import { useHomeContent } from "@/hooks/useHomeContent";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 const STATIC_LOCATION = {
   eyebrow: "OUR LOCATION",
@@ -48,9 +49,8 @@ const LocationSection: React.FC = () => {
       : STATIC_LOCATION;
 
   const locationHeroSrc =
-    ready && cmsLocation?.landscape_image_url
-      ? cmsLocation.landscape_image_url
-      : locationView;
+    (ready && resolveMediaUrl(cmsLocation?.landscape_image_url)) ||
+    locationView;
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);

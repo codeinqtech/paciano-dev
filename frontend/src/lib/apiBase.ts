@@ -1,7 +1,8 @@
 const DEV_PROXY_API = "/api";
 
 const DEV_LARAGON_PUBLIC =
-  "http://paciano-dev-develop.test/paciano-dev/backend/public";
+  import.meta.env.VITE_DEV_MEDIA_URL?.trim() ||
+  "http://paciano-dev-develop.test/paciano-dev/paciano-dev/backend/public";
 
 const DEFAULT_PRODUCTION_API =
   "https://paciano-dev.codeinq.com/backend/public/api";

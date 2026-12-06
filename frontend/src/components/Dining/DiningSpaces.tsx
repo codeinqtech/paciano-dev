@@ -17,6 +17,7 @@ import type {
   DiningSpaceCms,
 } from "@/hooks/useDiningPageContent";
 import { resolveDiningIcon } from "@/lib/diningIcons";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 /* ==========================================
    TYPESCRIPT INTERFACES
@@ -49,7 +50,8 @@ function mapCmsSpaces(rows: DiningSpaceCms[] | undefined): DiningSpace[] {
     title: row.title?.trim() ?? "",
     shortDescription: row.short_description?.trim() ?? "",
     description: row.description?.trim() ?? "",
-    image: row.image_url?.trim() ?? null,
+    image:
+      resolveMediaUrl(row.image_url?.trim()) ?? row.image_url?.trim() ?? null,
     features: (row.features ?? [])
       .filter((f) => f.label)
       .map((f) => ({
