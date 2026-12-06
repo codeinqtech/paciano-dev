@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BedDouble, Home, Loader2, Save, Images, Leaf } from "lucide-react";
+import { BedDouble, Home, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { AdminImageUpload } from "../../components/MediaFileUploadZone";
 import { apiRequest, apiUpload } from "../../../api/client";
@@ -11,11 +11,6 @@ import {
   inputClass,
   saveCardButtonClass,
 } from "../../components/AdminSectionLayout";
-
-import { AdminStayDaySection } from "./AdminStayDaySection";
-import { AdminStayEscapeSection } from "./AdminStayEscapeSection";
-
-
 type StayItem = {
   id: number;
   slug: string;
@@ -29,7 +24,7 @@ type StayItem = {
   photo_3_url: string | null;
 };
 
-type StaysTabId = "home" | "items" | "day" | "escape";
+type StaysTabId = "home" | "items";
 
 export function AdminStaysPage() {
   const [tab, setTab] = useState<StaysTabId>("home");
@@ -129,77 +124,6 @@ export function AdminStaysPage() {
     }
   };
 
-  const [daySaving, setDaySaving] = useState(false);
-
-  const saveDaySection = async (data: {
-    title: string;
-    title_two: string;
-    description: string;
-    img_gallery: File[];
-  }) => {
-    setDaySaving(true);
-
-    try {
-      const fd = new FormData();
-
-      fd.append("title", data.title);
-      fd.append("title_two", data.title_two);
-      fd.append("description", data.description);
-
-      data.img_gallery.forEach((image) => {
-        fd.append("img_gallery[]", image);
-      });
-
-      await apiUpload(
-        "/admin/stay-page/day",
-        fd
-      );
-
-      toast.success("A Day at Paciano saved successfully");
-
-    } catch (e) {
-      const err = e as { message?: string };
-      toast.error(err.message || "Save failed");
-    } finally {
-      setDaySaving(false);
-    }
-  };
-
-  const [escapeSaving, setEscapeSaving] = useState(false);
-
-  const saveEscapeSection = async (data: {
-    title1: string;
-    title2: string;
-    description: string;
-    backgroundImage: File | null;
-  }) => {
-    setEscapeSaving(true);
-
-    try {
-      const fd = new FormData();
-
-      fd.append("title1", data.title1);
-      fd.append("title2", data.title2);
-      fd.append("description", data.description);
-
-      if (data.backgroundImage) {
-        fd.append("backgroundImage", data.backgroundImage);
-      }
-
-      await apiUpload("/admin/stay-page/escape", fd);
-
-      toast.success("Your Escape Awaits saved successfully");
-    } catch (error) {
-      const err = error as { message?: string };
-
-      toast.error(err.message || "Failed to save Your Escape Awaits");
-
-      throw error;
-    } finally {
-      setEscapeSaving(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex w-full max-w-[1400px] items-center gap-2 py-6 text-sm text-[#657067]">
@@ -212,12 +136,10 @@ export function AdminStaysPage() {
     <TabbedPageShell
       pageTitle="Our Stays"
       subtitle="Edit the home page intro and the two stay tabs (Deluxe Rooms and Family Sanctuary)."
-      wide={tab === "items" || tab === "day"}
+      wide={tab === "items"}
       tabs={[
         { id: "home", label: "Home section", icon: Home },
         { id: "items", label: "Each stay", icon: BedDouble },
-        { id: "day", label: "A Day At PACIANO", icon: Images },
-        { id: "escape", label: "Your Escape Awaits", icon: Leaf },
       ]}
       activeTab={tab}
       onTabChange={(id) => setTab(id as StaysTabId)}
@@ -261,7 +183,7 @@ export function AdminStaysPage() {
             Save intro
           </button>
         </div>
-      ) : tab === "items" ? (
+      ) : (
         <>
           <div className={cardGridTwoColClass}>
             {items.map((item) => (
@@ -406,24 +328,7 @@ export function AdminStaysPage() {
             ))}
           </div>
         </>
-      ): null }
-
-      {/* TAB 3 */}
-      <div className={tab === "day" ? "" : "hidden"}>
-        <AdminStayDaySection
-          onSave={saveDaySection}
-          saving={daySaving}
-        />
-      </div>
-
-      {/* TAB 4 */}
-      <div className={tab === "escape" ? "" : "hidden"}>
-        <AdminStayEscapeSection
-          onSave={saveEscapeSection}
-          saving={escapeSaving}
-        />
-      </div>
-
+      )}
     </TabbedPageShell>
   );
 }

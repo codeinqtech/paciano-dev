@@ -13,7 +13,7 @@ export default function GalleryPage() {
   const { data, loading } = useGalleryContent();
 
   const galleryImages = useMemo((): GalleryImage[] => {
-    if (!data?.items?.length) {
+    if (!data.items.length) {
       return [];
     }
 
@@ -30,7 +30,7 @@ export default function GalleryPage() {
   }, [data]);
 
   const filterCategories = useMemo(() => {
-    if (!data?.categories?.length) return undefined;
+    if (!data.categories.length) return undefined;
     return data.categories
       .filter((c) => c.is_active !== false)
       .map((c) => ({
@@ -51,14 +51,14 @@ export default function GalleryPage() {
     <PacianoPublicPageShell loading={loading}>
       <Navbar scrolled={scrolled} activeNav="gallery" />
       <main className="overflow-hidden bg-[#F8F5EE]">
-        <GalleryHero page={data?.page ?? null} />
+        <GalleryHero page={data.page} />
         <GalleryMoments
           images={galleryImages}
-          allMomentsLabel={data?.page?.all_moments_label ?? undefined}
+          allMomentsLabel={data.page.all_moments_label ?? undefined}
           filterCategories={filterCategories}
-          closingImageUrl={data?.page?.closing_image_url}
-          closingLinePrimary={data?.page?.closing_line_primary}
-          closingLineAccent={data?.page?.closing_line_accent}
+          closingImageUrl={data.page.closing_image_url}
+          closingLinePrimary={data.page.closing_line_primary}
+          closingLineAccent={data.page.closing_line_accent}
         />
         <Footer />
       </main>

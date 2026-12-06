@@ -1,67 +1,59 @@
 const DEV_PROXY_API = "/api";
 
-const DEV_LARAGON_PUBLIC =
-  "http://paciano-dev-develop.test/paciano-dev/backend/public";
-
-const DEFAULT_PRODUCTION_API =
-  "https://paciano-dev.codeinq.com/backend/public/api";
-
-const DEFAULT_PRODUCTION_PUBLIC =
-  "https://paciano-dev.codeinq.com/backend/public";
+/** Laravel on Hostinger is deployed under `public_html/paciano/backend/public`. */
+const HOSTED_API_PATH = "/backend/public/api";
+const HOSTED_PUBLIC_PATH = "/backend/public";
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
 }
 
 /**
- * REST API base URL.
- * VITE_API_URL is configured separately in each environment.
+ * REST API base including `/api` suffix (no trailing slash).
+ * Override with `VITE_API_URL` in `.env` or CI secrets.
  */
 export function getApiBaseUrl(): string {
   const fromEnv = import.meta.env.VITE_API_URL?.trim();
-
   if (fromEnv) {
     return trimTrailingSlash(fromEnv);
   }
 
-  // Laragon development fallback
   if (import.meta.env.DEV) {
     return DEV_PROXY_API;
   }
 
-  // Production fallback
-  return DEFAULT_PRODUCTION_API;
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${HOSTED_API_PATH}`;
+  }
+
+  return HOSTED_API_PATH;
 }
 
-/**
- * Base URL for uploaded media under Laravel public/.
- */
+/** Origin for uploaded media under Laravel `public/` (no trailing slash). */
 export function getBackendPublicUrl(): string {
   const fromMedia = import.meta.env.VITE_MEDIA_URL?.trim();
-
   if (fromMedia) {
     return trimTrailingSlash(fromMedia);
   }
 
   const fromBackend = import.meta.env.VITE_BACKEND_URL?.trim();
-
   if (fromBackend) {
     return trimTrailingSlash(fromBackend);
   }
 
   const fromApi = import.meta.env.VITE_API_URL?.trim();
-
   if (fromApi) {
-    return trimTrailingSlash(
-      fromApi.replace(/\/api\/?$/i, "")
-    );
+    return trimTrailingSlash(fromApi.replace(/\/api\/?$/i, ""));
   }
 
-  // Laragon development fallback
   if (import.meta.env.DEV) {
-    return DEV_LARAGON_PUBLIC;
+    const devMedia = import.meta.env.VITE_DEV_MEDIA_URL?.trim();
+    return devMedia ? trimTrailingSlash(devMedia) : "";
   }
 
-  // Production fallback
-  return DEFAULT_PRODUCTION_PUBLIC;
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${HOSTED_PUBLIC_PATH}`;
+  }
+
+  return HOSTED_PUBLIC_PATH;
 }

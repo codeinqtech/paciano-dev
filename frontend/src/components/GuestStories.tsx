@@ -1,19 +1,20 @@
 import {
-    forwardRef,
-    useEffect,
-    useImperativeHandle,
-    useRef,
-    useState,
-  } from "react";
-  import { createPortal } from "react-dom";
-  import { X } from "lucide-react";
-  import testimonialLeaf from "@/images/testimonial-leaf.png";
-  import "@/components/guest-stories/postcard-video-lightbox.css";
-  import guestStoriesLandscape from "@/images/paciano-guest-stories-landscape.webp";
-  import {
-    useHomeContent,
-    type HomeReviewVideo,
-  } from "@/hooks/useHomeContent";
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import testimonialLeaf from "@/images/testimonial-leaf.png";
+import "@/components/guest-stories/postcard-video-lightbox.css";
+import guestStoriesLandscape from "@/images/paciano-guest-stories-landscape.webp";
+import {
+  useHomeContent,
+  type HomeReviewVideo,
+} from "@/hooks/useHomeContent";
+import { pickCmsUrl } from "@/lib/cmsFallback";
   type CarouselHandle = {
     next: () => void;
     previous: () => void;
@@ -603,8 +604,10 @@ import {
             title: v.display_title || v.reviewer_name,
             name: v.reviewer_name,
             location: v.location,
-            image: v.thumbnail_url ?? "",
-            videoUrl: v.video_url,
+            image: pickCmsUrl(v.thumbnail_url, ""),
+            videoUrl: v.video_url
+              ? pickCmsUrl(v.video_url, v.video_url)
+              : null,
           }))
         : STATIC_MEMORY_STORIES;
 
@@ -633,7 +636,10 @@ import {
                 <div className="paciano-postcard-video-lightbox__video-wrap">
                   <video
                     key={activeVideo.video_url}
-                    src={activeVideo.video_url}
+                    src={pickCmsUrl(
+                      activeVideo.video_url,
+                      activeVideo.video_url,
+                    )}
                     className="paciano-postcard-video-lightbox__video"
                     controls
                     autoPlay

@@ -4,12 +4,68 @@ import Footer from "@/components/Footer";
 import EventTypeHero from "@/components/EventType/EventTypeHero";
 import EventTypeAdvantage from "@/components/EventType/EventTypeAdvantage";
 import EventsTypeVenues from "@/components/EventType/EventTypeVenues";
-import { useEventsContent } from "@/hooks/useEventsContent";
+import { useEventsContent, type EventsContentCms } from "@/hooks/useEventsContent";
 import PacianoPublicPageShell from "@/components/PacianoPublicPageShell";
-import { buildEventCategoryPageConfig } from "@/lib/eventCategoryFallback";
+import { toAppPath } from "@/lib/appBase";
 
 interface EventCategoryPageProps {
   path: string;
+}
+
+function buildCategoryConfig(
+  isWedding: boolean,
+  cms: EventsContentCms,
+) {
+  const key = isWedding ? "wedding" : "corporate";
+  const cat = cms.categories[key];
+
+  const hero = cat.page.hero;
+  const adv = cat.page.advantage;
+  const venues = cat.page.venues;
+
+  return {
+    hero: {
+      eventType: hero.event_type ?? "",
+      titleLine1: hero.title_line1 ?? "",
+      titleLine2: hero.title_line2 ?? "",
+      description: hero.description ?? "",
+      image: hero.image_url ?? "",
+      ctaText: "Enquire Now",
+      ctaHref: toAppPath("/contact"),
+    },
+    advantage: {
+      eyebrow: adv.eyebrow ?? "",
+      titleLine1: adv.title_line1 ?? "",
+      titleLine2: adv.title_line2 ?? "",
+      description: adv.description ?? "",
+      features: cat.experience_items.map((item) => ({
+        title: item.title,
+        description: (item.description?.trim() || item.title) ?? "",
+        icon: item.icon_key ?? "sparkles",
+      })),
+      images: (cat.advantage_images ?? [])
+        .filter((item) => item.image_url)
+        .map((item) => ({
+          src: item.image_url as string,
+          alt: item.title ?? "",
+        })),
+    },
+    venues: {
+      eyebrow: venues.eyebrow ?? "",
+      title1: venues.title1 ?? "",
+      title2: venues.title2 ?? "",
+      description: venues.description ?? "",
+      items: cat.venue_items
+        .filter((item) => item.image_url)
+        .map((item) => ({
+          title: item.title,
+          description: item.description ?? "",
+          image: item.image_url as string,
+          capacity: item.capacity ?? "",
+          setup: item.setup ?? "",
+        })),
+    },
+  };
 }
 
 export default function EventCategoryPage({ path }: EventCategoryPageProps) {
@@ -18,7 +74,7 @@ export default function EventCategoryPage({ path }: EventCategoryPageProps) {
   const isWedding = path === "/events/weddings";
 
   const config = useMemo(
-    () => buildEventCategoryPageConfig(isWedding, data),
+    () => buildCategoryConfig(isWedding, data),
     [isWedding, data],
   );
 

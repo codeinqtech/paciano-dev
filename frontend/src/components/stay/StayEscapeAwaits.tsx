@@ -1,15 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { apiRequest } from "@/api/client";
 const bookingRiverSunrise = new URL("../../images/booking-river-sunrise.jpg", import.meta.url).href;
 const leafWhisper = new URL("../../images/leaf-whisper.png", import.meta.url).href;
-
-type EscapeSectionData = {
-  id?: number;
-  title1: string | null;
-  title2: string | null;
-  description: string | null;
-  background_image: string | null;
-};
 // import { FOOTER_DARK } from "@/components/stay/StayPageContent";
 
 
@@ -17,81 +8,48 @@ interface StayEscapeAwaitsProps {
   onExperience: () => void;
 }
 
-export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps) {
+export default function EscapeAwaits({ onExperience }: StayEscapeAwaitsProps) {
+  const [submitted, setSubmitted] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [sectionVisible, setSectionVisible] = useState(false);
-  const [escapeContent, setEscapeContent] = useState<EscapeSectionData | null>(null);
-  const [backgroundImageFailed, setBackgroundImageFailed] = useState(false);
 
-  const FOOTER_DARK = "#09160F";
-  const backgroundImage =
-    !backgroundImageFailed && escapeContent?.background_image
-      ? escapeContent.background_image
-      : bookingRiverSunrise;
-
-  // Fetch content saved from the admin panel.
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadEscapeSection = async () => {
-      console.group("🌿 YOUR ESCAPE AWAITS API");
-
-      try {
-        console.log("Requesting:", "/stay-page/escape");
-
-        const response = await apiRequest<{
-          data: EscapeSectionData | null;
-        }>("/stay-page/escape");
-
-        console.log("Complete API response:", response);
-        console.log("Escape section data:", response?.data);
-
-        if (!isMounted || !response?.data) {
-          console.warn("No escape section data returned.");
-          return;
-        }
-
-        setEscapeContent(response.data);
-        setBackgroundImageFailed(false);
-
-        console.log("Title 1:", response.data.title1);
-        console.log("Title 2:", response.data.title2);
-        console.log("Description:", response.data.description);
-        console.log("Background image:", response.data.background_image);
-      } catch (error) {
-        console.error("Failed to load Your Escape Awaits:", error);
-
-        const apiError = error as {
-          response?: { status?: number; data?: unknown };
-          config?: { url?: string; baseURL?: string };
-        };
-
-        console.error("HTTP status:", apiError.response?.status);
-        console.error("Backend response:", apiError.response?.data);
-        console.error("Request URL:", apiError.config?.url);
-        console.error("API base URL:", apiError.config?.baseURL);
-      } finally {
-        console.groupEnd();
-      }
-    };
-
-    loadEscapeSection();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Reveal section when it enters the viewport.
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
+        setSectionVisible(entry.isIntersecting);
+      },
+      {
+        threshold: 0.15,
+        rootMargin: "0px 0px -10% 0px",
+      },
+    );
+
+    observer.observe(section);
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    let frame1 = 0;
+    let frame2 = 0;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
         if (entry.isIntersecting) {
-          setSectionVisible(true);
           observer.disconnect();
+
+          // Allow the hidden state to render before starting animations.
+          frame1 = requestAnimationFrame(() => {
+            frame2 = requestAnimationFrame(() => {
+              setSectionVisible(true);
+            });
+          });
         }
       },
       {
@@ -102,7 +60,11 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
 
     observer.observe(section);
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+    };
   }, []);
 
   return (
@@ -114,15 +76,13 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
       aria-labelledby="booking-title"
     >
       {/* <img
-        src={backgroundImage}
-        onError={() => setBackgroundImageFailed(true)}
+        src={bookingRiverSunrise}
         alt=""
         aria-hidden
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       /> */}
       <img
-        src={backgroundImage}
-        onError={() => setBackgroundImageFailed(true)}
+        src={bookingRiverSunrise}
         alt=""
         aria-hidden
         className={`
@@ -272,7 +232,7 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
             `}
             style={{ transitionDelay: sectionVisible ? "650ms" : "0ms" }}
           >
-            {escapeContent?.title1 || "Ready to Stay"}
+            Ready to Stay
             <br />
             <span
               className="
@@ -285,7 +245,7 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
                 text-[#E5CB91]
               "
             >
-              {escapeContent?.title2 || "Closer to Nature?"}
+              Closer to Nature?
             </span>
           </h2>
           <p
@@ -308,8 +268,9 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
               transform: sectionVisible ? "translateY(0)" : "translateY(22px)",
             }}
           >
-            {escapeContent?.description ||
-              "A slower pace, a beautiful view, and moments that feel entirely your own. Imagine a morning with nothing on your itinerary but the mountains, the river, and the view."}
+            A slower pace, a beautiful view, and moments that feel entirely your
+            own. Imagine a morning with nothing on your itinerary but the
+            mountains, the river, and the view.
           </p>
           <div
             className={`

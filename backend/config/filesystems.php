@@ -14,7 +14,7 @@ if (! function_exists('defaultHeroVideoDiskRoot')) {
 if (! function_exists('defaultContactVideoDiskRoot')) {
     function defaultContactVideoDiskRoot(): string
     {
-        return dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'contact-video';
+        return public_path('media'.DIRECTORY_SEPARATOR.'contact-video');
     }
 }
 
