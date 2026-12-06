@@ -12,7 +12,7 @@ const PARCHMENT = "#eee9dc";
 
 export default function AboutUsPage() {
   const { loading, blocks } = useAboutPageContent();
-  const hero = blocks.hero;
+  const hero = blocks.hero ?? null;
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {

@@ -15,7 +15,6 @@ import {
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
 import { normalizeAboutIntro } from "./useAboutPageContent";
-import { normalizeCmsMediaDeep } from "@/utils/resolveMediaUrl";
 
 export type HomeBannerSlide = {
   id: number;
@@ -179,7 +178,7 @@ async function fetchJson<T>(
       return null;
     }
     const body = (await res.json()) as { data?: T };
-    return body.data != null ? normalizeCmsMediaDeep(body.data) : null;
+    return body.data ?? null;
   } catch {
     return null;
   }
@@ -267,14 +266,6 @@ export function HomeContentProvider({ children }: { children: ReactNode }) {
           stays,
           dining,
         });
-      } catch {
-        if (!controller.signal.aborted) {
-          setValue({
-            loading: false,
-            ready: true,
-            ...emptyLoaded,
-          });
-        }
       } finally {
         window.clearTimeout(timeout);
       }

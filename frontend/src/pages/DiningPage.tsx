@@ -21,11 +21,11 @@ export default function DiningPage() {
     <PacianoPublicPageShell loading={loading}>
       <Navbar scrolled={scrolled} activeNav="dining" />
       <main className="overflow-hidden bg-[#F8F5EE]">
-        <DiningHero page={data.page} />
+        <DiningHero page={data?.page} />
         <DiningSpacesSection
-          page={data.page}
-          highlights={data.highlights}
-          spaces={data.spaces}
+          page={data?.page}
+          highlights={data?.highlights}
+          spaces={data?.spaces}
         />
         <Footer />
       </main>

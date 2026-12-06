@@ -10,6 +10,7 @@ import {
   useCmsAutoRefresh,
   withCmsCacheBust,
 } from "@/lib/cmsAutoRefresh";
+import { resolveFooterSocialLinks } from "@/lib/footerSocial";
 
 export type FooterSettings = {
   id?: number;
@@ -70,30 +71,23 @@ const DEFAULT_SETTINGS: FooterSettings = {
   maps_link: PACIANO_GOOGLE_MAPS_PLACE_URL,
 };
 
-const DEFAULT_SOCIAL: FooterSocialLink[] = [
-  { id: 0, platform: "instagram", url: "https://www.instagram.com/paciano.in/", sort_order: 10 },
-  { id: 0, platform: "facebook", url: "https://www.facebook.com/pacianoresortindia", sort_order: 20 },
-  { id: 0, platform: "youtube", url: "https://www.youtube.com/@pacianoresort", sort_order: 30 },
-  { id: 0, platform: "linkedin", url: "https://www.linkedin.com/company/paciano", sort_order: 40 },
-];
-
 const DEFAULT_LOCATION_INFO: FooterLocationInfo[] = [
   {
-    id: 0,
+    id: 1,
     info_label: "Gorumara National Park",
     info_value: "12 km",
     info_icon: "car",
     sort_order: 10,
   },
   {
-    id: 0,
+    id: 2,
     info_label: "Malbazar Railway Station",
     info_value: "18 km",
     info_icon: "train",
     sort_order: 20,
   },
   {
-    id: 0,
+    id: 3,
     info_label: "Bagdogra Airport",
     info_value: "70 km",
     info_icon: "plane",
@@ -110,7 +104,7 @@ type ApiPayload = {
 export function useSiteFooter(): SiteFooterData {
   const [data, setData] = useState<SiteFooterData>({
     settings: DEFAULT_SETTINGS,
-    social: DEFAULT_SOCIAL,
+    social: resolveFooterSocialLinks(null),
     location_info: DEFAULT_LOCATION_INFO,
   });
   const abortRef = useRef<AbortController | null>(null);
@@ -129,26 +123,32 @@ export function useSiteFooter(): SiteFooterData {
       .then((body: { data?: ApiPayload }) => {
         if (controller.signal.aborted) return;
         const payload = body.data;
-        if (!payload) return;
 
-        const settings = payload.settings ?? DEFAULT_SETTINGS;
-        setData({
-          settings: {
-            ...settings,
-            maps_link: PACIANO_GOOGLE_MAPS_PLACE_URL,
-          },
-          social:
-            payload.social && payload.social.length > 0
-              ? payload.social
-              : DEFAULT_SOCIAL,
-          location_info:
-            payload.location_info && payload.location_info.length > 0
+        setData((prev) => {
+          const settings = payload?.settings
+            ? {
+                ...payload.settings,
+                maps_link: PACIANO_GOOGLE_MAPS_PLACE_URL,
+              }
+            : prev.settings ?? DEFAULT_SETTINGS;
+
+          const social = resolveFooterSocialLinks(payload?.social);
+
+          const location_info =
+            payload?.location_info && payload.location_info.length > 0
               ? payload.location_info
-              : DEFAULT_LOCATION_INFO,
+              : prev.location_info.length > 0
+                ? prev.location_info
+                : DEFAULT_LOCATION_INFO;
+
+          return { settings, social, location_info };
         });
       })
       .catch(() => {
-        /* keep previous */
+        setData((prev) => ({
+          ...prev,
+          social: resolveFooterSocialLinks(null),
+        }));
       });
   }, []);
 

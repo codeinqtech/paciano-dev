@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Upload, Video } from "@/components/common/icons";
-import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 interface Props {
   existingUrl: string | null;
@@ -68,11 +67,7 @@ export default function ContactVideoUpload({
     event.target.value = "";
   };
 
-  const resolvedExisting =
-    existingUrl != null && existingUrl !== ""
-      ? (resolveMediaUrl(existingUrl) ?? existingUrl)
-      : null;
-  const displayedUrl = previewUrl || resolvedExisting;
+  const displayedUrl = previewUrl || existingUrl;
 
   return (
     <div>

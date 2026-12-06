@@ -204,7 +204,7 @@ class HomeMediaService
         $dir = config('filesystems.disks.contact_videos.root');
 
         if (! is_string($dir) || trim($dir) === '') {
-            $dir = public_path('media'.DIRECTORY_SEPARATOR.'contact-video');
+            $dir = dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'contact-video';
         }
 
         $this->ensureDir($dir);
@@ -474,12 +474,13 @@ class HomeMediaService
         ];
     }
 
-    public function absolutePathForStoredMedia(string $relativePath): ?string
+    public function deletePublicFile(?string $relativePath): void
     {
-        $path = ltrim(str_replace('\\', '/', $relativePath), '/');
-        if ($path === '') {
-            return null;
+        if (! $relativePath) {
+            return;
         }
+
+        $path = ltrim(str_replace('\\', '/', $relativePath), '/');
 
         if (str_starts_with($path, 'media/hero-videos/')) {
             $root = config('filesystems.disks.hero_videos.root');
@@ -488,45 +489,29 @@ class HomeMediaService
             }
             $name = basename($path);
             $full = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
-
-            return is_file($full) ? $full : null;
-        }
-
-        if (str_starts_with($path, 'media/contact-video/')) {
-            $name = basename($path);
-            $roots = [];
-
-            $configured = config('filesystems.disks.contact_videos.root');
-            if (is_string($configured) && trim($configured) !== '') {
-                $roots[] = rtrim($configured, DIRECTORY_SEPARATOR);
+            if (is_file($full)) {
+                @unlink($full);
             }
 
-            $roots[] = public_path('media'.DIRECTORY_SEPARATOR.'contact-video');
-            $roots[] = dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'contact-video';
-
-            foreach ($roots as $root) {
-                $full = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
-                if (is_file($full)) {
-                    return $full;
-                }
-            }
-
-            return null;
-        }
-
-        $full = public_path(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path));
-
-        return is_file($full) ? $full : null;
-    }
-
-    public function deletePublicFile(?string $relativePath): void
-    {
-        if (! $relativePath) {
             return;
         }
 
-        $full = $this->absolutePathForStoredMedia($relativePath);
-        if ($full !== null) {
+        if (str_starts_with($path, 'media/contact-video/')) {
+            $root = config('filesystems.disks.contact_videos.root');
+            if (! is_string($root) || trim($root) === '') {
+                $root = dirname(base_path()).DIRECTORY_SEPARATOR.'media'.DIRECTORY_SEPARATOR.'contact-video';
+            }
+            $name = basename($path);
+            $full = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name;
+            if (is_file($full)) {
+                @unlink($full);
+            }
+
+            return;
+        }
+
+        $full = public_path(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path));
+        if (is_file($full)) {
             @unlink($full);
         }
     }
@@ -553,18 +538,13 @@ class HomeMediaService
         }
 
         if (str_starts_with($path, 'media/contact-video/')) {
-            $name = basename($path);
-            $inPublic = public_path('media'.DIRECTORY_SEPARATOR.'contact-video'.DIRECTORY_SEPARATOR.$name);
-
             $configured = config('filesystems.disks.contact_videos.url');
             $base = is_string($configured) ? trim($configured) : '';
-
-            // Local `public/media/contact-video` is served under Laravel `public/`.
-            if ($base === '' || is_file($inPublic)) {
-                return rtrim($this->resolveMediaBaseUrl(), '/').'/media/contact-video/'.$name;
+            if ($base === '') {
+                $base = $this->resolveMediaBaseUrl().'/media/contact-video';
             }
 
-            return rtrim($base, '/').'/'.$name;
+            return rtrim($base, '/').'/'.basename($path);
         }
 
         if (str_starts_with($path, 'media/contact/')) {

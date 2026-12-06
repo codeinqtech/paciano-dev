@@ -1,33 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+// import contactVideo from "@/videos/contact-video.MOV";
+import storyImage from "@/images/contact/video-banner.png";
+import { getApiBaseUrl } from "@/lib/apiBase";
+
+/** Served from `public/videos/` (large file is not bundled at build time). */
+const contactVideoFallback = `${
+  import.meta.env.BASE_URL
+}videos/contact-video.MOV`.replace(/\/{2,}/g, "/");
 import { useContactPageContext } from "@/context/ContactPageContext";
-import storyPosterFallback from "@/images/contact/nestled-in-the-heart-of-nature.png";
-import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 export default function ContactStory() {
   const { page } = useContactPageContext();
   const [isPlaying, setIsPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const rawVideo =
+  const storyVideo =
     typeof page?.until_we_meet_video === "string"
-      ? page.until_we_meet_video.trim()
+      ? page.until_we_meet_video
       : "";
-  const storyVideo = rawVideo
-    ? (resolveMediaUrl(rawVideo) ?? rawVideo)
-    : "";
   const storyText =
     typeof page?.until_we_meet_text === "string" ? page.until_we_meet_text : "";
-  const rawPoster =
+  const storyImage =
     typeof page?.until_we_meet_poster === "string"
-      ? page.until_we_meet_poster.trim()
+      ? page.until_we_meet_poster
       : "";
-  const storyImage = rawPoster
-    ? (resolveMediaUrl(rawPoster) ?? rawPoster)
-    : storyPosterFallback;
 
   const handlePlay = async () => {
-    if (!storyVideo) return;
     setIsPlaying(true);
 
     // Wait for the video element to appear
@@ -191,10 +190,8 @@ export default function ContactStory() {
         {/* Play */}
         <motion.button
           type="button"
-          disabled={!storyVideo && !isPlaying}
           onClick={isPlaying ? handleClose : handlePlay}
           aria-label={isPlaying ? "Stop video" : "Watch Our Story"}
-          aria-disabled={!storyVideo && !isPlaying}
           initial={{ opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}

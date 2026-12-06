@@ -1,34 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
+import { cmsFetchInit, withCmsCacheBust } from "@/lib/cmsAutoRefresh";
+import type {
+  ContactDetailRecord,
+  ContactPageRecord,
+} from "@/context/ContactPageContext";
 import {
-  cmsFetchInit,
-  useCmsAutoRefresh,
-  withCmsCacheBust,
-} from "@/lib/cmsAutoRefresh";
-import {
+  DEFAULT_CONTACT_DETAILS,
+  DEFAULT_CONTACT_PAGE,
   mergeContactDetails,
   mergeContactPage,
-  type MergedContactPage,
-} from "@/lib/mergeContactContent";
-import { normalizeCmsMediaDeep } from "@/utils/resolveMediaUrl";
-import type { ContactDetailRecord } from "@/context/ContactPageContext";
+} from "@/data/cmsDefaults/contact";
 
 export function useContactPageContent() {
   const [loading, setLoading] = useState(true);
-  const [cmsPage, setCmsPage] = useState<Record<string, unknown> | null>(null);
-  const [cmsDetails, setCmsDetails] = useState<ContactDetailRecord[] | null>(
-    null,
-  );
+  const [page, setPage] = useState<ContactPageRecord>(DEFAULT_CONTACT_PAGE);
+  const [details, setDetails] =
+    useState<ContactDetailRecord[]>(DEFAULT_CONTACT_DETAILS);
   const abortRef = useRef<AbortController | null>(null);
-
-  const page = useMemo(
-    () => mergeContactPage(cmsPage) as MergedContactPage & Record<string, unknown>,
-    [cmsPage],
-  );
-  const details = useMemo(
-    () => mergeContactDetails(cmsDetails),
-    [cmsDetails],
-  );
 
   const refetch = useCallback((showLoading: boolean) => {
     abortRef.current?.abort();
@@ -46,16 +35,18 @@ export function useContactPageContent() {
     ])
       .then(async ([pageRes, detailsRes]) => {
         if (controller.signal.aborted) return;
+
         if (pageRes.ok) {
           const body = await pageRes.json();
           const raw = (body.data ?? body) as Record<string, unknown>;
-          setCmsPage(normalizeCmsMediaDeep(raw));
+          setPage(mergeContactPage(raw));
         }
+
         if (detailsRes.ok) {
           const body = await detailsRes.json();
           const raw = body.data ?? body;
           const list = (Array.isArray(raw) ? raw : []) as ContactDetailRecord[];
-          setCmsDetails(list);
+          setDetails(mergeContactDetails(list));
         }
       })
       .catch(() => {})
@@ -70,8 +61,6 @@ export function useContactPageContent() {
     refetch(true);
     return () => abortRef.current?.abort();
   }, [refetch]);
-
-  useCmsAutoRefresh(useCallback(() => refetch(false), [refetch]));
 
   return { loading, page, details, refetch };
 }

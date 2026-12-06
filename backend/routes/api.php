@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\EnquiryController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
+use App\Http\Controllers\Api\Admin\TermsAndConditionController;
+use App\Http\Controllers\Admin\StayPageDayController;
+use App\Http\Controllers\Admin\StayPageEscapeController;
 
 
 Route::get('navigation-menus', [SiteNavigationMenuController::class, 'publicIndex']);
@@ -34,6 +37,10 @@ Route::get('site-footer', [SiteFooterController::class, 'publicIndex']);
 Route::get('contact-page', [ContactPageController::class, 'show']);
 Route::post('enquiries', [EnquiryController::class, 'store']);
 Route::get('contact-details', [ContactDetailController::class, 'indexPublic']);
+Route::get('terms-and-conditions', [TermsAndConditionController::class, 'index']);
+Route::get('stay-page/day', [StayPageDayController::class,'index']);
+Route::get('stay-page/escape', [StayPageEscapeController::class, 'index']);
+
 
 // Temporary testing route
 Route::get('about/google-reviews', [GoogleReviewPublicController::class, 'aboutReviews']);
@@ -126,6 +133,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('home/sections/stays', [HomeSectionsAdminController::class, 'staysShow']);
         Route::post('home/sections/stays/intro', [HomeSectionsAdminController::class, 'staysSectionUpdate']);
         Route::post('home/sections/stays/items/{id}', [HomeSectionsAdminController::class, 'stayItemUpdate']);
+       
+        
+        Route::post('stay-page/day', [StayPageDayController::class,'store']);
+        Route::post('stay-page/escape', [StayPageEscapeController::class, 'store']);
 
         Route::get('home/sections/dining', [HomeSectionsAdminController::class, 'diningShow']);
         Route::post('home/sections/dining/intro', [HomeSectionsAdminController::class, 'diningSectionUpdate']);
@@ -165,7 +176,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('dining/spaces/{id}', [DiningAdminController::class, 'updateSpace']);
 
         Route::put('contact-page', [ContactPageController::class, 'update']);
-
         // Contact Details
         Route::apiResource('contact-details', ContactDetailController::class);
 
@@ -176,6 +186,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('whatsapp-settings', [WhatsAppSettingsController::class, 'store']);
         Route::put('whatsapp-settings/{whatsAppSetting}', [WhatsAppSettingsController::class, 'update']);
         Route::post('whatsapp-settings/{whatsAppSetting}/activate', [WhatsAppSettingsController::class, 'activate']);
+
+        // terms and conditions
+        Route::post('/terms-and-conditions',[TermsAndConditionController::class, 'store']);
+        Route::put('/terms-and-conditions/sections/{id}', [TermsAndConditionController::class, 'updateSection']);
+        Route::delete('/terms-and-conditions/sections/{id}', [TermsAndConditionController::class, 'destroySection']);
 
     });
 });

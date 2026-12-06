@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useHomeContent } from "@/hooks/useHomeContent";
-import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 import { toAppPath } from "@/lib/appBase";
 
 import riversideRoom from "@/images/river-side-room.png";
@@ -220,15 +219,9 @@ export default function Accommodation() {
           return null;
         }
         const images = [...stay.images];
-        if (row.photo_1_url) {
-          images[0] = resolveMediaUrl(row.photo_1_url) ?? row.photo_1_url;
-        }
-        if (row.photo_2_url) {
-          images[1] = resolveMediaUrl(row.photo_2_url) ?? row.photo_2_url;
-        }
-        if (row.photo_3_url) {
-          images[2] = resolveMediaUrl(row.photo_3_url) ?? row.photo_3_url;
-        }
+        if (row.photo_1_url) images[0] = row.photo_1_url;
+        if (row.photo_2_url) images[1] = row.photo_2_url;
+        if (row.photo_3_url) images[2] = row.photo_3_url;
         return {
           ...stay,
           name: row.menu_label?.trim() || stay.name,
