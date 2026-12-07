@@ -29,7 +29,7 @@ return [
                 'http://localhost:3000',
                 'http://127.0.0.1:3000',
 
-                rtrim((string) env('FRONTEND_URL', ''), '/'),
+                rtrim((string) config('app.frontend_url', ''), '/'),
             ]
             : [],
 

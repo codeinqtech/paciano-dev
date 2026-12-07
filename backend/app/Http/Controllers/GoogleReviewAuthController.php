@@ -27,7 +27,7 @@ class GoogleReviewAuthController extends Controller
 
     private function redirectToAdmin(bool $success, string $message)
     {
-        $frontend = rtrim((string) env('FRONTEND_URL', 'http://127.0.0.1:8443'), '/');
+        $frontend = rtrim((string) config('app.frontend_url', 'http://127.0.0.1:8443'), '/');
         $query = http_build_query([
             'google_oauth' => $success ? 'success' : 'error',
             'google_oauth_message' => $message,

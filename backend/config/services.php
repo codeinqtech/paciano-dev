@@ -56,7 +56,11 @@ return [
     'google_business' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI'),
+        // If omitted, derived from MEDIA_URL (preferred on Hostinger) then APP_URL + /google/callback
+        'redirect' => env('GOOGLE_REDIRECT_URI') ?: rtrim(
+            (string) (env('MEDIA_URL') ?: env('APP_URL', 'http://localhost')),
+            '/',
+        ).'/google/callback',
         'account_id' => env('GOOGLE_BUSINESS_ACCOUNT_ID'),
         'location_id' => env('GOOGLE_BUSINESS_LOCATION_ID'),
         'scope' => env(
