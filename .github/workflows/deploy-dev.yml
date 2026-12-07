@@ -14,10 +14,18 @@ jobs:
 
     steps:
 
+      # -------------------------------
+      # CHECKOUT
+      # -------------------------------
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           lfs: true
+
+      # -------------------------------
+      # FRONTEND SETUP
+      # -------------------------------
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -30,13 +38,30 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # -------------------------------
+      # FRONTEND ENVIRONMENT
+      # -------------------------------
+
       - name: Create frontend environment file
         working-directory: frontend
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_BACKEND_URL: ${{ vars.VITE_BACKEND_URL }}
+          VITE_APP_ENV: ${{ vars.VITE_APP_ENV }}
+          VITE_MEDIA_URL: ${{ vars.VITE_MEDIA_URL }}
+          VITE_DOCKER: ${{ vars.VITE_DOCKER }}
         run: |
-          echo "VITE_API_URL=${{ secrets.VITE_API_URL }}" > .env
-          echo "VITE_BACKEND_URL=${{ secrets.VITE_BACKEND_URL }}" >> .env
-          echo "VITE_APP_ENV=${{ secrets.VITE_APP_ENV }}" >> .env
-          echo "VITE_MEDIA_URL=${{ secrets.VITE_MEDIA_URL }}" >> .env
+          {
+            echo "VITE_API_URL=${VITE_API_URL}"
+            echo "VITE_BACKEND_URL=${VITE_BACKEND_URL}"
+            echo "VITE_APP_ENV=${VITE_APP_ENV}"
+            echo "VITE_MEDIA_URL=${VITE_MEDIA_URL}"
+            echo "VITE_DOCKER=${VITE_DOCKER}"
+          } > .env.production
+
+      # -------------------------------
+      # BUILD FRONTEND
+      # -------------------------------
 
       - name: Build frontend
         working-directory: frontend
@@ -47,18 +72,27 @@ jobs:
         run: |
           test -f dist/index.html
           test -d dist/assets
+
           js_count=$(find dist/assets -maxdepth 1 -type f -name '*.js' | wc -l)
           css_count=$(find dist/assets -maxdepth 1 -type f -name '*.css' | wc -l)
+
           img_count=$(find dist/assets -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' \) | wc -l)
+
           echo "Built assets: js=${js_count} css=${css_count} images=${img_count}"
+
           if [ "$js_count" -lt 1 ] || [ "$css_count" -lt 1 ]; then
             echo "Missing JS/CSS in dist/assets"
             exit 1
           fi
+
           if [ "$img_count" -lt 20 ]; then
             echo "Too few image files in dist/assets — build or checkout may be incomplete"
             exit 1
           fi
+
+      # -------------------------------
+      # ARCHIVE FRONTEND
+      # -------------------------------
 
       - name: Archive frontend dist (full tree)
         run: tar -czf frontend-dist.tar.gz -C frontend/dist .
@@ -74,6 +108,10 @@ jobs:
           target: /home/u688571317/domains/codeinq.com/public_html/paciano/
           overwrite: true
 
+      # -------------------------------
+      # EXTRACT FRONTEND
+      # -------------------------------
+
       - name: Extract frontend on server
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -83,15 +121,24 @@ jobs:
           port: ${{ secrets.PORT }}
           script: |
             set -e
+
             cd /home/u688571317/domains/codeinq.com/public_html/paciano
+
             tar -xzf frontend-dist.tar.gz
             rm -f frontend-dist.tar.gz
+
             img_count=$(find assets -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null | wc -l)
+
             echo "On server: image files in assets/: ${img_count}"
+
             if [ "${img_count}" -lt 20 ]; then
               echo "ERROR: image assets missing after extract"
               exit 1
             fi
+
+      # -------------------------------
+      # BACKEND DEPLOYMENT
+      # -------------------------------
 
       - name: Deploy backend
         uses: appleboy/scp-action@v0.1.7
@@ -105,6 +152,10 @@ jobs:
           strip_components: 1
           overwrite: true
 
+      # -------------------------------
+      # LARAVEL DEPLOYMENT
+      # -------------------------------
+
       - name: Run Laravel commands
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -113,19 +164,21 @@ jobs:
           password: ${{ secrets.PASSWORD }}
           port: ${{ secrets.PORT }}
           script: |
+            set -e
+
             cd /home/u688571317/domains/codeinq.com/public_html/paciano/backend
 
             composer install --no-dev --optimize-autoloader
 
             php artisan migrate
 
-            php artisan config:clear
-            php artisan cache:clear
-            php artisan route:clear
-            php artisan view:clear
+            php artisan optimize:clear
+            php artisan config:cache
 
             mkdir -p public/uploads/banner/images public/uploads/banner/videos
             mkdir -p public/uploads/home public/uploads/reviews
-            # Hero videos: site docroot /media/hero-videos (same origin as frontend), not backend/public/...
+
+            # Hero videos
             mkdir -p ../media/hero-videos ../media/contact-video
+
             chmod -R 775 public/uploads ../media/hero-videos ../media/contact-video 2>/dev/null || true
