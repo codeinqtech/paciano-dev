@@ -72,12 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await apiRequest<{ user: AuthUser }>("/auth/me");
       setUser(res.user);
-    } catch (e) {
-      const err = e as { status?: number };
-      if (err.status === 401) {
-        setAuthToken(null);
-        setUser(null);
-      }
+    } catch {
+      setAuthToken(null);
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -108,8 +105,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const token = getAuthToken();
       if (!token) {
         setUser(null);
+        return;
       }
-      // Same-tab login/logout already updates `user`. Refetch only from other tabs (`storage`).
+      void loadMe();
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener(AUTH_TOKEN_EVENT, onTokenUpdated);
@@ -128,8 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         body: JSON.stringify({ login: loginId, password }),
       });
-      setUser(res.user);
       setAuthToken(res.token);
+      setUser(res.user);
       return { success: true, user: res.user };
     } catch (e) {
       const err = e as { message?: string };

@@ -267,7 +267,7 @@ export default function StayPageContent() {
         <StayFeatures />
 
         <StayAtPaciano />
-      </div>
+          </div>
 
       <div className="relative isolate">
         <StayEscapeAwaits
