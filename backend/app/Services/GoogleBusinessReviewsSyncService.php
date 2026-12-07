@@ -43,11 +43,14 @@ class GoogleBusinessReviewsSyncService
             ];
         }
 
-        $accessToken = $this->oauth->getAccessToken();
+        $tokenResult = $this->oauth->resolveAccessToken();
+        $accessToken = $tokenResult['token'];
         if (! $accessToken) {
+            $detail = $tokenResult['error'] ?? 'Unknown error.';
+
             return [
                 'success' => false,
-                'message' => 'Could not obtain Google access token. Re-authorize Business Profile.',
+                'message' => 'Could not obtain Google access token. '.$detail,
             ];
         }
 
@@ -219,9 +222,12 @@ class GoogleBusinessReviewsSyncService
             return ['success' => false, 'message' => 'This review has no Google review id. Sync from Business Profile first.'];
         }
 
-        $accessToken = $this->oauth->getAccessToken();
+        $tokenResult = $this->oauth->resolveAccessToken();
+        $accessToken = $tokenResult['token'];
         if (! $accessToken) {
-            return ['success' => false, 'message' => 'Google is not connected.'];
+            $detail = $tokenResult['error'] ?? 'Re-authorize Business Profile.';
+
+            return ['success' => false, 'message' => 'Could not obtain Google access token. '.$detail];
         }
 
         $accountId = (string) config('services.google_business.account_id');

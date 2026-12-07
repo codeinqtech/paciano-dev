@@ -53,10 +53,7 @@ class GoogleReviewAdminController extends Controller
                 ],
                 'api_configured' => $sync->isConfigured(),
                 'sync_mode' => $sync->syncMode(),
-                'google_business_oauth' => [
-                    'client_configured' => $oauth->isClientConfigured(),
-                    'connected' => $oauth->isConnected(),
-                ],
+                'google_business_oauth' => $this->oauthStatusPayload($oauth),
             ],
         ]);
     }
@@ -172,10 +169,25 @@ class GoogleReviewAdminController extends Controller
             ],
             'api_configured' => $sync->isConfigured(),
             'sync_mode' => $sync->syncMode(),
-            'google_business_oauth' => [
-                'client_configured' => $oauth->isClientConfigured(),
-                'connected' => $oauth->isConnected(),
-            ],
+            'google_business_oauth' => $this->oauthStatusPayload($oauth),
+        ];
+    }
+
+    /**
+     * @return array{client_configured: bool, connected: bool, access_token_ok: bool, access_token_error: ?string}
+     */
+    private function oauthStatusPayload(GoogleBusinessOAuthService $oauth): array
+    {
+        $connected = $oauth->isConnected();
+        $tokenResult = $connected
+            ? $oauth->resolveAccessToken()
+            : ['token' => null, 'error' => null];
+
+        return [
+            'client_configured' => $oauth->isClientConfigured(),
+            'connected' => $connected,
+            'access_token_ok' => $tokenResult['token'] !== null,
+            'access_token_error' => $tokenResult['error'],
         ];
     }
 

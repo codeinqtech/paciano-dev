@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\GoogleBusinessCredential;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
@@ -146,6 +147,14 @@ class GoogleBusinessOAuthService
 
     public function getAccessToken(): ?string
     {
+        return $this->resolveAccessToken()['token'];
+    }
+
+    /**
+     * @return array{token: ?string, error: ?string}
+     */
+    public function resolveAccessToken(): array
+    {
         $this->bootstrapFromEnvironment();
 
         $credential = GoogleBusinessCredential::singleton();
@@ -156,11 +165,21 @@ class GoogleBusinessOAuthService
             && $credential->access_token_expires_at
             && $credential->access_token_expires_at->isFuture()
         ) {
-            return $credential->access_token;
+            return ['token' => $credential->access_token, 'error' => null];
         }
 
         if (! $credential->hasRefreshToken()) {
-            return null;
+            return [
+                'token' => null,
+                'error' => 'No refresh token stored. Connect Google Business again.',
+            ];
+        }
+
+        if (! $this->isClientConfigured()) {
+            return [
+                'token' => null,
+                'error' => 'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, or GOOGLE_REDIRECT_URI is missing on the server.',
+            ];
         }
 
         try {
@@ -172,13 +191,36 @@ class GoogleBusinessOAuthService
             ]);
 
             if (! $response->successful()) {
-                return null;
+                $error = $response->json('error');
+                $description = $response->json('error_description');
+                $detail = is_string($description) && $description !== ''
+                    ? $description
+                    : (is_string($error) && $error !== '' ? $error : $response->body());
+                $detail = Str::limit(trim((string) $detail), 300);
+
+                Log::warning('Google Business refresh token exchange failed', [
+                    'status' => $response->status(),
+                    'error' => $error,
+                    'error_description' => $description,
+                ]);
+
+                $hint = $error === 'invalid_grant'
+                    ? ' Refresh token is invalid or revoked — click Connect Google Business and authorize again.'
+                    : '';
+
+                return [
+                    'token' => null,
+                    'error' => 'Google rejected the refresh token: '.$detail.$hint,
+                ];
             }
 
             $tokens = $response->json();
             $access = (string) ($tokens['access_token'] ?? '');
             if ($access === '') {
-                return null;
+                return [
+                    'token' => null,
+                    'error' => 'Google token response did not include an access token.',
+                ];
             }
 
             $credential->access_token = $access;
@@ -186,9 +228,21 @@ class GoogleBusinessOAuthService
             $credential->access_token_expires_at = now()->addSeconds(max(60, $expiresIn - 30));
             $credential->save();
 
-            return $access;
-        } catch (Throwable) {
-            return null;
+            return ['token' => $access, 'error' => null];
+        } catch (Throwable $e) {
+            Log::warning('Google Business refresh token exchange exception', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return [
+                'token' => null,
+                'error' => 'Could not reach Google OAuth: '.$e->getMessage(),
+            ];
         }
+    }
+
+    public function canObtainAccessToken(): bool
+    {
+        return $this->resolveAccessToken()['token'] !== null;
     }
 }

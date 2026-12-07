@@ -44,6 +44,8 @@ type ReviewRow = {
 type OauthState = {
   client_configured: boolean;
   connected: boolean;
+  access_token_ok?: boolean;
+  access_token_error?: string | null;
 };
 
 function formatReviewDate(iso: string | null): string {
@@ -299,7 +301,8 @@ export default function AdminGoogleReviews() {
         // badge="Integrations"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {oauth.client_configured && !oauth.connected ? (
+            {oauth.client_configured &&
+            (!oauth.connected || oauth.access_token_ok === false) ? (
               <button
                 type="button"
                 disabled={connecting}
@@ -309,7 +312,9 @@ export default function AdminGoogleReviews() {
                 {connecting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : null}
-                Connect Google Business
+                {oauth.connected
+                  ? "Re-authorize Google Business"
+                  : "Connect Google Business"}
               </button>
             ) : null}
             <button
@@ -355,10 +360,20 @@ export default function AdminGoogleReviews() {
             </div>
           ) : null}
 
-          {oauth.connected ? (
+          {oauth.connected && oauth.access_token_ok !== false ? (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
               Google Business Profile is connected. Sync imports profile photos,
               review text, owner replies, and reply links.
+            </div>
+          ) : null}
+
+          {oauth.connected && oauth.access_token_ok === false ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950">
+              <strong className="font-semibold">Google token expired or invalid.</strong>{" "}
+              {oauth.access_token_error ||
+                "Re-authorize Business Profile to sync or post replies."}{" "}
+              Use <strong>Re-authorize Google Business</strong> above (same Google account
+              that owns the Paciano listing).
             </div>
           ) : null}
 

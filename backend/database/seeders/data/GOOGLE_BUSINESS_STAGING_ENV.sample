@@ -1,4 +1,11 @@
-# Copy these into backend/.env on staging (values from staging.json — never commit secrets to git)
+# Copy Google-related lines into backend/.env on Hostinger (secrets from Google Cloud / staging.json).
+#
+# Required for OAuth admin redirect after Connect (must survive `php artisan config:cache`):
+FRONTEND_URL=https://paciano-dev.codeinq.com
+#
+# If APP_URL=https://paciano-dev.codeinq.com/api (API alias), also set:
+MEDIA_URL=https://paciano-dev.codeinq.com/backend/public
+# GOOGLE_REDIRECT_URI must match Google Cloud "Authorized redirect URIs" (explicit is safest).
 
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
