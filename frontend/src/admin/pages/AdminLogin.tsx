@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
-import { toAppPath } from "@/lib/appBase";
 import { ROLES } from "../data/permissions";
 const CAPTCHA_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -52,11 +51,6 @@ export default function AdminLogin() {
         result.user?.role === ROLES.SUPERADMIN ? "Super Admin" : "Admin";
       toast.success(`Welcome, ${roleLabel}!`);
       navigate("/admin", { replace: true });
-      window.setTimeout(() => {
-        if (window.location.pathname.includes("/admin/login")) {
-          window.location.assign(toAppPath("/admin"));
-        }
-      }, 150);
     } else {
       toast.error(result.error || "Could not sign in");
       refreshCaptcha();
