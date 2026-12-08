@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Images,
   Loader2,
   Save,
   Trash2,
   Upload,
+  ImagePlus,
+  Images,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiRequest } from "../../../api/client";
@@ -15,16 +16,23 @@ import {
   formTwoColPairedRowClass,
 } from "../../components/AdminSectionLayout";
 
-type GalleryImage = {
-  id: string;
-  file: File;
+const MAX_IMAGES = 4;
+
+type GallerySlot = {
+  id?: number;
+  file: File | null;
   preview: string;
+  time: string;
+  description: string;
+  sort_order: number;
 };
 
 type SavedImage = {
   id: number;
   url: string;
   sort_order: number;
+  time: string | null;
+  description: string | null;
 };
 
 type DaySectionData = {
@@ -34,32 +42,52 @@ type DaySectionData = {
   img_gallery: SavedImage[];
 };
 
-type Props = {
-  onSave: (data: {
-    title: string;
-    title_two: string;
+type SaveData = {
+  title: string;
+  title_two: string;
+  description: string;
+  img_gallery: {
+    file: File | null;
+    time: string;
     description: string;
-    img_gallery: File[];
-  }) => Promise<void> | void;
+    sort_order: number;
+  }[];
+};
+
+type Props = {
+  onSave: (data: SaveData) => Promise<void> | void;
   saving?: boolean;
 };
+
+const createEmptySlots = (): GallerySlot[] =>
+  Array.from({ length: MAX_IMAGES }, (_, index) => ({
+    file: null,
+    preview: "",
+    time: "",
+    description: "",
+    sort_order: index + 1,
+  }));
 
 export function AdminStayDaySection({
   onSave,
   saving = false,
 }: Props) {
   const [title, setTitle] = useState("Slow Days");
-  const [titleTwo, setTitleTwo] = useState("Meaningful Moments.");
+  const [titleTwo, setTitleTwo] = useState(
+    "Meaningful Moments."
+  );
   const [description, setDescription] = useState("");
 
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  const [savedImages, setSavedImages] = useState<SavedImage[]>([]);
+  const [slots, setSlots] = useState<GallerySlot[]>(
+    createEmptySlots()
+  );
+
   const [loading, setLoading] = useState(true);
 
-  const imagesRef = useRef(images);
-  imagesRef.current = images;
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
 
-  // GET API
+  // LOAD CONTENT
   const loadContent = async () => {
     try {
       const res = await apiRequest<{
@@ -70,7 +98,25 @@ export function AdminStayDaySection({
         setTitle(res.data.title ?? "");
         setTitleTwo(res.data.title_two ?? "");
         setDescription(res.data.description ?? "");
-        setSavedImages(res.data.img_gallery ?? []);
+
+        const updatedSlots = createEmptySlots();
+
+        (res.data.img_gallery ?? []).forEach((image) => {
+          const index = image.sort_order - 1;
+
+          if (index >= 0 && index < MAX_IMAGES) {
+            updatedSlots[index] = {
+              id: image.id,
+              file: null,
+              preview: image.url,
+              time: image.time ?? "",
+              description: image.description ?? "",
+              sort_order: image.sort_order,
+            };
+          }
+        });
+
+        setSlots(updatedSlots);
       }
     } catch (e) {
       const err = e as { message?: string };
@@ -84,63 +130,115 @@ export function AdminStayDaySection({
     loadContent();
 
     return () => {
-      imagesRef.current.forEach((image) => {
-        URL.revokeObjectURL(image.preview);
+      slotsRef.current.forEach((slot) => {
+        if (slot.file && slot.preview) {
+          URL.revokeObjectURL(slot.preview);
+        }
       });
     };
   }, []);
 
-  // MULTIPLE IMAGE UPLOAD
-  const handleImageUpload = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-
-    const selected = Array.from(files)
-      .filter((file) => file.type.startsWith("image/"))
-      .map((file) => ({
-        id: `${Date.now()}-${Math.random()
-          .toString(36)
-          .slice(2, 9)}`,
-        file,
-        preview: URL.createObjectURL(file),
-      }));
-
-    setImages((previous) => [...previous, ...selected]);
+  // UPDATE SLOT TEXT
+  const updateSlot = (
+    index: number,
+    field: "time" | "description",
+    value: string
+  ) => {
+    setSlots((previous) =>
+      previous.map((slot, i) =>
+        i === index
+          ? { ...slot, [field]: value }
+          : slot
+      )
+    );
   };
 
-  // REMOVE NEW IMAGE
-  const removeImage = (id: string) => {
-    setImages((previous) => {
-      const image = previous.find((item) => item.id === id);
+  // UPLOAD / REPLACE IMAGE
+  const handleImageUpload = (
+    index: number,
+    file?: File
+  ) => {
+    if (!file) return;
 
-      if (image) {
-        URL.revokeObjectURL(image.preview);
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must not exceed 5MB.");
+      return;
+    }
+
+    setSlots((previous) => {
+      const updated = [...previous];
+      const oldSlot = updated[index];
+
+      if (oldSlot.file && oldSlot.preview) {
+        URL.revokeObjectURL(oldSlot.preview);
       }
 
-      return previous.filter((item) => item.id !== id);
+      updated[index] = {
+        ...oldSlot,
+        file,
+        preview: URL.createObjectURL(file),
+      };
+
+      return updated;
     });
   };
 
-  // SAVE + REFRESH
+  // REMOVE IMAGE
+  const removeImage = (index: number) => {
+    setSlots((previous) => {
+      const updated = [...previous];
+      const oldSlot = updated[index];
+
+      if (oldSlot.file && oldSlot.preview) {
+        URL.revokeObjectURL(oldSlot.preview);
+      }
+
+      // Keep existing image visible if it was not replaced.
+      // A newly selected file is discarded.
+      updated[index] = {
+        ...oldSlot,
+        file: null,
+        preview: oldSlot.id ? oldSlot.preview : "",
+      };
+
+      return updated;
+    });
+  };
+
+  // SAVE
   const handleSave = async () => {
     try {
       await onSave({
         title,
         title_two: titleTwo,
         description,
-        img_gallery: images.map((image) => image.file),
+
+        img_gallery: slots.map((slot) => ({
+          file: slot.file,
+          time: slot.time,
+          description: slot.description,
+          sort_order: slot.sort_order,
+        })),
       });
 
-      // Refresh saved content after successful save
+      // Release local previews after successful save.
+      slots.forEach((slot) => {
+        if (slot.file && slot.preview) {
+          URL.revokeObjectURL(slot.preview);
+        }
+      });
+
       await loadContent();
 
-      // Clear uploaded local previews
-      images.forEach((image) => {
-        URL.revokeObjectURL(image.preview);
-      });
-
-      setImages([]);
+      toast.success("A Day at Paciano saved successfully.");
     } catch (error) {
       console.error(error);
+      toast.error("Could not save A Day at Paciano.");
     }
   };
 
@@ -156,19 +254,19 @@ export function AdminStayDaySection({
   return (
     <div className="space-y-6">
 
-      {/* CONTENT */}
+      {/* MAIN CONTENT */}
       <div className="admin-card rounded-2xl p-6">
         <div className="mb-6">
           <h2 className="text-lg font-bold text-[#3D4A22]">
             A DAY AT PACIANO
           </h2>
+
           <p className="mt-1 text-sm text-[#82776B]">
             Manage the title, description and gallery images.
           </p>
         </div>
 
         <div className="space-y-5">
-
           <div className={formTwoColPairedRowClass}>
             <Field label="Section Title">
               <input
@@ -197,122 +295,157 @@ export function AdminStayDaySection({
               placeholder="Enter section description"
             />
           </Field>
-
         </div>
       </div>
 
-      {/* GALLERY */}
+      {/* FOUR IMAGE SLOTS */}
       <div className="admin-card rounded-2xl p-6">
-        <div className="mb-5">
+        <div className="mb-6">
           <h3 className="text-base font-bold text-[#3D4A22]">
             Gallery Images
           </h3>
+
           <p className="mt-1 text-sm text-[#82776B]">
-            Upload multiple images for A Day at Paciano.
+            Manage 4 images with individual time and descriptions.
           </p>
         </div>
 
-        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#DCD2C3] bg-[#FAF7F2] px-5 py-9 text-center transition hover:border-[#8FAA42]">
-          <Upload size={27} className="mb-3 text-[#8FAA42]" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {slots.map((slot, index) => (
+            <div
+              key={slot.sort_order}
+              className="overflow-hidden rounded-xl border border-[#E8DFD0] bg-white"
+            >
+              <div className="flex items-center justify-between border-b border-[#E8DFD0] px-4 py-3">
+                <h4 className="text-sm font-bold text-[#51473D]">
+                  Image {index + 1}
+                </h4>
 
-          <span className="text-sm font-semibold text-[#51473D]">
-            Click to upload images
-          </span>
+                <span className="rounded-full bg-[#EEF3E5] px-3 py-1 text-xs font-medium text-[#647C36]">
+                  Slot {index + 1}
+                </span>
+              </div>
 
-          <span className="mt-1 text-xs text-[#9A8F82]">
-            PNG, JPG, JPEG, WEBP · Multiple images allowed
-          </span>
+              {/* IMAGE PREVIEW */}
+              <div className="relative aspect-[16/9] bg-[#FAF7F2]">
+                {slot.preview ? (
+                  <>
+                    <img
+                      src={slot.preview}
+                      alt={`Gallery image ${index + 1}`}
+                      className="h-full w-full object-cover"
+                    />
 
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              handleImageUpload(e.target.files);
-              e.target.value = "";
-            }}
+                    {slot.file && (
+                      <button
+                        type="button"
+                        onClick={() => removeImage(index)}
+                        className="absolute right-3 top-3 rounded-full bg-white p-2 text-red-500 shadow hover:bg-red-50"
+                        title="Cancel replacement"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <label className="flex h-full cursor-pointer flex-col items-center justify-center gap-3 hover:bg-[#F2EDE4]">
+                    <ImagePlus
+                      size={30}
+                      className="text-[#8FAA42]"
+                    />
+
+                    <div className="text-center">
+                      <p className="text-sm font-semibold text-[#51473D]">
+                        Upload Image {index + 1}
+                      </p>
+
+                      <p className="mt-1 text-xs text-[#9A8F82]">
+                        JPG, PNG, WEBP · Maximum 5MB
+                      </p>
+                    </div>
+
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleImageUpload(
+                          index,
+                          e.target.files?.[0]
+                        );
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+
+              {/* REPLACE BUTTON */}
+              <div className="border-b border-[#E8DFD0] px-4 py-3">
+                <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-[#DCD2C3] px-3 py-2 text-xs font-semibold text-[#51473D] hover:bg-[#FAF7F2]">
+                  <Upload size={14} />
+                  {slot.preview ? "Replace Image" : "Choose Image"}
+
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleImageUpload(
+                        index,
+                        e.target.files?.[0]
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              {/* TIME AND DESCRIPTION */}
+              <div className="space-y-4 p-4">
+                <Field label="Time">
+                  <input
+                    type="text"
+                    className={inputClass}
+                    value={slot.time}
+                    onChange={(e) =>
+                      updateSlot(index, "time", e.target.value)
+                    }
+                    placeholder="06:00 AM"
+                  />
+                </Field>
+
+                <Field label="Description">
+                  <textarea
+                    className={`${inputClass} min-h-[90px]`}
+                    value={slot.description}
+                    onChange={(e) =>
+                      updateSlot(
+                        index,
+                        "description",
+                        e.target.value
+                      )
+                    }
+                    placeholder="Sunrise over lush tea gardens"
+                  />
+                </Field>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 flex items-start gap-2 rounded-xl bg-[#FAF7F2] p-4">
+          <Images
+            size={18}
+            className="mt-0.5 shrink-0 text-[#8FAA42]"
           />
-        </label>
 
-        {/* EXISTING SAVED IMAGES */}
-        {savedImages.length > 0 && (
-          <div className="mt-6">
-            <h4 className="mb-3 text-sm font-semibold text-[#51473D]">
-              Previously Uploaded Images
-            </h4>
-
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {savedImages.map((image) => (
-                <div
-                  key={image.id}
-                  className="overflow-hidden rounded-xl border border-[#E8DFD0] bg-white"
-                >
-                  <div className="aspect-[4/3]">
-                    <img
-                      src={image.url}
-                      alt="Saved gallery"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <p className="px-3 py-2 text-xs text-[#82776B]">
-                    Saved Image #{image.id}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* NEW IMAGE PREVIEWS */}
-        {images.length > 0 && (
-          <div className="mt-6">
-            <h4 className="mb-3 text-sm font-semibold text-[#51473D]">
-              New Images
-            </h4>
-
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {images.map((image) => (
-                <div
-                  key={image.id}
-                  className="overflow-hidden rounded-xl border border-[#E8DFD0] bg-white"
-                >
-                  <div className="relative aspect-[4/3]">
-                    <img
-                      src={image.preview}
-                      alt="New gallery preview"
-                      className="h-full w-full object-cover"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => removeImage(image.id)}
-                      className="absolute right-2 top-2 rounded-full bg-white p-2 text-red-500 shadow hover:bg-red-50"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-
-                  <p className="truncate px-3 py-2 text-xs text-[#82776B]">
-                    {image.file.name}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {savedImages.length === 0 && images.length === 0 && (
-          <div className="mt-5 rounded-xl bg-[#FAF7F2] py-9 text-center">
-            <Images
-              size={28}
-              className="mx-auto mb-2 text-[#B6AA99]"
-            />
-            <p className="text-sm text-[#82776B]">
-              No gallery images uploaded yet.
-            </p>
-          </div>
-        )}
+          <p className="text-xs leading-relaxed text-[#82776B]">
+            Each image has its own editable time and description.
+            Replacing an image keeps its existing text until you
+            change it. Maximum 4 images, 5MB per image.
+          </p>
+        </div>
       </div>
 
       {/* SAVE */}
@@ -328,10 +461,10 @@ export function AdminStayDaySection({
           ) : (
             <Save className="h-4 w-4" />
           )}
+
           {saving ? "Saving..." : "Save Changes"}
         </button>
       </div>
-
     </div>
   );
 }

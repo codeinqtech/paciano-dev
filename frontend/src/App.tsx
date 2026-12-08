@@ -36,6 +36,7 @@ import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 import TermsConditionsPage from "@/pages/TermsConditionsPage";
 import AdminTermsAndCondition from "./admin/pages/tandc/AdminTermsAndCondition";
 import DiningPage from "./pages/DiningPage";
+import AdminPrivacyPolicy from "@/admin/pages/AdminPrivacyPolicy";
 
 export default function App() {
   return (
@@ -95,6 +96,8 @@ export default function App() {
         <Route path="contact" element={<AdminContactUsSection />} />
 
         <Route path="tandc" element={<AdminTermsAndCondition />} />
+        <Route path="privacy-policy" element={<AdminPrivacyPolicy />}
+        />
           
         
         

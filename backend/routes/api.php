@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\WhatsAppSettingsController;
 use App\Http\Controllers\Api\Admin\TermsAndConditionController;
 use App\Http\Controllers\Admin\StayPageDayController;
 use App\Http\Controllers\Admin\StayPageEscapeController;
+use App\Http\Controllers\Admin\PrivacyPolicyController;
 
 
 Route::get('navigation-menus', [SiteNavigationMenuController::class, 'publicIndex']);
@@ -40,6 +41,7 @@ Route::get('contact-details', [ContactDetailController::class, 'indexPublic']);
 Route::get('terms-and-conditions', [TermsAndConditionController::class, 'index']);
 Route::get('stay-page/day', [StayPageDayController::class,'index']);
 Route::get('stay-page/escape', [StayPageEscapeController::class, 'index']);
+Route::get('privacy-policy', [PrivacyPolicyController::class, 'index']);
 
 
 // Temporary testing route
@@ -134,8 +136,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('home/sections/stays/intro', [HomeSectionsAdminController::class, 'staysSectionUpdate']);
         Route::post('home/sections/stays/items/{id}', [HomeSectionsAdminController::class, 'stayItemUpdate']);
        
-        
+        Route::get('stay-page/day', [StayPageDayController::class, 'index']);
         Route::post('stay-page/day', [StayPageDayController::class,'store']);
+        Route::get('stay-page/escape', [StayPageEscapeController::class, 'index']);
         Route::post('stay-page/escape', [StayPageEscapeController::class, 'store']);
 
         Route::get('home/sections/dining', [HomeSectionsAdminController::class, 'diningShow']);
@@ -191,6 +194,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/terms-and-conditions',[TermsAndConditionController::class, 'store']);
         Route::put('/terms-and-conditions/sections/{id}', [TermsAndConditionController::class, 'updateSection']);
         Route::delete('/terms-and-conditions/sections/{id}', [TermsAndConditionController::class, 'destroySection']);
+
+        // privacy policy
+        Route::get('/privacy-policy', [PrivacyPolicyController::class, 'index']);
+        Route::post('/privacy-policy', [PrivacyPolicyController::class, 'storePrivacyPolicy']);
+        Route::put('/privacy-policy/sections/{id}', [PrivacyPolicyController::class, 'updatePrivacyPolicySection']);
+        Route::delete('/privacy-policy/sections/{id}', [PrivacyPolicyController::class, 'destroyPrivacyPolicySection']);
 
     });
 });
