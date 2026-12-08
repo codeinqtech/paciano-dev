@@ -422,11 +422,11 @@ export default function DiningSpacesSection({
         overflow-hidden
         bg-[#F4EBDD]
         pt-5
-        pb-12
+        pb-20
         sm:pt-7
-        sm:pb-14
+        sm:pb-24
         lg:pt-8
-        lg:pb-[72px]
+        lg:pb-32
         [@media(orientation:landscape)_and_(max-height:600px)]:pt-5
       "
     >

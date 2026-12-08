@@ -190,6 +190,21 @@ textarea.luxury-input {
   min-height: 100px;
 }
 
+textarea.luxury-input-compact {
+  resize: vertical;
+  min-height: 2.65rem;
+  max-height: 10rem;
+  padding-top: 6px;
+  padding-bottom: 8px;
+  line-height: 1.45;
+}
+
+@media (min-width: 640px) {
+  textarea.luxury-input-compact {
+    min-height: 2.75rem;
+  }
+}
+
 @media (min-width: 1024px) {
   textarea.luxury-input-inline {
     resize: none;

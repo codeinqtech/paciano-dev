@@ -109,6 +109,7 @@ function FormField({
   as = "input",
   className = "",
   inputClassName,
+  compactLabel = false,
 }: {
   id: string;
   label: string;
@@ -124,9 +125,11 @@ function FormField({
   as?: "input" | "textarea";
   className?: string;
   inputClassName?: string;
+  compactLabel?: boolean;
 }) {
-  const labelCls =
-    "mb-2 block font-manrope uppercase sm:mb-3 text-[0.75rem] tracking-[0.18em]";
+  const labelCls = compactLabel
+    ? "mb-1.5 block font-manrope text-[0.75rem] uppercase tracking-[0.18em]"
+    : "mb-2 block font-manrope uppercase sm:mb-3 text-[0.75rem] tracking-[0.18em]";
 
   const inputCls =
     inputClassName ??
@@ -532,7 +535,7 @@ function ContactForm() {
                     delay: 0.64,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="lg:col-span-2 lg:col-start-2 lg:row-start-2 lg:self-start"
+                  className="lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:self-start"
                 >
                   <FormField
                     id="contact-message"
@@ -543,18 +546,9 @@ function ContactForm() {
                     placeholder="Tell us about your ideal stay…"
                     value={form.message}
                     onChange={handleChange}
-                    className="lg:col-span-2 lg:col-start-2 lg:row-start-2 lg:self-start"
-                    inputClassName="
-                      luxury-input
-                      min-h-[100px]
-                      resize-y
-                      sm:min-h-[120px]
-                      lg:!h-[46px]
-                      lg:!min-h-0
-                      lg:!max-h-[46px]
-                      lg:!resize-none
-                      lg:!overflow-hidden
-                    "
+                    compactLabel
+                    className="lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:self-start"
+                    inputClassName="luxury-input luxury-input-compact"
                   />
                 </motion.div>
               </div>
