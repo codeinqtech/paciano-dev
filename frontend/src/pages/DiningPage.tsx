@@ -3,12 +3,15 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DiningHero from "@/components/Dining/DiningHero";
 import DiningSpacesSection from "@/components/Dining/DiningSpaces";
+import EventsCarousel from "@/components/Events/EventsCarousel";
 import PacianoPublicPageShell from "@/components/PacianoPublicPageShell";
 import { useDiningPageContent } from "@/hooks/useDiningPageContent";
+import { useEventsContent } from "@/hooks/useEventsContent";
 
 export default function DiningPage() {
   const [scrolled, setScrolled] = useState(false);
   const { data, loading } = useDiningPageContent();
+  const { data: eventsData } = useEventsContent();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -26,6 +29,10 @@ export default function DiningPage() {
           page={data?.page}
           highlights={data?.highlights}
           spaces={data?.spaces}
+        />
+        <EventsCarousel
+          slides={eventsData?.advantage_slides}
+          compactTop
         />
         <Footer />
       </main>
