@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { BedDouble, Home, Loader2, Save, Images, Leaf } from "lucide-react";
+import {
+  BedDouble,
+  Home,
+  Loader2,
+  Save,
+  Images,
+  Leaf,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AdminImageUpload } from "../../components/MediaFileUploadZone";
 import { apiRequest, apiUpload } from "../../../api/client";
@@ -21,31 +28,64 @@ type StayItem = {
   slug: string;
   menu_label: string | null;
   button_descriptor: string | null;
-  title: string;
   photo_label: string | null;
+  title: string;
   description: string | null;
+
   photo_1_url: string | null;
   photo_2_url: string | null;
   photo_3_url: string | null;
+  photo_4_url: string | null;
+  photo_5_url: string | null;
+
+  show_photo_1: boolean;
+  show_photo_2: boolean;
+  show_photo_3: boolean;
+  show_photo_4: boolean;
+  show_photo_5: boolean;
 };
 
+
 type StaysTabId = "home" | "items" | "day" | "escape";
+
+type DayGalleryItem = {
+  file: File | null;
+  time: string;
+  description: string;
+  sort_order: number;
+};
+
+type DaySectionSaveData = {
+  title: string;
+  title_two: string;
+  description: string;
+  img_gallery: DayGalleryItem[];
+};
 
 export function AdminStaysPage() {
   const [tab, setTab] = useState<StaysTabId>("home");
   const [loading, setLoading] = useState(true);
+
   const [sectionSaving, setSectionSaving] = useState(false);
   const [itemSaving, setItemSaving] = useState<number | null>(null);
+
   const [headingMain, setHeadingMain] = useState("");
   const [headingAccent, setHeadingAccent] = useState("");
   const [introText, setIntroText] = useState("");
+
   const [items, setItems] = useState<StayItem[]>([]);
+
   const [photoFiles, setPhotoFiles] = useState<
-    Record<number, { p1?: File | null; p2?: File | null; p3?: File | null }>
+    Record<
+      number,
+      { p1?: File | null; p2?: File | null; p3?: File | null; p4?: File | null; p5?: File | null }
+    >
   >({});
 
+  // LOAD HOME STAYS CONTENT
   const load = useCallback(async () => {
     setLoading(true);
+
     try {
       const res = await apiRequest<{
         data: {
@@ -57,13 +97,16 @@ export function AdminStaysPage() {
           items: StayItem[];
         };
       }>("/admin/home/sections/stays");
+
       setHeadingMain(res.data?.section?.heading_main ?? "");
       setHeadingAccent(res.data?.section?.heading_accent ?? "");
       setIntroText(res.data?.section?.intro_text ?? "");
       setItems(res.data?.items ?? []);
+
     } catch (e) {
       const err = e as { message?: string };
       toast.error(err.message || "Could not load content");
+
     } finally {
       setLoading(false);
     }
@@ -73,8 +116,10 @@ export function AdminStaysPage() {
     load();
   }, [load]);
 
+  // SAVE HOME STAYS INTRO
   const saveIntro = async () => {
     setSectionSaving(true);
+
     try {
       await apiRequest("/admin/home/sections/stays/intro", {
         method: "POST",
@@ -84,70 +129,155 @@ export function AdminStaysPage() {
           intro_text: introText,
         }),
       });
+
       toast.success("Intro saved");
+
     } catch (e) {
       const err = e as { message?: string };
       toast.error(err.message || "Save failed");
+
     } finally {
       setSectionSaving(false);
     }
   };
 
-  const saveItem = async (item: StayItem) => {
-    setItemSaving(item.id);
-    try {
-      const fd = new FormData();
-      fd.append("menu_label", item.menu_label ?? "");
-      fd.append("button_descriptor", item.button_descriptor ?? "");
-      fd.append("title", item.title);
-      fd.append("photo_label", item.photo_label ?? "");
-      fd.append("description", item.description ?? "");
-      const pf = photoFiles[item.id] ?? {};
-      if (pf.p1) fd.append("photo_1", pf.p1);
-      if (pf.p2) fd.append("photo_2", pf.p2);
-      if (pf.p3) fd.append("photo_3", pf.p3);
-      const res = await apiUpload<{ data: StayItem }>(
-        `/admin/home/sections/stays/items/${item.id}`,
-        fd,
-      );
-      if (res.data) {
-        setItems((list) =>
-          list.map((i) => (i.id === item.id ? res.data! : i)),
-        );
-        setPhotoFiles((f) => {
-          const next = { ...f };
-          delete next[item.id];
-          return next;
-        });
-      }
-      toast.success("Stay saved");
-    } catch (e) {
-      const err = e as { message?: string };
-      toast.error(err.message || "Save failed");
-    } finally {
-      setItemSaving(null);
-    }
-  };
+  // SAVE INDIVIDUAL STAY ITEM
+  // const saveItem = async (item: StayItem) => {
+  //   setItemSaving(item.id);
+
+  //   try {
+  //     const fd = new FormData();
+
+  //     fd.append("menu_label", item.menu_label ?? "");
+  //     fd.append("button_descriptor", item.button_descriptor ?? "");
+  //     fd.append("title", item.title);
+  //     fd.append("photo_label", item.photo_label ?? "");
+  //     fd.append("description", item.description ?? "");
+
+  //     const pf = photoFiles[item.id] ?? {};
+
+  //     if (pf.p1) fd.append("photo_1", pf.p1);
+  //     if (pf.p2) fd.append("photo_2", pf.p2);
+  //     if (pf.p3) fd.append("photo_3", pf.p3);
+  //     if (pf.p4) fd.append("photo_4", pf.p4);
+  //     if (pf.p5) fd.append("photo_5", pf.p5);
+
+  //     const res = await apiUpload<{ data: StayItem }>(
+  //       `/admin/home/sections/stays/items/${item.id}`,
+  //       fd
+  //     );
+
+  //     if (res.data) {
+  //       setItems((list) =>
+  //         list.map((i) =>
+  //           i.id === item.id ? res.data! : i
+  //         )
+  //       );
+
+  //       setPhotoFiles((f) => {
+  //         const next = { ...f };
+  //         delete next[item.id];
+  //         return next;
+  //       });
+  //     }
+
+  //     toast.success("Stay saved");
+
+  //   } catch (e) {
+  //     const err = e as { message?: string };
+  //     toast.error(err.message || "Save failed");
+
+  //   } finally {
+  //     setItemSaving(null);
+  //   }
+  // };
+
+const saveItem = async (item: StayItem) => {
+  setItemSaving(item.id);
+
+  try {
+    const formData = new FormData();
+
+    formData.append("menu_label", item.menu_label ?? "");
+    formData.append("button_descriptor", item.button_descriptor ?? "");
+    formData.append("photo_label", item.photo_label ?? "");
+    formData.append("title", item.title);
+    formData.append("description", item.description ?? "");
+
+    formData.append("show_photo_1", String(!!item.show_photo_1));
+    formData.append("show_photo_2", String(!!item.show_photo_2));
+    formData.append("show_photo_3", String(!!item.show_photo_3));
+    formData.append("show_photo_4", String(!!item.show_photo_4));
+    formData.append("show_photo_5", String(!!item.show_photo_5));
+
+    const files = photoFiles[item.id];
+
+    if (files?.p1) formData.append("photo_1", files.p1);
+    if (files?.p2) formData.append("photo_2", files.p2);
+    if (files?.p3) formData.append("photo_3", files.p3);
+    if (files?.p4) formData.append("photo_4", files.p4);
+    if (files?.p5) formData.append("photo_5", files.p5);
+
+    await apiUpload(
+      `/admin/home/sections/stays/items/${item.id}`,
+      formData
+    );
+
+    toast.success("Stay updated successfully!");
+
+    setPhotoFiles((previous) => {
+      const updated = { ...previous };
+      delete updated[item.id];
+      return updated;
+    });
+
+    await load();
+  } catch (error) {
+    console.error("Stay update error:", error);
+    toast.error("Failed to update stay.");
+  } finally {
+    setItemSaving(null);
+  }
+};
+
+
+  // ==========================================
+  // A DAY AT PACIANO
+  // ==========================================
 
   const [daySaving, setDaySaving] = useState(false);
 
-  const saveDaySection = async (data: {
-    title: string;
-    title_two: string;
-    description: string;
-    img_gallery: File[];
-  }) => {
+  const saveDaySection = async (data: DaySectionSaveData) => {
     setDaySaving(true);
 
     try {
       const fd = new FormData();
 
+      // Main section content
       fd.append("title", data.title);
       fd.append("title_two", data.title_two);
       fd.append("description", data.description);
 
-      data.img_gallery.forEach((image) => {
-        fd.append("img_gallery[]", image);
+      // Time and description for all 4 image slots
+      fd.append(
+        "gallery_meta",
+        JSON.stringify(
+          data.img_gallery.map((item) => ({
+            sort_order: item.sort_order,
+            time: item.time,
+            description: item.description,
+          }))
+        )
+      );
+
+      // Upload only newly selected or replaced images
+      data.img_gallery.forEach((item) => {
+        if (item.file) {
+          fd.append(
+            `img_gallery[${item.sort_order}]`,
+            item.file
+          );
+        }
       });
 
       await apiUpload(
@@ -155,15 +285,19 @@ export function AdminStaysPage() {
         fd
       );
 
-      toast.success("A Day at Paciano saved successfully");
+      // Success toast is handled by AdminStayDaySection.
 
-    } catch (e) {
-      const err = e as { message?: string };
-      toast.error(err.message || "Save failed");
+    } catch (error) {
+      throw error;
+
     } finally {
       setDaySaving(false);
     }
   };
+
+  // ==========================================
+  // YOUR ESCAPE AWAITS
+  // ==========================================
 
   const [escapeSaving, setEscapeSaving] = useState(false);
 
@@ -189,21 +323,25 @@ export function AdminStaysPage() {
       await apiUpload("/admin/stay-page/escape", fd);
 
       toast.success("Your Escape Awaits saved successfully");
+
     } catch (error) {
       const err = error as { message?: string };
 
       toast.error(err.message || "Failed to save Your Escape Awaits");
 
       throw error;
+
     } finally {
       setEscapeSaving(false);
     }
   };
 
+  // LOADING
   if (loading) {
     return (
       <div className="flex w-full max-w-[1400px] items-center gap-2 py-6 text-sm text-[#657067]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading…
       </div>
     );
   }
@@ -222,6 +360,7 @@ export function AdminStaysPage() {
       activeTab={tab}
       onTabChange={(id) => setTab(id as StaysTabId)}
     >
+      {/* TAB 1: HOME SECTION */}
       {tab === "home" ? (
         <div>
           <div className={formTwoColPairedRowClass}>
@@ -232,6 +371,7 @@ export function AdminStaysPage() {
                 onChange={(e) => setHeadingMain(e.target.value)}
               />
             </Field>
+
             <Field label="Main heading (green line)">
               <input
                 className={inputClass}
@@ -240,6 +380,7 @@ export function AdminStaysPage() {
               />
             </Field>
           </div>
+
           <Field label="Intro paragraph">
             <textarea
               className={`${inputClass} min-h-[100px]`}
@@ -247,6 +388,7 @@ export function AdminStaysPage() {
               onChange={(e) => setIntroText(e.target.value)}
             />
           </Field>
+
           <button
             type="button"
             disabled={sectionSaving}
@@ -258,157 +400,200 @@ export function AdminStaysPage() {
             ) : (
               <Save className="h-4 w-4" />
             )}
+
             Save intro
           </button>
         </div>
+
       ) : tab === "items" ? (
+
+        /* TAB 2: EACH STAY */
         <>
           <div className={cardGridTwoColClass}>
             {items.map((item) => (
-              <div key={item.id} className="admin-card rounded-2xl p-6">
-              <p className="mb-3 text-sm font-medium capitalize text-[#332C26]">
-                {item.slug.replace(/-/g, " ")} stay
-              </p>
-              <div className={formTwoColPairedRowClass}>
-                <Field label="Button name (large text on the home page tabs)">
-                  <input
-                    className={inputClass}
-                    value={item.menu_label ?? ""}
-                    placeholder="e.g. Deluxe Rooms"
-                    onChange={(e) =>
-                      setItems((list) =>
-                        list.map((i) =>
-                          i.id === item.id
-                            ? { ...i, menu_label: e.target.value }
-                            : i,
-                        ),
-                      )
-                    }
-                  />
-                </Field>
-                <Field label="Short line under the button name">
-                  <input
-                    className={inputClass}
-                    value={item.button_descriptor ?? ""}
-                    placeholder="e.g. RIVER & MOUNTAINS"
-                    onChange={(e) =>
-                      setItems((list) =>
-                        list.map((i) =>
-                          i.id === item.id
-                            ? { ...i, button_descriptor: e.target.value }
-                            : i,
-                        ),
-                      )
-                    }
-                  />
-                </Field>
-              </div>
-              <div className={formTwoColPairedRowClass}>
-                <Field label="Small line above the photo title">
-                  <input
-                    className={inputClass}
-                    value={item.photo_label ?? ""}
-                    placeholder="e.g. RIVERSIDE SUITE"
-                    onChange={(e) =>
-                      setItems((list) =>
-                        list.map((i) =>
-                          i.id === item.id
-                            ? { ...i, photo_label: e.target.value }
-                            : i,
-                        ),
-                      )
-                    }
-                  />
-                </Field>
-                <Field label="Main title on the photo">
-                  <input
-                    className={inputClass}
-                    value={item.title}
-                    onChange={(e) =>
-                      setItems((list) =>
-                        list.map((i) =>
-                          i.id === item.id
-                            ? { ...i, title: e.target.value }
-                            : i,
-                        ),
-                      )
-                    }
-                  />
-                </Field>
-              </div>
-              <Field label="Description on the photo">
-                <textarea
-                  className={`${inputClass} min-h-[88px]`}
-                  value={item.description ?? ""}
-                  onChange={(e) =>
-                    setItems((list) =>
-                      list.map((i) =>
-                        i.id === item.id
-                          ? { ...i, description: e.target.value }
-                          : i,
-                      ),
-                    )
-                  }
-                />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <AdminImageUpload
-                  title="Photo 1"
-                  file={photoFiles[item.id]?.p1 ?? null}
-                  existingUrl={item.photo_1_url}
-                  optional
-                  onFileChange={(f) =>
-                    setPhotoFiles((x) => ({
-                      ...x,
-                      [item.id]: { ...x[item.id], p1: f },
-                    }))
-                  }
-                />
-                <AdminImageUpload
-                  title="Photo 2"
-                  file={photoFiles[item.id]?.p2 ?? null}
-                  existingUrl={item.photo_2_url}
-                  optional
-                  onFileChange={(f) =>
-                    setPhotoFiles((x) => ({
-                      ...x,
-                      [item.id]: { ...x[item.id], p2: f },
-                    }))
-                  }
-                />
-                <AdminImageUpload
-                  title="Photo 3"
-                  file={photoFiles[item.id]?.p3 ?? null}
-                  existingUrl={item.photo_3_url}
-                  optional
-                  onFileChange={(f) =>
-                    setPhotoFiles((x) => ({
-                      ...x,
-                      [item.id]: { ...x[item.id], p3: f },
-                    }))
-                  }
-                />
-              </div>
-              <button
-                type="button"
-                disabled={itemSaving === item.id}
-                onClick={() => saveItem(item)}
-                className={saveCardButtonClass}
+              <div
+                key={item.id}
+                className="admin-card rounded-2xl p-6"
               >
-                {itemSaving === item.id ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                Save this stay
-              </button>
-            </div>
+                <p className="mb-3 text-sm font-medium capitalize text-[#332C26]">
+                  {item.slug.replace(/-/g, " ")} stay
+                </p>
+
+                <div className={formTwoColPairedRowClass}>
+                  <Field label="Button name (large text on the home page tabs)">
+                    <input
+                      className={inputClass}
+                      value={item.menu_label ?? ""}
+                      placeholder="e.g. Deluxe Rooms"
+                      onChange={(e) =>
+                        setItems((list) =>
+                          list.map((i) =>
+                            i.id === item.id
+                              ? { ...i, menu_label: e.target.value }
+                              : i
+                          )
+                        )
+                      }
+                    />
+                  </Field>
+
+                  <Field label="Short line under the button name">
+                    <input
+                      className={inputClass}
+                      value={item.button_descriptor ?? ""}
+                      placeholder="e.g. RIVER & MOUNTAINS"
+                      onChange={(e) =>
+                        setItems((list) =>
+                          list.map((i) =>
+                            i.id === item.id
+                              ? { ...i, button_descriptor: e.target.value }
+                              : i
+                          )
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+
+                <div className={formTwoColPairedRowClass}>
+                  <Field label="Small line above the photo title">
+                    <input
+                      className={inputClass}
+                      value={item.photo_label ?? ""}
+                      placeholder="e.g. RIVERSIDE SUITE"
+                      onChange={(e) =>
+                        setItems((list) =>
+                          list.map((i) =>
+                            i.id === item.id
+                              ? { ...i, photo_label: e.target.value }
+                              : i
+                          )
+                        )
+                      }
+                    />
+                  </Field>
+
+                  <Field label="Main title on the photo">
+                    <input
+                      className={inputClass}
+                      value={item.title}
+                      onChange={(e) =>
+                        setItems((list) =>
+                          list.map((i) =>
+                            i.id === item.id
+                              ? { ...i, title: e.target.value }
+                              : i
+                          )
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+
+                <Field label="Description on the photo">
+                  <textarea
+                    className={`${inputClass} min-h-[88px]`}
+                    value={item.description ?? ""}
+                    onChange={(e) =>
+                      setItems((list) =>
+                        list.map((i) =>
+                          i.id === item.id
+                            ? { ...i, description: e.target.value }
+                            : i
+                        )
+                      )
+                    }
+                  />
+                </Field>
+
+                <div className="mt-5">
+                  <div className="mb-3">
+                    <p className="text-sm font-semibold text-[#332C26]">
+                      Stay Gallery
+                    </p>
+                    <p className="mt-1 text-xs text-[#6E655C]">
+                      Upload up to 5 images. Select the checkbox under each image
+                      to display it on the home page.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    {(
+                      [
+                        { key: "p1", url: item.photo_1_url, field: "show_photo_1", title: "Photo 1" },
+                        { key: "p2", url: item.photo_2_url, field: "show_photo_2", title: "Photo 2" },
+                        { key: "p3", url: item.photo_3_url, field: "show_photo_3", title: "Photo 3" },
+                        { key: "p4", url: item.photo_4_url, field: "show_photo_4", title: "Photo 4" },
+                        { key: "p5", url: item.photo_5_url, field: "show_photo_5", title: "Photo 5" },
+                      ] as const
+                    ).map((photo) => (
+                      <div
+                        key={photo.key}
+                        className="rounded-xl border border-[#E8DFD3] bg-white/70 p-3"
+                      >
+                        <AdminImageUpload
+                          title={photo.title}
+                          file={photoFiles[item.id]?.[photo.key] ?? null}
+                          existingUrl={photo.url}
+                          optional
+                          onFileChange={(file) =>
+                            setPhotoFiles((previous) => ({
+                              ...previous,
+                              [item.id]: {
+                                ...previous[item.id],
+                                [photo.key]: file,
+                              },
+                            }))
+                          }
+                        />
+
+                        <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-lg bg-[#68704D]/[0.07] px-3 py-2.5 text-sm font-medium text-[#332C26]">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(item[photo.field])}
+                            onChange={(event) =>
+                              setItems((list) =>
+                                list.map((current) =>
+                                  current.id === item.id
+                                    ? {
+                                        ...current,
+                                        [photo.field]: event.target.checked,
+                                      }
+                                    : current
+                                )
+                              )
+                            }
+                            className="h-4 w-4 shrink-0 accent-[#68704D]"
+                          />
+                          <span>Show this image on homepage</span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={itemSaving === item.id}
+                  onClick={() => saveItem(item)}
+                  className={saveCardButtonClass}
+                >
+                  {itemSaving === item.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+
+                  Save this stay
+                </button>
+              </div>
             ))}
           </div>
         </>
-      ): null }
 
-      {/* TAB 3 */}
+      ) : null}
+
+      {/* TAB 3: A DAY AT PACIANO */}
       <div className={tab === "day" ? "" : "hidden"}>
         <AdminStayDaySection
           onSave={saveDaySection}
@@ -416,7 +601,7 @@ export function AdminStaysPage() {
         />
       </div>
 
-      {/* TAB 4 */}
+      {/* TAB 4: YOUR ESCAPE AWAITS */}
       <div className={tab === "escape" ? "" : "hidden"}>
         <AdminStayEscapeSection
           onSave={saveEscapeSection}

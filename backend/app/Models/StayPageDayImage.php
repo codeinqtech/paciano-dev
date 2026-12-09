@@ -11,6 +11,8 @@ class StayPageDayImage extends Model
         'stay_page_day_id',
         'image',
         'sort_order',
+        'time',
+        'description',
     ];
 
     public function stayPageDay(): BelongsTo

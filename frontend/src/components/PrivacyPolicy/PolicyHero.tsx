@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   motion,
   useReducedMotion,
@@ -7,9 +7,83 @@ import {
 } from "framer-motion";
 
 import policyBanner from "@/images/privacy/policy-hero.png";
+
 const CREAM = "#F8F3E9";
 const GOLD = "#D9B66E";
 const LIGHT_GOLD = "#F8DFA5";
+
+const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
+
+export interface PrivacyPolicyData {
+  id: number;
+  banner: string | null;
+  banner_url: string | null;
+  banner_description: string | null;
+  introduction: string | null;
+  last_updated: string | null;
+  contact_email: string | null;
+  sections: {
+    id: number;
+    icon: string;
+    title: string;
+    description: string;
+    is_active: boolean;
+    sort_order: number;
+  }[];
+}
+
+/* ----------------------------------
+   SHARED PRIVACY POLICY API REQUEST
+----------------------------------- */
+
+let privacyPolicyRequest: Promise<PrivacyPolicyData | null> | null = null;
+
+export function getPrivacyPolicyData(): Promise<PrivacyPolicyData | null> {
+  if (!privacyPolicyRequest) {
+    privacyPolicyRequest = (async () => {
+      try {
+        if (!API_URL) {
+          throw new Error("VITE_API_URL is not configured.");
+        }
+
+        const response = await fetch(`${API_URL}/privacy-policy`, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            `Privacy Policy API failed: ${response.status}`
+          );
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !result.data) {
+          throw new Error("Invalid Privacy Policy API response.");
+        }
+
+        console.log("Privacy Policy API Data:", result.data);
+
+        return result.data as PrivacyPolicyData;
+      } catch (error) {
+        console.error("Privacy Policy Fetch Error:", error);
+
+        privacyPolicyRequest = null;
+
+        return null;
+      }
+    })();
+  }
+
+  return privacyPolicyRequest;
+}
+
+/* ----------------------------------
+   ANIMATION VARIANTS
+----------------------------------- */
 
 const sequence = {
   hidden: {},
@@ -91,63 +165,22 @@ function PrivacyDiamond() {
       />
 
       {/* OUTER GOLDEN HALO */}
-      {/* <motion.svg
-        viewBox="0 0 340 340"
-        className="absolute inset-[-20%] h-[140%] w-[140%]"
-        fill="none"
-        animate={
-          reduceMotion
-            ? {}
-            : {
-                rotate: [0, 360],
-              }
-        }
-        transition={{
-          duration: 65,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-      >
-        <circle
-          cx="170"
-          cy="170"
-          r="157"
-          stroke={GOLD}
-          strokeWidth="1.1"
-          opacity=".48"
-          strokeDasharray="490 497"
-          strokeLinecap="round"
-        />
-
-        <circle
-          cx="170"
-          cy="170"
-          r="157"
-          stroke={LIGHT_GOLD}
-          strokeWidth="2"
-          strokeDasharray="85 902"
-          strokeLinecap="round"
-          opacity=".9"
-        />
-      </motion.svg> */}
-
-      {/* OUTER GOLDEN HALO - ROTATING */}
       <div
         className="
-  pointer-events-none
-  absolute inset-0
-  z-0
-  flex items-center justify-center
-"
+          pointer-events-none
+          absolute inset-0
+          z-0
+          flex items-center justify-center
+        "
       >
         <motion.svg
           viewBox="0 0 340 340"
           className="
-      absolute
-      w-[116%]
-      h-[116%]
-      max-w-none
-    "
+            absolute
+            w-[116%]
+            h-[116%]
+            max-w-none
+          "
           fill="none"
           animate={reduceMotion ? {} : { rotate: 360 }}
           transition={{
@@ -156,7 +189,6 @@ function PrivacyDiamond() {
             ease: "linear",
           }}
         >
-          {/* MAIN CIRCULAR ORBIT */}
           <circle
             cx="170"
             cy="170"
@@ -168,7 +200,6 @@ function PrivacyDiamond() {
             strokeLinecap="round"
           />
 
-          {/* REVOLVING GOLDEN LIGHT */}
           <circle
             cx="170"
             cy="170"
@@ -242,7 +273,6 @@ function PrivacyDiamond() {
           </radialGradient>
         </defs>
 
-        {/* DIAMOND LIGHT GLOW */}
         <motion.path
           d="M110 12 L208 110 L110 208 L12 110 Z"
           stroke="#F9CF78"
@@ -263,7 +293,6 @@ function PrivacyDiamond() {
           }}
         />
 
-        {/* GLASS DIAMOND */}
         <path
           d="M110 12 L208 110 L110 208 L12 110 Z"
           fill="url(#policyDiamondFill)"
@@ -272,7 +301,6 @@ function PrivacyDiamond() {
           strokeLinejoin="round"
         />
 
-        {/* INNER GLASS EDGE */}
         <path
           d="M110 21 L199 110 L110 199 L21 110 Z"
           stroke="#FFF1CD"
@@ -280,7 +308,6 @@ function PrivacyDiamond() {
           opacity=".75"
         />
 
-        {/* INNER REFLECTION */}
         <path
           d="M110 12 L208 110 L110 208"
           stroke="#FFF5D9"
@@ -384,7 +411,6 @@ function PolicyWave() {
         preserveAspectRatio="none"
         className="h-full w-full"
       >
-        {/* CREAM WAVE FILL */}
         <path
           d="
             M0 38
@@ -400,7 +426,6 @@ function PolicyWave() {
           fill={CREAM}
         />
 
-        {/* GOLDEN OUTLINE */}
         <path
           d="
             M0 38
@@ -415,7 +440,6 @@ function PolicyWave() {
           fill="none"
         />
 
-        {/* SUBTLE DARK GREEN EDGE */}
         <path
           d="
             M0 43
@@ -439,9 +463,36 @@ function PolicyWave() {
    MAIN POLICY HERO
 ----------------------------------- */
 
-export default function PolicyHero() {
+interface PolicyHeroProps {
+  bannerUrl?: string | null;
+}
+
+export default function PolicyHero({ bannerUrl }: PolicyHeroProps) {
   const ref = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
+
+  const [apiBanner, setApiBanner] = useState<string | null>(
+    bannerUrl || null
+  );
+
+  useEffect(() => {
+    if (bannerUrl !== undefined) {
+      setApiBanner(bannerUrl || null);
+      return;
+    }
+
+    let mounted = true;
+
+    getPrivacyPolicyData().then((data) => {
+      if (mounted) {
+        setApiBanner(data?.banner_url || null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [bannerUrl]);
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -480,7 +531,7 @@ export default function PolicyHero() {
         }}
       >
         <img
-          src={policyBanner}
+          src={apiBanner || policyBanner}
           alt=""
           fetchPriority="high"
           className="
@@ -491,7 +542,7 @@ export default function PolicyHero() {
             md:h-[445px]
             lg:h-[455px]
             xl:h-[475px]
-            "
+          "
         />
       </motion.div>
 
@@ -543,22 +594,17 @@ export default function PolicyHero() {
             lg:w-[58%]
             flex-col items-start
             text-left
-
             mt-8
             min-[390px]:mt-6
             sm:mt-0
-
             md:w-[60%]
             lg:w-[58%]
-            "
+          "
         >
           {/* EYEBROW */}
           <motion.div
             variants={reveal}
-            className="
-              mb-3 sm:mb-4
-              flex items-center gap-3
-            "
+            className="mb-3 sm:mb-4 flex items-center gap-3"
           >
             <span
               className="

@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   UsersRound,
   Laptop,
@@ -8,16 +8,48 @@ import {
   Cookie,
   FilePenLine,
   RefreshCw,
+  Database,
+  LockKeyhole,
+  Globe,
+  type LucideIcon,
 } from "lucide-react";
 
 import pacianoBotanical from "@/images/privacy/privacy-leaf.png";
 import policyMountains from "@/images/privacy/privacy-mountain.png";
 
+import { getPrivacyPolicyData } from "@/components/PrivacyPolicy/PolicyHero";
+
 const FOREST = "#244329";
 const GOLD = "#BDA36C";
 const CREAM = "#F8F3E9";
 
-const policyItems = [
+interface PolicySection {
+  id: number;
+  icon: string;
+  title: string;
+  description: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+interface PrivacyPolicyData {
+  id: number;
+  banner?: string | null;
+  banner_url?: string | null;
+  banner_description?: string | null;
+  introduction?: string | null;
+  last_updated?: string | null;
+  contact_email?: string | null;
+  sections?: PolicySection[];
+}
+
+interface PolicyItem {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+}
+
+const policyItems: PolicyItem[] = [
   {
     title: "Information We Collect",
     description:
@@ -62,14 +94,17 @@ const policyItems = [
   },
 ];
 
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.16,
-      delayChildren: 0.15,
-    },
-  },
+const policyIconMap: Record<string, LucideIcon> = {
+  UsersRound,
+  Laptop,
+  ShieldCheck,
+  Share2,
+  Cookie,
+  FilePenLine,
+  RefreshCw,
+  Database,
+  LockKeyhole,
+  Globe,
 };
 
 const itemVariants = {
@@ -89,11 +124,25 @@ const itemVariants = {
   },
 };
 
+function formatPolicyDate(date?: string | null) {
+  if (!date) return "17 November 2026";
+
+  const parsedDate = new Date(`${date}T00:00:00`);
+
+  if (Number.isNaN(parsedDate.getTime())) return date;
+
+  return parsedDate.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 /* ----------------------------------
    DIAMOND ICON
 ----------------------------------- */
 
-function PolicyIcon({ icon: Icon }: { icon: React.ElementType }) {
+function PolicyIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <motion.div
       whileHover={{
@@ -139,16 +188,21 @@ function PolicyIcon({ icon: Icon }: { icon: React.ElementType }) {
    INTRODUCTION
 ----------------------------------- */
 
-function PolicyIntroduction() {
-  const sectionRef = useRef<HTMLElement>(null);
+function PolicyIntroduction({
+  introduction,
+}: {
+  introduction: string;
+}) {
   const reduceMotion = Boolean(useReducedMotion());
 
-  const isInView = useInView(sectionRef, {
-    once: true,
-    amount: 0.08,
-  });
   return (
-    <motion.p
+    <motion.div
+      initial={reduceMotion ? false : "hidden"}
+      whileInView="visible"
+      viewport={{
+        once: true,
+        amount: 0.08,
+      }}
       variants={itemVariants}
       className="
         mx-auto
@@ -156,19 +210,23 @@ function PolicyIntroduction() {
         max-w-[760px]
         px-2
         text-center
-        font-['Cormorant_Garamond']
-        text-[16px]
-        sm:text-[17px]
-        md:text-[19px]
-        font-medium italic
-        leading-[1.45]
-        tracking-[0.005em]
-        text-[#171B16]
       "
     >
-      At Paciano Hospitality, we are committed to protecting your personal
-      information and respecting your privacy. This Privacy Policy explains how
-      we collect, use and safeguard your data when you visit our website.
+      <p
+        className="
+          font-['Cormorant_Garamond']
+          text-[16px]
+          sm:text-[17px]
+          md:text-[19px]
+          font-medium italic
+          leading-[1.45]
+          tracking-[0.005em]
+          text-[#171B16]
+        "
+      >
+        {introduction}
+      </p>
+
       {/* GOLDEN DIVIDER */}
       <div className="mt-4 flex items-center justify-center gap-3 sm:mt-5">
         <span className="h-px w-12 bg-gradient-to-r from-transparent to-[#D9AD55]" />
@@ -181,15 +239,15 @@ function PolicyIntroduction() {
             ease: "linear",
           }}
           className="
-                h-[8px] w-[8px]
-                rotate-45
-                border border-[#C58B26]
-              "
+            h-[8px] w-[8px]
+            rotate-45
+            border border-[#C58B26]
+          "
         />
 
         <span className="h-px w-12 bg-gradient-to-l from-transparent to-[#D9AD55]" />
       </div>
-    </motion.p>
+    </motion.div>
   );
 }
 
@@ -200,15 +258,27 @@ function PolicyIntroduction() {
 function PolicyRow({
   item,
   index,
+  isLast,
 }: {
-  item: (typeof policyItems)[number];
+  item: PolicyItem;
   index: number;
+  isLast: boolean;
 }) {
   const Icon = item.icon;
+  const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
       variants={itemVariants}
+      initial={reduceMotion ? false : "hidden"}
+      whileInView="visible"
+      viewport={{
+        once: true,
+        amount: 0.08,
+      }}
+      transition={{
+        delay: index * 0.05,
+      }}
       className="
         group grid
         grid-cols-[58px_minmax(0,1fr)]
@@ -238,7 +308,7 @@ function PolicyRow({
           sm:py-3.5
           md:py-4
           ${
-            index !== policyItems.length - 1
+            !isLast
               ? "border-b border-[#D9CBAE]/65"
               : ""
           }
@@ -267,12 +337,12 @@ function PolicyRow({
             font-manrope
             text-[13px]
             leading-[1.8]
-            text-[#50584F]  
+            text-[#50584F]
             min-[390px]:text-[12px]
             sm:text-[13px]
             md:text-[13px]
-            font-normal           
-            tracking-[-0.01em]            
+            font-normal
+            tracking-[-0.01em]
           "
         >
           {item.description}
@@ -286,12 +356,29 @@ function PolicyRow({
    LAST UPDATED CARD
 ----------------------------------- */
 
-function PolicyUpdateCard() {
+function PolicyUpdateCard({
+  lastUpdated,
+  introduction,
+  contactEmail,
+}: {
+  lastUpdated?: string | null;
+  introduction?: string | null;
+  contactEmail?: string | null;
+}) {
   const reduceMotion = useReducedMotion();
+
+  const displayDate = formatPolicyDate(lastUpdated);
+  const displayEmail = contactEmail || "info@paciano.in";
 
   return (
     <motion.div
       variants={itemVariants}
+      initial={reduceMotion ? false : "hidden"}
+      whileInView="visible"
+      viewport={{
+        once: true,
+        amount: 0.08,
+      }}
       className="
         relative isolate overflow-hidden
         mt-8 sm:mt-10 md:mt-12
@@ -358,15 +445,15 @@ function PolicyUpdateCard() {
             src={pacianoBotanical}
             alt="Paciano botanical emblem"
             className="
-                relative z-10
-                w-[200px]
-                h-[120px]
-                sm:w-[230px]
-                sm:h-[140px]
-                md:w-[255px]
-                md:h-[155px]
-                object-contain
-                drop-shadow-[0_8px_12px_rgba(48,65,31,0.12)]
+              relative z-10
+              w-[200px]
+              h-[120px]
+              sm:w-[230px]
+              sm:h-[140px]
+              md:w-[255px]
+              md:h-[155px]
+              object-contain
+              drop-shadow-[0_8px_12px_rgba(48,65,31,0.12)]
             "
             initial={reduceMotion ? false : { opacity: 0, x: -15 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -409,12 +496,12 @@ function PolicyUpdateCard() {
           <div className="mb-3 flex items-center gap-3">
             <span
               className="
-              font-['Cormorant_Garamond']
-              text-[9px] sm:text-[10px]
-              uppercase
-              tracking-[.24em]
-              text-[#988653]
-            "
+                font-['Cormorant_Garamond']
+                text-[9px] sm:text-[10px]
+                uppercase
+                tracking-[.24em]
+                text-[#988653]
+              "
             >
               Privacy & Data Protection
             </span>
@@ -437,7 +524,7 @@ function PolicyUpdateCard() {
 
             <span className="mx-2 text-[#B5A477]">|</span>
 
-            <span className="font-medium">17 November 2026</span>
+            <span className="font-medium">{displayDate}</span>
           </p>
 
           {/* DESCRIPTION */}
@@ -453,13 +540,13 @@ function PolicyUpdateCard() {
               text-[#56564B]
             "
           >
-            For any questions or concerns regarding your privacy, we are always
-            here to assist you.
+            {introduction ||
+              "For any questions or concerns regarding your privacy, we are always here to assist you."}
           </p>
 
           {/* EMAIL */}
           <a
-            href="mailto:info@paciano.in"
+            href={`mailto:${displayEmail}`}
             className="
               group mt-2 inline-flex
               items-center gap-2
@@ -473,14 +560,15 @@ function PolicyUpdateCard() {
               hover:text-[#8C7847]
             "
           >
-            info@paciano.in
+            {displayEmail}
+
             <span
               className="
-              h-px w-0
-              bg-[#A68D54]
-              transition-all duration-300
-              group-hover:w-6
-            "
+                h-px w-0
+                bg-[#A68D54]
+                transition-all duration-300
+                group-hover:w-6
+              "
             />
           </a>
         </div>
@@ -517,17 +605,6 @@ function PolicyLandscape() {
         duration: 1.4,
         ease: [0.16, 1, 0.3, 1],
       }}
-      //   className="
-      //     relative isolate
-      //     w-full overflow-hidden
-      //     h-[150px]
-      //     min-[390px]:h-[165px]
-      //     sm:h-[180px]
-      //     md:h-[205px]
-      //     lg:h-[230px]
-      //     xl:h-[250px]
-      //     bg-[#0B2116]
-      //   "
       className="
         relative isolate
         w-full overflow-hidden
@@ -538,19 +615,19 @@ function PolicyLandscape() {
         lg:h-[240px]
         xl:h-[260px]
         bg-[#0B2116]
-        "
+      "
     >
       {/* MOUNTAIN IMAGE */}
       <motion.img
         src={policyMountains}
         alt="Misty mountain landscape surrounding Paciano"
         className="
-    absolute
-    left-0 bottom-0
-    h-[135%] w-full
-    object-cover
-    object-bottom
-  "
+          absolute
+          left-0 bottom-0
+          h-[135%] w-full
+          object-cover
+          object-bottom
+        "
         initial={reduceMotion ? false : { scale: 1.04 }}
         whileInView={{ scale: 1 }}
         viewport={{ once: true }}
@@ -602,55 +679,6 @@ function PolicyLandscape() {
           `,
         }}
       />
-
-      {/* GOLDEN CURVED FOOTER TRANSITION */}
-      {/* <div
-        className="
-          pointer-events-none
-          absolute bottom-0 left-0
-          z-20
-          h-[48px] w-full
-          sm:h-[55px]
-          md:h-[65px]
-          lg:h-[75px]
-        "
-        aria-hidden="true"
-      >
-        <svg
-          viewBox="0 0 1440 90"
-          preserveAspectRatio="none"
-          className="h-full w-full"
-        >
-          {/* FOREST GREEN FOOTER SHAPE */}
-      {/*<path
-            d="
-              M0 43
-              C145 3 240 13 365 42
-              C505 74 600 76 735 42
-              C865 8 975 10 1100 40
-              C1220 70 1330 65 1440 32
-              L1440 90
-              L0 90
-              Z
-            "
-            fill="#0B2116"
-          />
-
-          {/* GOLDEN EDGE */}
-      {/*<path
-            d="
-              M0 43
-              C145 3 240 13 365 42
-              C505 74 600 76 735 42
-              C865 8 975 10 1100 40
-              C1220 70 1330 65 1440 32
-            "
-            fill="none"
-            stroke="#BDA36C"
-            strokeWidth="2"
-          />
-        </svg>
-      </div> */}
     </motion.div>
   );
 }
@@ -660,7 +688,56 @@ function PolicyLandscape() {
 ----------------------------------- */
 
 export default function PolicyContent() {
-  const reduceMotion = useReducedMotion();
+  const [policyData, setPolicyData] =
+    useState<PrivacyPolicyData | null>(null);
+
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const fetchPolicy = async () => {
+      try {
+        const data = await getPrivacyPolicyData();
+
+        console.log("PolicyContent API Data:", data);
+        console.log("PolicyContent API Sections:", data?.sections);
+
+        if (mounted) {
+          setPolicyData(data);
+        }
+      } catch (error) {
+        console.error("Policy Content Fetch Error:", error);
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchPolicy();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // API sections: active only, sorted by sort_order.
+  // If API fails, use the original static content.
+  const dynamicPolicyItems: PolicyItem[] = policyData
+    ? (policyData.sections ?? [])
+        .filter((item) => item.is_active === true)
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((item) => ({
+          title: item.title,
+          description: item.description,
+          icon: policyIconMap[item.icon] || ShieldCheck,
+        }))
+    : policyItems;
+
+  const introduction =
+    policyData?.banner_description ||
+    "At Paciano Hospitality, we are committed to protecting your personal information and respecting your privacy. This Privacy Policy explains how we collect, use and safeguard your data when you visit our website.";
 
   return (
     <section
@@ -695,6 +772,7 @@ export default function PolicyContent() {
             "linear-gradient(to bottom, transparent, black 18%, black 85%, transparent)",
         }}
       />
+
       {/* MAIN CONTENT */}
       <div
         className="
@@ -712,40 +790,47 @@ export default function PolicyContent() {
           md:pt-11
           lg:pt-12
           pb-0
-          
         "
       >
         {/* INTRO + POLICY ROWS */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{
-            once: true,
-            amount: 0.08,
-          }}
-          className="w-full"
-        >
-          <PolicyIntroduction />
+        <div className="w-full">
+          <PolicyIntroduction introduction={introduction} />
 
           <div
             className="
-            mx-auto
-            max-w-[1000px]
-            w-full
-          "
+              mx-auto
+              max-w-[1000px]
+              w-full
+            "
           >
-            {policyItems.map((item, index) => (
-              <PolicyRow key={item.title} item={item} index={index} />
-            ))}
+            {!loading &&
+              dynamicPolicyItems.map((item, index) => (
+                <PolicyRow
+                  key={
+                    policyData?.sections?.find(
+                      (section) =>
+                        section.title === item.title &&
+                        section.description === item.description
+                    )?.id ?? item.title
+                  }
+                  item={item}
+                  index={index}
+                  isLast={index === dynamicPolicyItems.length - 1}
+                />
+              ))}
           </div>
 
           {/* LAST UPDATED */}
           <div className="mx-auto max-w-[1080px]">
-            <PolicyUpdateCard />
+            <PolicyUpdateCard
+              lastUpdated={policyData?.last_updated}
+              introduction={policyData?.introduction}
+              contactEmail={policyData?.contact_email}
+            />
           </div>
-        </motion.div>
+        </div>
       </div>
+
       <PolicyLandscape />
     </section>
   );
