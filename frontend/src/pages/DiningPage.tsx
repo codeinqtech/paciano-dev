@@ -3,7 +3,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DiningHero from "@/components/Dining/DiningHero";
 import DiningSpacesSection from "@/components/Dining/DiningSpaces";
-import EventsCarousel from "@/components/Events/EventsCarousel";
+import PacianoAdvantageSection from "@/components/PacianoAdvantage/PacianoAdvantageSection";
 import PacianoPublicPageShell from "@/components/PacianoPublicPageShell";
 import { useDiningPageContent } from "@/hooks/useDiningPageContent";
 import { useEventsContent } from "@/hooks/useEventsContent";
@@ -30,7 +30,7 @@ export default function DiningPage() {
           highlights={data?.highlights}
           spaces={data?.spaces}
         />
-        <EventsCarousel
+        <PacianoAdvantageSection
           slides={eventsData?.advantage_slides}
           compactTop
         />

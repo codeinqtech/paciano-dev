@@ -143,7 +143,7 @@ export function AdminDiningPage() {
         { id: "page-flavours", label: "Flavours section", icon: Sparkles },
         { id: "page-highlights", label: "Highlights", icon: LayoutGrid },
         { id: "page-spaces", label: "Dining spaces", icon: Images },
-        { id: "home", label: "Home section", icon: UtensilsCrossed },
+        // { id: "home", label: "Home section", icon: UtensilsCrossed },
         { id: "slides", label: "Home slides", icon: Images },
       ]}
       activeTab={tab}
