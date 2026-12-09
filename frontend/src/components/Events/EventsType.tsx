@@ -717,11 +717,14 @@ export default function EventsType({
     <section
       className="
         relative isolate overflow-hidden
-        bg-[#F7F3E9]
-        py-20
-        sm:py-24
-        lg:py-32
-        [@media(orientation:landscape)_and_(max-height:500px)]:pt-12
+        bg-[#F4EBDD]
+        pt-5
+        pb-20
+        sm:pt-7
+        sm:pb-24
+        lg:pt-8
+        lg:pb-32
+        [@media(orientation:landscape)_and_(max-height:600px)]:pt-5
         [@media(orientation:landscape)_and_(max-height:500px)]:pb-24
       "
     >

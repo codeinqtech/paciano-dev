@@ -19,7 +19,7 @@ function Wave({ flip = false }: { flip?: boolean }) {
     >
       <path
         d="M0 39C210 99 355 8 572 36C790 64 835 97 1044 44C1220 0 1338 18 1440 57V90H0V39Z"
-        fill="#F7F3E9"
+        fill="#F4EBDD"
       />
     </svg>
   );

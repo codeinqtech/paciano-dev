@@ -352,7 +352,7 @@ const saveItem = async (item: StayItem) => {
       subtitle="Edit the home page intro and the two stay tabs (Deluxe Rooms and Family Sanctuary)."
       wide={tab === "items" || tab === "day"}
       tabs={[
-        { id: "home", label: "Home section", icon: Home },
+        // { id: "home", label: "Home section", icon: Home },
         { id: "items", label: "Each stay", icon: BedDouble },
         { id: "day", label: "A Day At PACIANO", icon: Images },
         { id: "escape", label: "Your Escape Awaits", icon: Leaf },
