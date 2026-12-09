@@ -1,32 +1,39 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-// import contactVideo from "@/videos/contact-video.MOV";
-import storyImage from "@/images/contact/video-banner.png";
-import { getApiBaseUrl } from "@/lib/apiBase";
+import defaultStoryPoster from "@/images/contact/video-banner.png";
+import { useContactPageContext } from "@/context/ContactPageContext";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 
 /** Served from `public/videos/` (large file is not bundled at build time). */
 const contactVideoFallback = `${
   import.meta.env.BASE_URL
 }videos/contact-video.MOV`.replace(/\/{2,}/g, "/");
-import { useContactPageContext } from "@/context/ContactPageContext";
 
 export default function ContactStory() {
   const { page } = useContactPageContext();
   const [isPlaying, setIsPlaying] = useState(false);
+  /** True after `playing` fires — poster hides only while video is actually playing */
+  const [videoHasStarted, setVideoHasStarted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const storyVideo =
+  const cmsVideo =
     typeof page?.until_we_meet_video === "string"
-      ? page.until_we_meet_video
+      ? page.until_we_meet_video.trim()
       : "";
+  const storyVideo =
+    resolveMediaUrl(cmsVideo) ?? (cmsVideo || contactVideoFallback);
+
   const storyText =
     typeof page?.until_we_meet_text === "string" ? page.until_we_meet_text : "";
-  const storyImage =
+
+  const cmsPoster =
     typeof page?.until_we_meet_poster === "string"
-      ? page.until_we_meet_poster
+      ? page.until_we_meet_poster.trim()
       : "";
+  const posterSrc = cmsPoster || defaultStoryPoster;
 
   const handlePlay = async () => {
+    setVideoHasStarted(false);
     setIsPlaying(true);
 
     // Wait for the video element to appear
@@ -67,7 +74,23 @@ export default function ContactStory() {
     }
 
     setIsPlaying(false);
+    setVideoHasStarted(false);
   };
+
+  const handleVideoPlaying = () => {
+    setVideoHasStarted(true);
+  };
+
+  const handleVideoEnded = () => {
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.currentTime = 0;
+    }
+    setIsPlaying(false);
+    setVideoHasStarted(false);
+  };
+
+  const showPosterOverlay = !isPlaying || !videoHasStarted;
 
   return (
     <section className="relative overflow-hidden bg-[#f3efe3]">
@@ -247,7 +270,7 @@ export default function ContactStory() {
             delay: 2.05,
             ease: [0.16, 1, 0.3, 1],
           }}
-          className="mt-4 text-[10px] font-medium uppercase tracking-[0.3em] text-white"
+          className="mt-4 text-[10px] font-medium uppercase tracking-[0.3em] text-[#71803F]"
         >
           {isPlaying ? "Stop Our Story" : "Watch Our Story"}
         </motion.span>
@@ -267,49 +290,46 @@ export default function ContactStory() {
         lg:h-[600px]
       "
       >
-        <AnimatePresence mode="wait">
-          {!isPlaying ? (
-            /* ─────────────────────────
-         DEFAULT IMAGE
-      ───────────────────────── */
+        {isPlaying ? (
+          <video
+            ref={videoRef}
+            src={storyVideo}
+            autoPlay
+            playsInline
+            controls
+            poster={posterSrc}
+            onPlaying={handleVideoPlaying}
+            onEnded={handleVideoEnded}
+            className="
+              absolute
+              inset-0
+              z-[1]
+              h-full
+              w-full
+              object-cover
+              object-center
+            "
+          />
+        ) : null}
+
+        <AnimatePresence>
+          {showPosterOverlay && (
             <motion.img
-              key="story-image"
-              src={storyImage}
+              key="story-poster"
+              src={posterSrc}
               alt="Paciano"
               initial={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8, ease: "easeInOut" }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
               className="
-          absolute
-          inset-0
-          h-full
-          w-full
-          object-cover
-          object-center
-        "
-            />
-          ) : (
-            /* ─────────────────────────
-         VIDEO — SAME SECTION
-      ───────────────────────── */
-            <motion.video
-              key="story-video"
-              ref={videoRef}
-              src={storyVideo}
-              autoPlay
-              playsInline
-              controls
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, ease: "easeInOut" }}
-              className="
-          absolute
-          inset-0
-          h-full
-          w-full
-          object-cover
-          object-center
-        "
+                absolute
+                inset-0
+                z-[2]
+                h-full
+                w-full
+                object-cover
+                object-center
+              "
             />
           )}
         </AnimatePresence>

@@ -29,7 +29,13 @@ use App\Http\Controllers\Api\Admin\TermsAndConditionController;
 use App\Http\Controllers\Admin\StayPageDayController;
 use App\Http\Controllers\Admin\StayPageEscapeController;
 use App\Http\Controllers\Admin\PrivacyPolicyController;
+use App\Http\Controllers\Api\BundledMediaController;
 
+
+Route::get('media/contact-video/{filename}', [BundledMediaController::class, 'contactVideo'])
+    ->where('filename', '[^/]+');
+Route::get('media/hero-videos/{filename}', [BundledMediaController::class, 'heroVideo'])
+    ->where('filename', '[^/]+');
 
 Route::get('navigation-menus', [SiteNavigationMenuController::class, 'publicIndex']);
 Route::get('site-footer', [SiteFooterController::class, 'publicIndex']);

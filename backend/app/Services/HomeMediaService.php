@@ -528,23 +528,21 @@ class HomeMediaService
         );
 
         if (str_starts_with($path, 'media/hero-videos/')) {
-            $configured = config('filesystems.disks.hero_videos.url');
-            $base = is_string($configured) ? trim($configured) : '';
-            if ($base === '') {
-                $base = $this->resolveMediaBaseUrl().'/media/hero-videos';
+            $direct = $this->directBundledMediaUrl('hero_videos', $path);
+            if ($direct !== null) {
+                return $direct;
             }
 
-            return rtrim($base, '/').'/'.basename($path);
+            return $this->apiBundledMediaUrl('media/hero-videos', basename($path));
         }
 
         if (str_starts_with($path, 'media/contact-video/')) {
-            $configured = config('filesystems.disks.contact_videos.url');
-            $base = is_string($configured) ? trim($configured) : '';
-            if ($base === '') {
-                $base = $this->resolveMediaBaseUrl().'/media/contact-video';
+            $direct = $this->directBundledMediaUrl('contact_videos', $path);
+            if ($direct !== null) {
+                return $direct;
             }
 
-            return rtrim($base, '/').'/'.basename($path);
+            return $this->apiBundledMediaUrl('media/contact-video', basename($path));
         }
 
         if (str_starts_with($path, 'media/contact/')) {
@@ -555,6 +553,31 @@ class HomeMediaService
         $base = $this->resolveMediaBaseUrl();
 
         return $base.'/'.$path;
+    }
+
+    /**
+     * Public CDN/docroot URL when configured and not a broken local dev default.
+     */
+    private function directBundledMediaUrl(string $diskKey, string $path): ?string
+    {
+        $configured = config("filesystems.disks.{$diskKey}.url");
+        $base = is_string($configured) ? trim($configured) : '';
+        if ($base === '') {
+            return null;
+        }
+
+        if (preg_match('#^(https?://)(localhost|127\.0\.0\.1)(:\d+)?#i', $base)) {
+            return null;
+        }
+
+        return rtrim($base, '/').'/'.basename($path);
+    }
+
+    private function apiBundledMediaUrl(string $folder, string $filename): string
+    {
+        $base = rtrim((string) config('app.url'), '/');
+
+        return $base.'/api/'.$folder.'/'.rawurlencode($filename);
     }
 
     private function resolveMediaBaseUrl(): string

@@ -36,9 +36,14 @@ const defaultFeatures: AdvantageFeature[] = [
 
 type EventsCarouselProps = {
   slides?: EventsAdvantageSlideCms[];
+  /** Tighter top spacing when placed after dining transition */
+  compactTop?: boolean;
 };
 
-export default function EventsCarousel({ slides: cmsSlides }: EventsCarouselProps) {
+export default function EventsCarousel({
+  slides: cmsSlides,
+  compactTop = false,
+}: EventsCarouselProps) {
   const slides: AdvantageSlide[] = useMemo(() => {
     if (!cmsSlides?.length) return [];
     return cmsSlides
@@ -119,18 +124,16 @@ export default function EventsCarousel({ slides: cmsSlides }: EventsCarouselProp
 
   return (
     <section
-      className="
+      className={`
         relative isolate
         w-full overflow-hidden
         bg-[#F7F3E9]
-        pt-4
         pb-14
-        sm:pt-6
         sm:pb-20
-        lg:pt-2
-        lg:pb-24   
-        [@media(orientation:landscape)_and_(max-height:500px)]:pt-3     
-      "
+        lg:pb-24
+        ${compactTop ? "pt-8 sm:pt-10 lg:pt-12" : "pt-4 sm:pt-6 lg:pt-2"}
+        [@media(orientation:landscape)_and_(max-height:500px)]:pt-3
+      `}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}

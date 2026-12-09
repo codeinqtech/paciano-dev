@@ -3,7 +3,6 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import EventsHero from "@/components/Events/EventsHero";
 import EventsType from "@/components/Events/EventsType";
-import EventsCarousel from "@/components/Events/EventsCarousel";
 import { useEventsContent } from "@/hooks/useEventsContent";
 import PacianoPublicPageShell from "@/components/PacianoPublicPageShell";
 
@@ -28,7 +27,6 @@ export default function EventsPage() {
           corporateImageUrl={data?.categories?.corporate?.landing_preview_image_url}
           weddingImageUrl={data?.categories?.wedding?.landing_preview_image_url}
         />
-        <EventsCarousel slides={data?.advantage_slides} />
         <Footer />
       </main>
     </PacianoPublicPageShell>
