@@ -79,7 +79,10 @@ return [
 
     'swyftin' => [
         'url' => env('SWYFTIN_API_URL'),
-        'authorization' => env('SWYFTIN_AUTH'),
-        'message_name' => env('SWYFTIN_MESSAGE_NAME'),
+
+        'authorization' => 'Basic ' . base64_encode(
+            env('SWYFTIN_CLIENT_ID') . ':' .
+            env('SWYFTIN_CLIENT_SECRET')
+        ),
     ],
 ];

@@ -14,6 +14,8 @@ import {
   MessageCircle,
   CalendarDays,
   Images,
+  FileText,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,7 +40,9 @@ export type MenuId =
   | "profile"
   | "whatsapp_settings"
   | "events"
-  | "gallery";
+  | "gallery"
+  | "tandc"
+  | "privacy";
 
 export type AdminMenu = {
   id: MenuId;
@@ -104,12 +108,6 @@ export const ASSIGNABLE_MENUS: AdminMenu[] = [
     icon: Mail,
   },
   {
-    id: "stay",
-    label: "Stay Page",
-    path: "/admin/stay",
-    icon: BedDouble,
-  },
-  {
     id: "navbar",
     label: "Navbar",
     path: "/admin/navbar",
@@ -132,7 +130,20 @@ export const ASSIGNABLE_MENUS: AdminMenu[] = [
     label: "WhatsApp Management",
     path: "/admin/whatsapp-settings",
     icon: MessageCircle,
+  },
+  {
+    id: "tandc",
+    label: "Terms and Conditions",
+    path: "/admin/tandc",
+    icon: FileText,
+  },
+  {
+    id: "privacy",
+    label: "Privacy Policy",
+    path: "/admin/privacy-policy",
+    icon: ShieldCheck,
   }
+
 ];
 
 export const SUPERADMIN_MENUS: AdminMenu[] = [
@@ -182,6 +193,8 @@ const PATH_TO_MENU: Record<string, MenuId> = {
   "/admin/users": "users",
   "/admin/profile": "profile",
   "/admin/whatsapp-settings": "whatsapp_settings",
+  "/admin/tandc": "tandc",
+  "/admin/privacy-policy": "privacy",
 };
 
 export function getMenuIdFromPath(pathname: string): MenuId | null {
