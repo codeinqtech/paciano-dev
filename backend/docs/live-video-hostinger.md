@@ -50,6 +50,15 @@ chmod -R 775 public/uploads ../media/hero-videos ../media/contact-video
 - Ensure folders are writable (see above).
 - PHP: `upload_max_filesize` and `post_max_size` ≥ **50M** for videos.
 - `ffmpeg` is optional; without it the original file is stored as `.mp4`.
+- **Postcards review videos:** stored under `backend/public/uploads/reviews/{year}/`. Without ffmpeg, the API uses a neutral WebP placeholder thumbnail (or upload your own thumbnail in the admin form).
+
+### Admin `POST .../review-videos/{id}` returns 500
+
+Usually one of:
+
+1. **No ffmpeg** and auto-thumbnail used to throw (fixed in code — deploy latest backend).
+2. **`uploads/reviews` not writable** — `chmod -R 775 backend/public/uploads`.
+3. **Video too large for PHP** — increase `upload_max_filesize` / `post_max_size` in hPanel → PHP configuration.
 
 ## After deploy
 
