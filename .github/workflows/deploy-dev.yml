@@ -180,5 +180,9 @@ jobs:
 
             # Hero videos
             mkdir -p ../media/hero-videos ../media/contact-video
+            mkdir -p public/media
+
+            ln -sfn ../../media/hero-videos public/media/hero-videos
+            ln -sfn ../../media/contact-video public/media/contact-video
 
             chmod -R 775 public/uploads ../media/hero-videos ../media/contact-video 2>/dev/null || true

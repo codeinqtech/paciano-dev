@@ -37,6 +37,21 @@ export function getApiBaseUrl(): string {
 /**
  * Base URL for uploaded media under Laravel public/.
  */
+/** Site origin (no /api) — used for static `/media/hero-videos` and `/media/contact-video`. */
+export function getSiteOrigin(): string {
+  const fromFrontend = import.meta.env.VITE_FRONTEND_URL?.trim();
+  if (fromFrontend) {
+    return trimTrailingSlash(fromFrontend);
+  }
+
+  const fromSite = import.meta.env.VITE_SITE_URL?.trim();
+  if (fromSite) {
+    return trimTrailingSlash(fromSite);
+  }
+
+  return trimTrailingSlash(getApiBaseUrl().replace(/\/api\/?$/i, ""));
+}
+
 export function getBackendPublicUrl(): string {
   const fromMedia = import.meta.env.VITE_MEDIA_URL?.trim();
 

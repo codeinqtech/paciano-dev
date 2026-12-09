@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 class BundledMediaController extends Controller
 {
@@ -24,15 +26,17 @@ class BundledMediaController extends Controller
             abort(404);
         }
 
-        $root = config("filesystems.disks.{$diskKey}.root");
-        if (! is_string($root) || trim($root) === '') {
-            $root = $defaultRoot;
+        $roots = [];
+        $configured = config("filesystems.disks.{$diskKey}.root");
+        if (is_string($configured) && trim($configured) !== '') {
+            $roots[] = $configured;
         }
+        $roots[] = $defaultRoot;
 
-        $full = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$safeName;
-
-        if (! is_file($full) || ! is_readable($full)) {
-            abort(404);
+        if ($diskKey === 'contact_videos') {
+            $roots[] = public_path('media'.DIRECTORY_SEPARATOR.'contact-video');
+        } elseif ($diskKey === 'hero_videos') {
+            $roots[] = public_path('media'.DIRECTORY_SEPARATOR.'hero-videos');
         }
 
         $mime = match (strtolower(pathinfo($safeName, PATHINFO_EXTENSION))) {
@@ -41,10 +45,30 @@ class BundledMediaController extends Controller
             default => 'video/mp4',
         };
 
-        return response()->file($full, [
+        $headers = [
             'Content-Type' => $mime,
             'Accept-Ranges' => 'bytes',
             'Cache-Control' => 'public, max-age=3600',
-        ]);
+        ];
+
+        foreach (array_values(array_unique($roots)) as $root) {
+            $full = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$safeName;
+            if (! is_file($full) || ! is_readable($full)) {
+                continue;
+            }
+
+            try {
+                return response()->file($full, $headers);
+            } catch (Throwable $e) {
+                Log::warning('Bundled media stream failed', [
+                    'disk' => $diskKey,
+                    'file' => $safeName,
+                    'path' => $full,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        abort(404);
     }
 }
