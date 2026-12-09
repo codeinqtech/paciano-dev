@@ -241,111 +241,144 @@ class HomeAdminController extends Controller
     {
         $this->ensureHomePermission($request);
 
-        $data = $request->validate([
-            'reviewer_name' => ['required', 'string', 'max:120'],
-            'location' => ['nullable', 'string', 'max:200'],
-            'display_title' => ['nullable', 'string', 'max:200'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
-            'thumbnail' => MediaUploadLimits::imageFileRules(),
-            'video' => MediaUploadLimits::videoFileRules(true),
-        ]);
+        try {
+            $data = $request->validate([
+                'reviewer_name' => ['required', 'string', 'max:120'],
+                'location' => ['nullable', 'string', 'max:200'],
+                'display_title' => ['nullable', 'string', 'max:200'],
+                'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+                'thumbnail' => MediaUploadLimits::imageFileRules(),
+                'video' => MediaUploadLimits::videoFileRules(true),
+            ]);
 
-        @set_time_limit(600);
+            if (! $request->hasFile('video')) {
+                return response()->json([
+                    'message' => 'The video did not reach the server. Set PHP upload_max_filesize and post_max_size to at least '
+                        .MediaUploadLimits::videoMaxMb().'M, then try again.',
+                ], 422);
+            }
 
-        $year = (int) now()->format('Y');
-        $video = $this->media->storeReviewVideo($data['video'], $year);
+            @set_time_limit(600);
+            @ini_set('memory_limit', '512M');
 
-        if ($request->hasFile('thumbnail')) {
-            $thumb = $this->media->storeReviewThumbnail($request->file('thumbnail'), $year);
-        } else {
-            $thumb = $this->media->storeReviewThumbnailFromVideo($video['file_path'], $year);
+            $year = (int) now()->format('Y');
+            $video = $this->media->storeReviewVideo($data['video'], $year);
+
+            if ($request->hasFile('thumbnail')) {
+                $thumb = $this->media->storeReviewThumbnail($request->file('thumbnail'), $year);
+            } else {
+                $thumb = $this->media->storeReviewThumbnailFromVideo($video['file_path'], $year);
+            }
+
+            $item = HomeReviewVideo::query()->create([
+                'reviewer_name' => trim($data['reviewer_name']),
+                'location' => trim($data['location'] ?? ''),
+                'display_title' => isset($data['display_title']) ? trim($data['display_title']) : null,
+                'thumbnail_name' => $thumb['file_name'],
+                'thumbnail_path' => $thumb['file_path'],
+                'video_name' => $video['file_name'],
+                'video_path' => $video['file_path'],
+                'upload_year' => $year,
+                'sort_order' => $data['sort_order'] ?? 0,
+                'is_active' => true,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => $item->toPublicArray(),
+                'video_compression' => $video['compression'] ?? null,
+            ], 201);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         }
-
-        $item = HomeReviewVideo::query()->create([
-            'reviewer_name' => trim($data['reviewer_name']),
-            'location' => trim($data['location'] ?? ''),
-            'display_title' => isset($data['display_title']) ? trim($data['display_title']) : null,
-            'thumbnail_name' => $thumb['file_name'],
-            'thumbnail_path' => $thumb['file_path'],
-            'video_name' => $video['file_name'],
-            'video_path' => $video['file_path'],
-            'upload_year' => $year,
-            'sort_order' => $data['sort_order'] ?? 0,
-            'is_active' => true,
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'data' => $item->toPublicArray(),
-            'video_compression' => $video['compression'] ?? null,
-        ], 201);
     }
 
     public function reviewUpdate(Request $request, int $id)
     {
         $this->ensureHomePermission($request);
 
-        $item = $this->findActiveReview($id);
-        $data = $request->validate([
-            'reviewer_name' => ['sometimes', 'string', 'max:120'],
-            'location' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'display_title' => ['nullable', 'string', 'max:200'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
-            'thumbnail' => MediaUploadLimits::imageFileRules(),
-            'video' => MediaUploadLimits::videoFileRules(false),
-        ]);
+        try {
+            $item = $this->findActiveReview($id);
+            $data = $request->validate([
+                'reviewer_name' => ['sometimes', 'string', 'max:120'],
+                'location' => ['sometimes', 'nullable', 'string', 'max:200'],
+                'display_title' => ['nullable', 'string', 'max:200'],
+                'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+                'thumbnail' => MediaUploadLimits::imageFileRules(),
+                'video' => MediaUploadLimits::videoFileRules(false),
+            ]);
 
-        if ($request->hasFile('video')) {
-            @set_time_limit(600);
-        }
+            if ($request->hasFile('video')) {
+                @set_time_limit(600);
+                @ini_set('memory_limit', '512M');
+            }
 
-        $videoCompression = null;
+            $videoCompression = null;
+            $oldThumbnailPath = $item->thumbnail_path;
+            $oldVideoPath = $item->video_path;
 
-        if ($request->hasFile('thumbnail')) {
-            $this->media->deletePublicFile($item->thumbnail_path);
-            $thumb = $this->media->storeReviewThumbnail($request->file('thumbnail'), $item->upload_year);
-            $item->thumbnail_name = $thumb['file_name'];
-            $item->thumbnail_path = $thumb['file_path'];
-        }
-
-        if ($request->hasFile('video')) {
-            $this->media->deletePublicFile($item->video_path);
-            $video = $this->media->storeReviewVideo($request->file('video'), $item->upload_year);
-            $item->video_name = $video['file_name'];
-            $item->video_path = $video['file_path'];
-            $videoCompression = $video['compression'] ?? null;
-
-            if (! $request->hasFile('thumbnail')) {
-                $this->media->deletePublicFile($item->thumbnail_path);
-                $thumb = $this->media->storeReviewThumbnailFromVideo(
-                    $video['file_path'],
+            if ($request->hasFile('thumbnail')) {
+                $thumb = $this->media->storeReviewThumbnail(
+                    $request->file('thumbnail'),
                     $item->upload_year,
                 );
                 $item->thumbnail_name = $thumb['file_name'];
                 $item->thumbnail_path = $thumb['file_path'];
             }
-        }
 
-        unset($data['thumbnail'], $data['video']);
+            if ($request->hasFile('video')) {
+                $video = $this->media->storeReviewVideo(
+                    $request->file('video'),
+                    $item->upload_year,
+                );
+                $item->video_name = $video['file_name'];
+                $item->video_path = $video['file_path'];
+                $videoCompression = $video['compression'] ?? null;
 
-        if (isset($data['reviewer_name'])) {
-            $data['reviewer_name'] = trim($data['reviewer_name']);
-        }
-        if (array_key_exists('location', $data)) {
-            $data['location'] = trim((string) ($data['location'] ?? ''));
-        }
-        if (isset($data['display_title'])) {
-            $data['display_title'] = trim($data['display_title']) ?: null;
-        }
+                if (! $request->hasFile('thumbnail')) {
+                    $thumb = $this->media->storeReviewThumbnailFromVideo(
+                        $video['file_path'],
+                        $item->upload_year,
+                    );
+                    $item->thumbnail_name = $thumb['file_name'];
+                    $item->thumbnail_path = $thumb['file_path'];
+                }
+            }
 
-        $item->update($data);
+            unset($data['thumbnail'], $data['video']);
 
-        $payload = ['success' => true, 'data' => $item->fresh()->toPublicArray()];
-        if ($videoCompression !== null) {
-            $payload['video_compression'] = $videoCompression;
+            if (isset($data['reviewer_name'])) {
+                $data['reviewer_name'] = trim($data['reviewer_name']);
+            }
+            if (array_key_exists('location', $data)) {
+                $data['location'] = trim((string) ($data['location'] ?? ''));
+            }
+            if (isset($data['display_title'])) {
+                $data['display_title'] = trim($data['display_title']) ?: null;
+            }
+
+            $item->update($data);
+
+            if ($request->hasFile('thumbnail') && $oldThumbnailPath !== $item->thumbnail_path) {
+                $this->media->deletePublicFile($oldThumbnailPath);
+            }
+
+            if ($request->hasFile('video')) {
+                $this->media->deletePublicFile($oldVideoPath);
+                if (! $request->hasFile('thumbnail') && $oldThumbnailPath !== $item->thumbnail_path) {
+                    $this->media->deletePublicFile($oldThumbnailPath);
+                }
+            }
+
+            $payload = ['success' => true, 'data' => $item->fresh()->toPublicArray()];
+            if ($videoCompression !== null) {
+                $payload['video_compression'] = $videoCompression;
+            }
+
+            return response()->json($payload);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         }
-
-        return response()->json($payload);
     }
 
     public function reviewDestroy(Request $request, int $id)

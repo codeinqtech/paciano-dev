@@ -90,22 +90,73 @@ class HomeMediaService
 
         $ffmpegBin = $this->resolveFfmpegBinary();
         if ($ffmpegBin === null) {
-            throw new RuntimeException('Upload a thumbnail or install ffmpeg to capture one from the video.');
+            Log::info('ffmpeg unavailable; using placeholder review thumbnail.', [
+                'video' => $relativeVideoPath,
+            ]);
+
+            return $this->storeReviewPlaceholderThumbnail($year);
         }
 
-        $this->runFfmpeg([
-            $ffmpegBin, '-y', '-i', $videoFull,
-            '-ss', '0.25', '-frames:v', '1', '-q:v', '2',
-            $tmpJpg,
-        ]);
-
         try {
+            $this->runFfmpeg([
+                $ffmpegBin, '-y', '-i', $videoFull,
+                '-ss', '0.25', '-frames:v', '1', '-q:v', '2',
+                $tmpJpg,
+            ]);
+
             $this->convertImageToWebp($tmpJpg, $path, 1200);
+        } catch (\Throwable $e) {
+            Log::warning('Review thumbnail frame capture failed; using placeholder.', [
+                'video' => $relativeVideoPath,
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->storeReviewPlaceholderThumbnail($year);
         } finally {
             if (is_file($tmpJpg)) {
                 @unlink($tmpJpg);
             }
         }
+
+        return [
+            'file_name' => $name,
+            'file_path' => 'uploads/reviews/'.$year.'/'.$name,
+        ];
+    }
+
+    /**
+     * Neutral poster when ffmpeg is unavailable or frame capture fails (shared hosting).
+     *
+     * @return array{file_name: string, file_path: string}
+     */
+    public function storeReviewPlaceholderThumbnail(int $year): array
+    {
+        if (! function_exists('imagewebp')) {
+            throw new RuntimeException(
+                'Upload a thumbnail image, or enable GD WebP support on the server.',
+            );
+        }
+
+        $dir = $this->uploadDirectory('reviews', (string) $year);
+        $name = $this->uniqueName('review_thumb', 'webp');
+        $path = $dir.DIRECTORY_SEPARATOR.$name;
+
+        $width = 1200;
+        $height = 675;
+        $image = imagecreatetruecolor($width, $height);
+        if ($image === false) {
+            throw new RuntimeException('Could not create review thumbnail placeholder.');
+        }
+
+        $background = imagecolorallocate($image, 45, 42, 38);
+        imagefilledrectangle($image, 0, 0, $width, $height, $background);
+
+        if (! imagewebp($image, $path, 82)) {
+            imagedestroy($image);
+            throw new RuntimeException('Could not write review thumbnail placeholder.');
+        }
+
+        imagedestroy($image);
 
         return [
             'file_name' => $name,
