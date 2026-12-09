@@ -576,8 +576,14 @@ class HomeMediaService
     private function apiBundledMediaUrl(string $folder, string $filename): string
     {
         $base = rtrim((string) config('app.url'), '/');
+        $encoded = rawurlencode($filename);
 
-        return $base.'/api/'.$folder.'/'.rawurlencode($filename);
+        // APP_URL is often `https://site.com/api` — do not produce `/api/api/media/...`
+        if (preg_match('#/api$#i', $base)) {
+            return $base.'/'.$folder.'/'.$encoded;
+        }
+
+        return $base.'/api/'.$folder.'/'.$encoded;
     }
 
     private function resolveMediaBaseUrl(): string

@@ -1,19 +1,40 @@
-import { getApiBaseUrl, getBackendPublicUrl } from "@/lib/apiBase";
+import {
+  getApiBaseUrl,
+  getBackendPublicUrl,
+  getSiteOrigin,
+} from "@/lib/apiBase";
+
+const BUNDLED_MEDIA_RE =
+  /\/media\/(contact-video|hero-videos)\/([^/?#]+)/i;
 
 function extractUploadPath(url: string): string | null {
   const match = url.match(/\/uploads\/(.+)$/i);
   return match ? match[1] : null;
 }
 
-function extractBundledMediaApiPath(url: string): string | null {
-  const match = url.match(
-    /\/media\/(contact-video|hero-videos)\/([^/?#]+)/i,
-  );
+function extractBundledMediaPath(url: string): string | null {
+  const match = url.match(BUNDLED_MEDIA_RE);
   if (!match) {
     return null;
   }
 
   return `/media/${match[1]}/${match[2]}`;
+}
+
+/**
+ * Hero/contact videos live under site `/media/...` on staging/production (Apache static).
+ * Local dev uses the Vite `/api` proxy into Laravel's stream route.
+ */
+function playUrlForBundledMedia(relativePath: string): string {
+  const path = relativePath.startsWith("/")
+    ? relativePath
+    : `/${relativePath}`;
+
+  if (import.meta.env.DEV) {
+    return `${getApiBaseUrl()}${path}`;
+  }
+
+  return `${getSiteOrigin()}${path}`;
 }
 
 /** Public uploads are served from Laravel `public/` (not the Vite `/api` prefix). */
@@ -27,9 +48,13 @@ export function resolveMediaUrl(
   const base = getBackendPublicUrl();
 
   if (/^https?:\/\//i.test(url)) {
-    const bundled = extractBundledMediaApiPath(url);
+    const bundled = extractBundledMediaPath(url);
     if (bundled) {
-      return `${getApiBaseUrl()}${bundled}`;
+      if (/\/api\/media\//i.test(url)) {
+        return playUrlForBundledMedia(bundled);
+      }
+
+      return url;
     }
 
     const uploadPath = extractUploadPath(url);
@@ -43,9 +68,11 @@ export function resolveMediaUrl(
     );
   }
 
-  const bundledRelative = extractBundledMediaApiPath(`/${url.replace(/^\//, "")}`);
+  const bundledRelative = extractBundledMediaPath(
+    `/${url.replace(/^\//, "")}`,
+  );
   if (bundledRelative) {
-    return `${getApiBaseUrl()}${bundledRelative}`;
+    return playUrlForBundledMedia(bundledRelative);
   }
 
   return `${base}/${url.replace(/^\//, "")}`;
