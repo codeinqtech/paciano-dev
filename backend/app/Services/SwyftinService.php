@@ -22,7 +22,8 @@ class SwyftinService
             'customer' => [
                 'name' => $enquiry->name,
                 'email' => $enquiry->email,
-                'lead_status' => 'web',
+                'how_may_we_help' => $enquiry->message,
+                'origin'    => 'Website',
             ],
         ]);
 
