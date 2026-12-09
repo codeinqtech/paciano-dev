@@ -50,11 +50,7 @@ export function resolveMediaUrl(
   if (/^https?:\/\//i.test(url)) {
     const bundled = extractBundledMediaPath(url);
     if (bundled) {
-      if (/\/api\/media\//i.test(url)) {
-        return playUrlForBundledMedia(bundled);
-      }
-
-      return url;
+      return playUrlForBundledMedia(bundled);
     }
 
     const uploadPath = extractUploadPath(url);

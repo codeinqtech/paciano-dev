@@ -29,6 +29,7 @@ import {
   VIDEO_UPLOAD_MAX_BYTES,
   VIDEO_UPLOAD_MAX_MB,
 } from "../constants/mediaUploadLimits";
+import { captureVideoThumbnail } from "../utils/captureVideoThumbnail";
 
 import {
   AdminCmsPageHeader,
@@ -146,6 +147,28 @@ export default function AdminHomepage() {
   const [thumbFile, setThumbFile] = useState<File | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [reviewSaving, setReviewSaving] = useState(false);
+  const [thumbCapturePending, setThumbCapturePending] = useState(false);
+
+  const handleReviewVideoFile = async (file: File | null) => {
+    setVideoFile(file);
+    setReviewVideoCompression(null);
+
+    if (!file) {
+      return;
+    }
+
+    setThumbCapturePending(true);
+    try {
+      const poster = await captureVideoThumbnail(file);
+      setThumbFile(poster);
+    } catch {
+      toast.message(
+        "Could not grab a frame from this video. Upload a thumbnail image manually.",
+      );
+    } finally {
+      setThumbCapturePending(false);
+    }
+  };
 
   const {
     paginatedItems: pagedBanners,
@@ -348,6 +371,7 @@ export default function AdminHomepage() {
     });
     setThumbFile(null);
     setVideoFile(null);
+    setThumbCapturePending(false);
     setReviewVideoCompression(null);
     setReviewModal(true);
   };
@@ -362,6 +386,7 @@ export default function AdminHomepage() {
     });
     setThumbFile(null);
     setVideoFile(null);
+    setThumbCapturePending(false);
     setReviewVideoCompression(null);
     setReviewModal(true);
   };
@@ -373,6 +398,10 @@ export default function AdminHomepage() {
     }
     if (!reviewForm.id && !videoFile) {
       toast.error("Video file is required");
+      return;
+    }
+    if (thumbCapturePending) {
+      toast.message("Generating thumbnail from video…");
       return;
     }
     if (videoFile && videoFile.size > VIDEO_UPLOAD_MAX_BYTES) {
@@ -840,7 +869,10 @@ export default function AdminHomepage() {
                         <td className="px-4 py-3">
                           {row.thumbnail_url ? (
                             <img
-                              src={row.thumbnail_url}
+                              src={
+                                resolveMediaUrl(row.thumbnail_url) ??
+                                row.thumbnail_url
+                              }
                               alt=""
                               className="h-14 w-20 rounded-lg object-cover"
                             />
@@ -1050,14 +1082,20 @@ export default function AdminHomepage() {
               <MediaFileUploadZone
                 variant="image"
                 title="Thumbnail"
-                hint="Optional — first video frame is used if empty"
+                hint={
+                  thumbCapturePending
+                    ? "Generating preview from video…"
+                    : "Optional — a frame is captured in your browser when you pick a video"
+                }
                 optional
                 file={thumbFile}
                 existingPreviewUrl={
-                  reviewForm.id
-                    ? reviews.find((r) => r.id === reviewForm.id)
-                        ?.thumbnail_url ?? null
-                    : null
+                  videoFile
+                    ? null
+                    : reviewForm.id
+                      ? reviews.find((r) => r.id === reviewForm.id)
+                          ?.thumbnail_url ?? null
+                      : null
                 }
                 onFileChange={setThumbFile}
               />
@@ -1068,10 +1106,7 @@ export default function AdminHomepage() {
                 required={!reviewForm.id}
                 optional={!!reviewForm.id}
                 file={videoFile}
-                onFileChange={(f) => {
-                  setVideoFile(f);
-                  setReviewVideoCompression(null);
-                }}
+                onFileChange={handleReviewVideoFile}
               />
             </div>
             {reviewVideoCompression ? (

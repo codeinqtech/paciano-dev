@@ -148,8 +148,11 @@ class HomeMediaService
             throw new RuntimeException('Could not create review thumbnail placeholder.');
         }
 
-        $background = imagecolorallocate($image, 45, 42, 38);
+        $background = imagecolorallocate($image, 72, 68, 62);
         imagefilledrectangle($image, 0, 0, $width, $height, $background);
+
+        $accent = imagecolorallocate($image, 104, 112, 77);
+        imagefilledellipse($image, (int) ($width / 2), (int) ($height / 2), 96, 96, $accent);
 
         if (! imagewebp($image, $path, 82)) {
             imagedestroy($image);
@@ -584,6 +587,11 @@ class HomeMediaService
                 return $direct;
             }
 
+            $site = $this->bundledSiteMediaUrl('media/hero-videos', basename($path));
+            if ($site !== null) {
+                return $site;
+            }
+
             return $this->apiBundledMediaUrl('media/hero-videos', basename($path));
         }
 
@@ -591,6 +599,11 @@ class HomeMediaService
             $direct = $this->directBundledMediaUrl('contact_videos', $path);
             if ($direct !== null) {
                 return $direct;
+            }
+
+            $site = $this->bundledSiteMediaUrl('media/contact-video', basename($path));
+            if ($site !== null) {
+                return $site;
             }
 
             return $this->apiBundledMediaUrl('media/contact-video', basename($path));
@@ -621,7 +634,20 @@ class HomeMediaService
             return null;
         }
 
-        return rtrim($base, '/').'/'.basename($path);
+        return rtrim($base, '/').'/'.rawurlencode(basename($path));
+    }
+
+    /**
+     * Site-origin URL for bundled media (no Laravel stream route).
+     */
+    private function bundledSiteMediaUrl(string $folder, string $filename): ?string
+    {
+        $frontend = trim((string) config('app.frontend_url'));
+        if ($frontend === '' || preg_match('#^(https?://)(localhost|127\.0\.0\.1)(:\d+)?#i', $frontend)) {
+            return null;
+        }
+
+        return rtrim($frontend, '/').'/'.trim($folder, '/').'/'.rawurlencode($filename);
     }
 
     private function apiBundledMediaUrl(string $folder, string $filename): string
