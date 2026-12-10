@@ -51,11 +51,119 @@ type Stay = {
   buttonDescriptor: string;
   images: string[];
   featureImageIndex: number;
+  amenities: RoomAmenity[];
 };
 
 // const pacianoLeaf = "/images/paciano-leaf-transparent.png";
 // const pacianoLeaf = `${import.meta.env.BASE_URL}images/paciano-leaf-transparent.png`;
 import pacianoLeaf from "@/images/stay/paciano-leaf-transparent.png";
+
+type AmenityIconType =
+  | "bed"
+  | "balcony"
+  | "view"
+  | "bath"
+  | "users";
+
+type RoomAmenity = {
+  label: string;
+  icon: AmenityIconType;
+};
+
+const roomAmenities = {
+  deluxe: [
+    { label: "1 King Bed", icon: "bed" },
+    { label: "2 + 1 Guests", icon: "users" },
+    { label: "Private Balcony", icon: "balcony" },
+    { label: "River & Mountain View", icon: "view" },
+    { label: "Luxury Bathroom", icon: "bath" },
+  ],
+
+  family: [
+    { label: "1 King Bed + 1 Single Bed", icon: "bed" },
+    { label: "3 + 1 Guests", icon: "users" },
+    { label: "Spacious Interior", icon: "balcony" },
+    { label: "River & Mountain View", icon: "view" },
+    { label: "Luxury Bathroom", icon: "bath" },
+  ],
+} satisfies Record<string, RoomAmenity[]>;
+
+function AmenityIcon({ type }: { type: AmenityIconType }) {
+  const className = "h-[18px] w-[18px] stroke-[1.2]";
+
+  if (type === "bed") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className}>
+        <path
+          d="M3 18v-7.5c0-.83.67-1.5 1.5-1.5h15c.83 0 1.5.67 1.5 1.5V18"
+          stroke="currentColor"
+        />
+        <path d="M3 14h18" stroke="currentColor" />
+        <path
+          d="M5 9V6.5A1.5 1.5 0 0 1 6.5 5h4A1.5 1.5 0 0 1 12 6.5V9"
+          stroke="currentColor"
+        />
+        <path d="M3 18v2M21 18v2" stroke="currentColor" />
+      </svg>
+    );
+  }
+
+  if (type === "balcony") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M4 5h16M5 5v5h14V5M3 10h18" stroke="currentColor" />
+        <path d="M6 10v8M10 10v8M14 10v8M18 10v8" stroke="currentColor" />
+        <path d="M3 18h18" stroke="currentColor" />
+      </svg>
+    );
+  }
+
+  if (type === "view") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className}>
+        <path d="M3 19h18" stroke="currentColor" />
+        <path d="M4 18l6-7 3 3 4-6 3 10" stroke="currentColor" />
+      </svg>
+    );
+  }
+
+  if (type === "bath") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className}>
+        <path
+          d="M4 12h16v3.5A3.5 3.5 0 0 1 16.5 19h-9A3.5 3.5 0 0 1 4 15.5V12Z"
+          stroke="currentColor"
+        />
+        <path d="M6 12V7a2 2 0 0 1 4 0v1" stroke="currentColor" />
+        <path d="M10 8h5" stroke="currentColor" />
+      </svg>
+    );
+  }
+
+  if (type === "users") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={className}>
+        <circle cx="9" cy="8" r="3" stroke="currentColor" strokeWidth="1.4" />
+        <path
+          d="M3.5 19v-1.5A5.5 5.5 0 0 1 9 12a5.5 5.5 0 0 1 5.5 5.5V19H3.5Z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M16 5.5a3 3 0 0 1 0 5.8M17 13a5.5 5.5 0 0 1 3.5 5.2V19h-3"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  return null;
+}
+
+
 
 const DEFAULT_STAY_SECTION = {
   heading_main: "Where Every Stay,",
@@ -91,6 +199,19 @@ function mapStayItem(item: StayApiItem): Stay {
     buttonDescriptor: item.button_descriptor,
     images: photoEntries.map((photo) => photo.url),
     featureImageIndex: selectedIndex >= 0 ? selectedIndex : 0,
+    amenities: (() => {
+      const roomKey = `${item.slug} ${item.menu_label} ${item.title}`.toLowerCase();
+
+      if (roomKey.includes("deluxe")) {
+        return roomAmenities.deluxe;
+      }
+
+      if (roomKey.includes("family")) {
+        return roomAmenities.family;
+      }
+
+      return [];
+    })(),
   };
 }
 
@@ -753,10 +874,53 @@ function RoomDescriptions({ stays }: { stays: Stay[] }) {
                     <p>{room.description}</p>
                   </div>
 
-                  {/* =========================================
-                      CLOSING EDITORIAL STATEMENT
-                  ========================================= */}
+                  {/* ROOM AMENITIES */}
+                  <div
+                    className="
+                      paciano-stay-step
+                      paciano-stay-step-5
+                      mt-6
+                      border-y
+                      border-[#D8D5C8]
+                      py-5
+                      sm:mt-7
+                      sm:py-5
+                    "
+                  >
+                    <div className="grid grid-cols-2 sm:grid-cols-5">
+                      {room.amenities.map((amenity, index) => (
+                        <div
+                          key={`${room.id}-amenity-${index}`}
+                          className={`
+                            flex
+                            min-h-[105px]
+                            flex-col
+                            items-center
+                            justify-center
+                            gap-3
+                            px-2
+                            py-4
+                            text-center
+                            ${index % 2 !== 0 ? "border-l border-[#D8D5C8]" : ""}
+                            sm:border-l
+                            sm:border-[#D8D5C8]
+                            sm:first:border-l-0
+                            ${index === 4 ? "col-span-2 sm:col-span-1" : ""}
+                          `}
+                        >
+                          <span className="flex h-7 w-7 items-center justify-center text-[#718052]">
+                            <AmenityIcon type={amenity.icon} />
+                          </span>
 
+                          <span className="max-w-[130px] font-manrope text-[10px] font-normal leading-[1.45] text-[#62675B] sm:text-[11px]">
+                            {amenity.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* CLOSING EDITORIAL STATEMENT */}
                   <div
                     className="
                       paciano-stay-step
@@ -776,24 +940,20 @@ function RoomDescriptions({ stays }: { stays: Stay[] }) {
                         w-full
                         min-w-0
                         items-center
-                        gap-3
+                        gap-5
                         overflow-hidden
-                        rounded-[12px]
+                        rounded-[18px]
                         border
                         border-[#DDD9C9]
                         bg-[#F5F1E7]/80
-                        px-3
-                        py-3
-                        sm:gap-4
-                        sm:px-5
-                        sm:py-4
-                        lg:gap-3
-                        lg:px-3
-                        lg:py-3
-                        xl:gap-4
-                        xl:px-5
-                        xl:py-4
-                        2xl:px-6
+                        px-5
+                        py-6
+                        sm:gap-7
+                        sm:px-8
+                        sm:py-7
+                        lg:px-6
+                        lg:py-5
+                        xl:px-8
                       "
                     >
                       {/* Soft decorative background */}
@@ -813,58 +973,40 @@ function RoomDescriptions({ stays }: { stays: Stay[] }) {
                         "
                       />
 
-                      {/* Animated botanical leaf */}
+                      {/* Botanical leaf */}
                       <div
                         className="
                           relative
                           flex
-                          h-[52px]
-                          w-[52px]
+                          h-[75px]
+                          w-[75px]
                           shrink-0
                           items-center
                           justify-center
-                          sm:h-[66px]
-                          sm:w-[66px]
-                          lg:h-[56px]
-                          lg:w-[56px]
-                          xl:h-[68px]
-                          xl:w-[68px]
+                          sm:h-[90px]
+                          sm:w-[90px]
                         "
                       >
                         <img
                           src={pacianoLeaf}
                           alt=""
                           aria-hidden="true"
-                          // className="
-                          //   paciano-leaf-float
-                          //   h-full
-                          //   w-full
-                          //   object-contain
-                          //   opacity-90
-                          // "
                           className="
-                            h-full w-full object-contain opacity-90
-                            origin-center
-                            transition-transform duration-700 ease-in-out
-                            hover:-translate-y-2
+                            h-full
+                            w-full
+                            object-contain
+                            opacity-90
+                            transition-transform
+                            duration-700
+                            ease-in-out
+                            hover:-translate-y-1
                             hover:rotate-6
-                            hover:scale-105
                           "
                         />
                       </div>
 
                       {/* Fine vertical divider */}
-                      <div
-                        className="
-                          h-10
-                          w-px
-                          shrink-0
-                          bg-[#D2CEBC]
-                          sm:h-12
-                          lg:h-10
-                          xl:h-12
-                        "
-                      />
+                      <div className="h-[90px] w-px shrink-0 bg-[#D2CEBC] sm:h-[100px]" />
 
                       {/* Editorial text */}
                       <div className="relative z-10 min-w-0 flex-1 text-left">
@@ -875,12 +1017,10 @@ function RoomDescriptions({ stays }: { stays: Stay[] }) {
                             font-semibold
                             uppercase
                             leading-relaxed
-                            tracking-[0.18em]
+                            tracking-[0.2em]
                             text-[#7D895D]
                             sm:text-[9px]
                             sm:tracking-[0.23em]
-                            lg:text-[8px]
-                            xl:text-[9px]
                           "
                         >
                           {isFirst
@@ -890,17 +1030,16 @@ function RoomDescriptions({ stays }: { stays: Stay[] }) {
 
                         <p
                           className="
-                            mt-1
+                            mt-2
                             font-cormorant
-                            text-[17px]
+                            text-[20px]
                             italic
                             leading-[1.2]
                             tracking-[0.005em]
                             text-[#425344]
-                            sm:text-[21px]
-                            lg:text-[17px]
-                            xl:text-[21px]
-                            2xl:text-[23px]
+                            sm:text-[24px]
+                            lg:text-[22px]
+                            xl:text-[25px]
                           "
                         >
                           {isFirst
