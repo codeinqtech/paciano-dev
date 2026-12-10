@@ -269,13 +269,71 @@ class HomeSectionsAdminController extends Controller
             'heading_main' => ['nullable', 'string', 'max:300'],
             'heading_accent' => ['nullable', 'string', 'max:300'],
             'intro_text' => ['nullable', 'string', 'max:5000'],
+
+            'hero_title_1' => ['nullable', 'string', 'max:300'],
+            'hero_title_2' => ['nullable', 'string', 'max:300'],
+            'hero_description' => ['nullable', 'string', 'max:5000'],
+            'hero_img' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        // DEBUG 1: Validated data
+        \Log::info('STAYS UPDATE VALIDATED DATA', [
+            'data' => $data,
+            'has_hero_image' => $request->hasFile('hero_img'),
         ]);
 
         $row = HomeStaysSection::singleton();
+
+        if ($request->hasFile('hero_img')) {
+            $uploaded = $this->media->uploadImages(
+                $request->file('hero_img'),
+                'home',
+                'stays',
+                2400,
+                'hero'
+            );
+
+            $data['hero_img'] = $uploaded[0]['file_path'];
+        }
+
+        // DEBUG 2: Before saving
+        \Log::info('STAYS UPDATE BEFORE SAVE', $data);
+
         $row->update($data);
 
-        return response()->json(['success' => true, 'data' => $row->fresh()]);
+        // DEBUG 3: After saving
+        $fresh = $row->fresh();
+
+        \Log::info('STAYS UPDATE AFTER SAVE', [
+            'id' => $fresh->id,
+            'hero_title_1' => $fresh->hero_title_1,
+            'hero_title_2' => $fresh->hero_title_2,
+            'hero_description' => $fresh->hero_description,
+            'hero_img' => $fresh->hero_img,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $fresh,
+        ]);
     }
+
+
+    // public function staysSectionUpdate(Request $request)
+    // {
+    //     $this->ensurePermission($request, 'stays');
+
+    //     $data = $request->validate([
+    //         'heading_main' => ['nullable', 'string', 'max:300'],
+    //         'heading_accent' => ['nullable', 'string', 'max:300'],
+    //         'intro_text' => ['nullable', 'string', 'max:5000'],
+    //     ]);
+
+    //     $row = HomeStaysSection::singleton();
+    //     $row->update($data);
+
+    //     return response()->json(['success' => true, 'data' => $row->fresh()]);
+    // }
 
     // public function stayItemUpdate(Request $request, int $id)
     // {

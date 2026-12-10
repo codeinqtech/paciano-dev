@@ -1,7 +1,16 @@
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { apiRequest } from "@/api/client";
 import heroBanner from "@/images/stay/stay-banner.png";
 import leafWhisper from "@/images/button-leaf.png";
-import heroBannerAlt from "@/images/stay/hero-banner-alt.jpg";
+
+type StayHeroData = {
+  hero_img: string | null;
+  hero_img_url: string | null;
+  hero_title_1: string | null;
+  hero_title_2: string | null;
+  hero_description: string | null;
+};
 
 function Wave({ flip = false }: { flip?: boolean }) {
   return (
@@ -24,6 +33,42 @@ interface StayHeroProps {
 }
 
 export default function StayHero({ onExperience }: StayHeroProps) {
+  const [heroData, setHeroData] = useState<StayHeroData | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHero = async () => {
+      try {
+        const response = await apiRequest<{
+          success: boolean;
+          data: {
+            section: StayHeroData | null;
+          };
+        }>("/home/sections/stays");
+
+        if (isMounted) {
+          setHeroData(response.data?.section ?? null);
+        }
+      } catch (error) {
+        console.error("Stay Hero API Error:", error);
+      }
+    };
+
+    loadHero();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const heroImage = heroData?.hero_img_url || heroBanner;
+  const heroTitle1 = heroData?.hero_title_1 || "Where Every Stay";
+  const heroTitle2 = heroData?.hero_title_2 || "Feels Like a Story.";
+  const heroDescription =
+    heroData?.hero_description ||
+    "Spacious rooms, timeless views and thoughtful details — designed for your comfort, surrounded by nature’s beauty.";
+
   const reduceMotion = useReducedMotion();
   const instant = Boolean(reduceMotion);
 
@@ -57,7 +102,7 @@ export default function StayHero({ onExperience }: StayHeroProps) {
     >
       {/* BACKGROUND IMAGE */}
       <img
-        src={heroBanner}
+        src={heroImage}
         alt="Luxury Paciano suite with a private balcony overlooking the valley"
         loading="eager"
         fetchPriority="high"
@@ -276,12 +321,12 @@ export default function StayHero({ onExperience }: StayHeroProps) {
               
             "
             >
-              <span className="block">Where Every Stay</span>
+              <span className="block">{heroTitle1}</span>
               <em
                 className="block font-normal italic
                 text-[#4c6748]"
               >
-                Feels Like a Story.
+                {heroTitle2}
               </em>
             </motion.h1>
 
@@ -304,8 +349,7 @@ export default function StayHero({ onExperience }: StayHeroProps) {
               [@media(orientation:landscape)_and_(max-height:600px)]:text-[14px]
             "
             >
-              Spacious rooms, timeless views and thoughtful details — designed
-              for your comfort, surrounded by nature’s beauty.
+              {heroDescription}
             </motion.p>
 
             <motion.div
