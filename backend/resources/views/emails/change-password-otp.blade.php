@@ -1,12 +1,8 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>Change password</title>
-</head>
-<body style="font-family: sans-serif; color: #102619;">
-    <p>Your one-time password for changing your {{ $appName }} admin password:</p>
-    <p style="font-size: 24px; letter-spacing: 4px; font-weight: bold;">{{ $otp }}</p>
-    <p>This code expires in {{ $ttlMinutes }} minutes.</p>
-</body>
-</html>
+@include('emails.partials.admin-otp-layout', [
+    'headline' => 'Change your password',
+    'intro' => 'We received a request to update the password for your '.$appName.' admin account. Use the verification code below to confirm this change.',
+    'footerNote' => 'If you did not try to change your password, secure your account and contact your super admin.',
+    'otp' => $otp,
+    'ttlMinutes' => $ttlMinutes,
+    'appName' => $appName,
+])
