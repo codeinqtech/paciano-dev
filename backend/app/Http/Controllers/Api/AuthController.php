@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -135,28 +134,13 @@ class AuthController extends Controller
         Cache::put($rateKey, $sentCount + 1, now()->addHour());
 
         if ($testOtp === '') {
-            $toEmail = $user->email;
-            $fromAddress = (string) env('CHANGE_PASSWORD_OTP_FROM_ADDRESS', env('ENQUIRY_OTP_FROM_ADDRESS', env('MAIL_FROM_ADDRESS', '3genquiry26@gmail.com')));
-            $fromName = (string) env('CHANGE_PASSWORD_OTP_FROM_NAME', env('ENQUIRY_OTP_FROM_NAME', env('MAIL_FROM_NAME', env('APP_NAME', '3G Decorative Group'))));
-            $mailData = AdminAuthOtpEmail::viewData($otp, $ttlMinutes);
-            $subject = AdminAuthOtpEmail::changePasswordSubject();
-
-            dispatch(function () use ($toEmail, $fromAddress, $fromName, $mailData, $subject): void {
-                try {
-                    Mail::send('emails.change-password-otp', $mailData, function ($message) use ($toEmail, $fromAddress, $fromName, $subject): void {
-                        $message
-                            ->to($toEmail)
-                            ->from($fromAddress, $fromName)
-                            ->subject($subject);
-                    });
-                } catch (\Throwable $e) {
-                    report($e);
-                    logger()->error('Change password OTP mail failed', [
-                        'to' => $toEmail,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            })->afterResponse();
+            AdminAuthOtpEmail::dispatchAfterResponse(
+                'emails.change-password-otp',
+                AdminAuthOtpEmail::viewData($otp, $ttlMinutes),
+                $user->email,
+                AdminAuthOtpEmail::changePasswordSubject(),
+                'Change password OTP mail failed',
+            );
         }
 
         return response()->json([
@@ -285,27 +269,13 @@ class AuthController extends Controller
         Cache::put($rateKey, $sentCount + 1, now()->addHour());
 
         if ($testOtp === '') {
-            $fromAddress = (string) env('FORGOT_PASSWORD_OTP_FROM_ADDRESS', env('CHANGE_PASSWORD_OTP_FROM_ADDRESS', env('ENQUIRY_OTP_FROM_ADDRESS', env('MAIL_FROM_ADDRESS', '3genquiry26@gmail.com'))));
-            $fromName = (string) env('FORGOT_PASSWORD_OTP_FROM_NAME', env('CHANGE_PASSWORD_OTP_FROM_NAME', env('ENQUIRY_OTP_FROM_NAME', env('MAIL_FROM_NAME', env('APP_NAME', '3G Decorative Group')))));
-            $mailData = AdminAuthOtpEmail::viewData($otp, $ttlMinutes);
-            $subject = AdminAuthOtpEmail::forgotPasswordSubject();
-
-            dispatch(function () use ($toEmail, $fromAddress, $fromName, $mailData, $subject): void {
-                try {
-                    Mail::send('emails.forgot-password-otp', $mailData, function ($message) use ($toEmail, $fromAddress, $fromName, $subject): void {
-                        $message
-                            ->to($toEmail)
-                            ->from($fromAddress, $fromName)
-                            ->subject($subject);
-                    });
-                } catch (\Throwable $e) {
-                    report($e);
-                    logger()->error('Forgot password OTP mail failed', [
-                        'to' => $toEmail,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            })->afterResponse();
+            AdminAuthOtpEmail::dispatchAfterResponse(
+                'emails.forgot-password-otp',
+                AdminAuthOtpEmail::viewData($otp, $ttlMinutes),
+                $toEmail,
+                AdminAuthOtpEmail::forgotPasswordSubject(),
+                'Forgot password OTP mail failed',
+            );
         }
 
         return response()->json([

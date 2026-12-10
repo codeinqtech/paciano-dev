@@ -111,8 +111,22 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => env('MAIL_FROM_ADDRESS', 'pacianooffice@gmail.com'),
+        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Paciano')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin password OTP (forgot + change password)
+    |--------------------------------------------------------------------------
+    |
+    | Defaults to MAIL_FROM_* — set ADMIN_OTP_FROM_* only to override sender.
+    |
+    */
+
+    'admin_otp_from' => [
+        'address' => env('ADMIN_OTP_FROM_ADDRESS', env('MAIL_FROM_ADDRESS', 'pacianooffice@gmail.com')),
+        'name' => env('ADMIN_OTP_FROM_NAME', env('MAIL_FROM_NAME', env('APP_NAME', 'Paciano'))),
     ],
 
 ];
