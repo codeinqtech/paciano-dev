@@ -3569,9 +3569,12 @@ function MobileMenu({
           top-0
           flex
           h-full
+          max-h-[100dvh]
           w-[88%]
           max-w-[430px]
+          min-h-0
           flex-col
+          overflow-hidden
           bg-[#eee8da]
           px-8
           pb-8
@@ -3583,40 +3586,51 @@ function MobileMenu({
           ${open ? "translate-x-0" : "translate-x-full"}
         `}
       >
-        {/* LOGO */}
-        <div className="mb-10">
-          <img
-            src={pacianoLogo}
-            alt="Paciano"
-            className="
-              h-[70px]
-              w-auto
-              object-contain
-            "
-          />
+        <div
+          className="
+            min-h-0
+            flex-1
+            overflow-y-auto
+            overscroll-contain
+            [-webkit-overflow-scrolling:touch]
+            pr-1
+          "
+        >
+          {/* LOGO */}
+          <div className="mb-10">
+            <img
+              src={pacianoLogo}
+              alt="Paciano"
+              className="
+                h-[70px]
+                w-auto
+                object-contain
+              "
+            />
+          </div>
+
+          {/* LINKS */}
+          <nav className="flex flex-col pb-4">
+            <MobileNavItem
+              label="Home"
+              href={toAppPath("/")}
+              active={activeNav === "home"}
+              onClick={onClose}
+            />
+
+            {navLinks.map((item) => (
+              <MobileNavMenuEntry
+                key={item.id || item.label}
+                item={item}
+                activeNav={activeNav}
+                onClose={onClose}
+              />
+            ))}
+          </nav>
         </div>
 
-        {/* LINKS */}
-        <nav className="flex flex-col">
-          <MobileNavItem
-            label="Home"
-            href={toAppPath("/")}
-            active={activeNav === "home"}
-            onClick={onClose}
-          />
-
-          {navLinks.map((item) => (
-            <MobileNavMenuEntry
-              key={item.id || item.label}
-              item={item}
-              activeNav={activeNav}
-              onClose={onClose}
-            />
-          ))}
-        </nav>
-
         {/* BOOKING */}
-        <div className="mt-auto">
+        <div className="mt-auto shrink-0 border-t border-[#E7DECE]/80 pt-6">
           <button
             type="button"
             onClick={onBooking}

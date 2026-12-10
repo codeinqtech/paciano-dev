@@ -23,6 +23,7 @@ import {
   saveCardButtonClass,
 } from "../../components/AdminSectionLayout";
 import type { EventsContentCms } from "@/hooks/useEventsContent";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 import {
   AdminRowActions,
   EventsAdminFormModal,
@@ -132,6 +133,7 @@ export function AdminEventsLandingPage() {
       await apiUpload("/admin/events/landing", fd);
       setHeroBanner(null);
       toast.success("Hero saved");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };
@@ -150,6 +152,7 @@ export function AdminEventsLandingPage() {
         body: JSON.stringify(form),
       });
       toast.success("Saved");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };
@@ -172,6 +175,7 @@ export function AdminEventsLandingPage() {
       if (slideAddFile) fd.append("image", slideAddFile);
       await apiUpload("/admin/events/landing/advantage-slides", fd);
       toast.success("Slide added");
+      notifyCmsUpdated();
       setSlideAdd({ title: "", description: "" });
       setSlideAddFile(null);
       await load();
@@ -213,6 +217,7 @@ export function AdminEventsLandingPage() {
         fd,
       );
       toast.success("Slide updated");
+      notifyCmsUpdated();
       setEditSlide(null);
       setEditSlideFile(null);
       await load();
@@ -232,6 +237,7 @@ export function AdminEventsLandingPage() {
         method: "DELETE",
       });
       toast.success("Slide removed");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };

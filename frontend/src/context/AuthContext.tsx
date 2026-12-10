@@ -14,6 +14,15 @@ import {
   AUTH_TOKEN_EVENT,
 } from "@/lib/adminAuthStorage";
 import { useAdminIdleLogout } from "@/hooks/useAdminIdleLogout";
+import AdminIdleSessionModal from "@/admin/components/AdminIdleSessionModal";
+import {
+  ADMIN_IDLE_EXTENDED_EVENT,
+  ADMIN_IDLE_WARN_AT_KEY,
+  ADMIN_IDLE_WARN_EVENT,
+  clearAdminIdleSessionMarkers,
+  getAdminIdleWarnAt,
+  touchAdminActivity,
+} from "@/lib/adminIdleSession";
 import { ROLES, type MenuId } from "../admin/data/permissions";
 
 export type AuthUser = {
@@ -61,6 +70,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [idleWarningOpen, setIdleWarningOpen] = useState(false);
 
   const loadMe = useCallback(async () => {
     const token = getAuthToken();
@@ -128,6 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       setAuthToken(res.token);
       setUser(res.user);
+      touchAdminActivity();
+      setIdleWarningOpen(false);
       return { success: true, user: res.user };
     } catch (e) {
       const err = e as { message?: string };
@@ -146,11 +158,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setAuthToken(null);
     setUser(null);
+    clearAdminIdleSessionMarkers();
+    setIdleWarningOpen(false);
   }, []);
 
-  useAdminIdleLogout(Boolean(user), () => {
-    void logout();
-  });
+  useAdminIdleLogout(
+    Boolean(user),
+    () => setIdleWarningOpen(true),
+    () => {
+      void logout();
+    },
+  );
+
+  useEffect(() => {
+    if (!user) {
+      setIdleWarningOpen(false);
+      return;
+    }
+
+    const syncWarning = () => {
+      setIdleWarningOpen(Boolean(getAdminIdleWarnAt()));
+    };
+
+    syncWarning();
+    const onExtended = () => setIdleWarningOpen(false);
+
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === ADMIN_IDLE_WARN_AT_KEY ||
+        event.key === null
+      ) {
+        syncWarning();
+      }
+    };
+
+    window.addEventListener(ADMIN_IDLE_WARN_EVENT, syncWarning);
+    window.addEventListener(ADMIN_IDLE_EXTENDED_EVENT, onExtended);
+    window.addEventListener("storage", onStorage);
+
+    return () => {
+      window.removeEventListener(ADMIN_IDLE_WARN_EVENT, syncWarning);
+      window.removeEventListener(ADMIN_IDLE_EXTENDED_EVENT, onExtended);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [user]);
 
   const isSuperAdmin = user?.role === ROLES.SUPERADMIN;
 
@@ -242,7 +293,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={value}>
+      {children}
+      <AdminIdleSessionModal
+        open={idleWarningOpen && Boolean(user)}
+        onContinue={() => setIdleWarningOpen(false)}
+        onLogout={() => {
+          void logout();
+        }}
+      />
+    </AuthContext.Provider>
   );
 }
 

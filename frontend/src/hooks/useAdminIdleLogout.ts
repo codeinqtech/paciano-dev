@@ -1,32 +1,76 @@
 import { useEffect, useRef } from "react";
+import {
+  ADMIN_IDLE_EXTENDED_EVENT,
+  ADMIN_IDLE_MS,
+  ADMIN_IDLE_WARN_AT_KEY,
+  ADMIN_IDLE_WARN_EVENT,
+  ADMIN_IDLE_WARN_GRACE_MS,
+  ADMIN_LAST_ACTIVITY_KEY,
+  getAdminIdleWarnAt,
+  getAdminLastActivity,
+  startAdminIdleWarning,
+  touchAdminActivity,
+} from "@/lib/adminIdleSession";
 
-const IDLE_MS = 30 * 60 * 1000;
+const CHECK_INTERVAL_MS = 4_000;
 
 /**
- * Logs out after 30 minutes without pointer/keyboard/scroll activity.
+ * Cross-tab idle handling: any admin tab activity extends the session for all tabs.
+ * After {@link ADMIN_IDLE_MS} without activity in any tab, `onWarning` runs once.
+ * If the user does not continue within the grace period, `onLogout` runs.
  */
 export function useAdminIdleLogout(
   active: boolean,
-  onIdle: () => void,
-  idleMs: number = IDLE_MS,
+  onWarning: () => void,
+  onLogout: () => void,
+  idleMs: number = ADMIN_IDLE_MS,
+  graceMs: number = ADMIN_IDLE_WARN_GRACE_MS,
 ) {
-  const onIdleRef = useRef(onIdle);
-  onIdleRef.current = onIdle;
+  const onWarningRef = useRef(onWarning);
+  const onLogoutRef = useRef(onLogout);
+  onWarningRef.current = onWarning;
+  onLogoutRef.current = onLogout;
 
   useEffect(() => {
     if (!active) {
       return;
     }
 
-    let timer = window.setTimeout(() => {
-      onIdleRef.current();
-    }, idleMs);
+    touchAdminActivity();
 
-    const reset = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        onIdleRef.current();
-      }, idleMs);
+    let warningOpen = false;
+    let logoutTriggered = false;
+
+    const runCheck = () => {
+      if (logoutTriggered) return;
+
+      const last = getAdminLastActivity();
+      const idleFor = Date.now() - last;
+
+      if (idleFor < idleMs) {
+        warningOpen = false;
+        return;
+      }
+
+      let warnAt = getAdminIdleWarnAt();
+      if (!warnAt) {
+        warnAt = startAdminIdleWarning();
+      }
+
+      if (!warningOpen) {
+        warningOpen = true;
+        onWarningRef.current();
+      }
+
+      if (Date.now() - warnAt >= graceMs) {
+        logoutTriggered = true;
+        onLogoutRef.current();
+      }
+    };
+
+    const bumpActivity = () => {
+      touchAdminActivity();
+      warningOpen = false;
     };
 
     const events = [
@@ -44,20 +88,51 @@ export function useAdminIdleLogout(
         return;
       }
       lastMove = now;
-      reset();
+      bumpActivity();
     };
 
     events.forEach((name) => {
-      window.addEventListener(name, reset, { passive: true });
+      window.addEventListener(name, bumpActivity, { passive: true });
     });
     window.addEventListener("mousemove", onMouseMove, { passive: true });
 
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key !== ADMIN_LAST_ACTIVITY_KEY &&
+        event.key !== ADMIN_IDLE_WARN_AT_KEY
+      ) {
+        return;
+      }
+      if (event.key === ADMIN_LAST_ACTIVITY_KEY) {
+        warningOpen = false;
+      }
+      runCheck();
+    };
+
+    const onExtended = () => {
+      warningOpen = false;
+    };
+
+    const onWarnSync = () => {
+      runCheck();
+    };
+
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(ADMIN_IDLE_EXTENDED_EVENT, onExtended);
+    window.addEventListener(ADMIN_IDLE_WARN_EVENT, onWarnSync);
+
+    const intervalId = window.setInterval(runCheck, CHECK_INTERVAL_MS);
+    runCheck();
+
     return () => {
-      window.clearTimeout(timer);
+      window.clearInterval(intervalId);
       events.forEach((name) => {
-        window.removeEventListener(name, reset);
+        window.removeEventListener(name, bumpActivity);
       });
       window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(ADMIN_IDLE_EXTENDED_EVENT, onExtended);
+      window.removeEventListener(ADMIN_IDLE_WARN_EVENT, onWarnSync);
     };
-  }, [active, idleMs]);
+  }, [active, idleMs, graceMs]);
 }

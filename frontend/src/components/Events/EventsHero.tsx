@@ -350,7 +350,7 @@ export default function EventsHero({ landing = null }: EventsHeroProps) {
               className="mt-[35px] will-change-transform [@media(min-width:1200px)_and_(max-width:1599px)]:mt-[24px]"
             >
               <a
-                href="#location-details"
+                href="#corporate-events"
                 className="
                 group
                 relative

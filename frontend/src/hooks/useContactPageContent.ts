@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
-import { cmsFetchInit, withCmsCacheBust } from "@/lib/cmsAutoRefresh";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 import type {
   ContactDetailRecord,
   ContactPageRecord,
@@ -59,6 +63,8 @@ export function useContactPageContent() {
     refetch(true);
     return () => abortRef.current?.abort();
   }, [refetch]);
+
+  useCmsAutoRefresh(() => refetch(false));
 
   return { loading, page, details, refetch };
 }

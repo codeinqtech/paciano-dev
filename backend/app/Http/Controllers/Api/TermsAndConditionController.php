@@ -28,12 +28,26 @@ class TermsAndConditionController extends Controller
             }
         ])->find(1);
 
-        if (!$terms) {
+        if (! $terms) {
             return response()->json([
                 'message' => 'Terms & Conditions content not found.',
                 'data' => null,
             ], 200);
         }
+
+        return response()->json([
+            'message' => 'Terms & Conditions fetched successfully.',
+            'data' => $this->formatTermsPayload($terms),
+        ], 200);
+    }
+
+    private function formatTermsPayload(TermsAndCondition $terms): array
+    {
+        $terms->loadMissing([
+            'sections' => function ($query) {
+                $query->orderBy('sort_order')->orderBy('id');
+            },
+        ]);
 
         $data = $terms->toArray();
 
@@ -45,10 +59,7 @@ class TermsAndConditionController extends Controller
             )
             : null;
 
-        return response()->json([
-            'message' => 'Terms & Conditions fetched successfully.',
-            'data' => $data,
-        ], 200);
+        return $data;
     }
 
     /**
@@ -56,6 +67,10 @@ class TermsAndConditionController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->has('contact_email') && trim((string) $request->input('contact_email')) === '') {
+            $request->merge(['contact_email' => null]);
+        }
+
         $validated = $request->validate([
             'banner' => [
                 'nullable',
@@ -72,6 +87,25 @@ class TermsAndConditionController extends Controller
             'content' => [
                 'nullable',
                 'string',
+            ],
+
+            'last_updated' => [
+                'nullable',
+                'string',
+                'max:120',
+            ],
+
+            'contact_help_text' => [
+                'nullable',
+                'string',
+                'max:20000',
+            ],
+
+            'contact_email' => [
+                'nullable',
+                'string',
+                'email',
+                'max:190',
             ],
 
             'sections' => [
@@ -147,8 +181,21 @@ class TermsAndConditionController extends Controller
                     ['id' => 1]
                 );
 
-                $terms->content = $validated['content']
-                    ?? $terms->content;
+                if (array_key_exists('content', $validated)) {
+                    $terms->content = $validated['content'];
+                }
+
+                if (array_key_exists('last_updated', $validated)) {
+                    $terms->last_updated = $validated['last_updated'];
+                }
+
+                if (array_key_exists('contact_help_text', $validated)) {
+                    $terms->contact_help_text = $validated['contact_help_text'];
+                }
+
+                if (array_key_exists('contact_email', $validated)) {
+                    $terms->contact_email = $validated['contact_email'];
+                }
 
                 if ($newBanner) {
                     $terms->banner = $newBanner;
@@ -207,7 +254,7 @@ class TermsAndConditionController extends Controller
 
             return response()->json([
                 'message' => 'Terms & Conditions saved successfully.',
-                'data' => $terms->load('sections'),
+                'data' => $this->formatTermsPayload($terms->fresh()),
             ], 200);
 
         } catch (\Throwable $e) {

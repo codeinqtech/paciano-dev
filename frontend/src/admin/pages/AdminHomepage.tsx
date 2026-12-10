@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 import {
   MediaFileUploadZone,
   VideoCompressionPanel,
@@ -279,6 +280,7 @@ export default function AdminHomepage() {
       await loadBanners();
       if (bannerType === "video") {
         toast.success("Banner video uploaded");
+        notifyCmsUpdated();
         if (isSuperAdmin && res.video_compression) {
           setBannerVideoCompression(res.video_compression);
         } else {
@@ -288,6 +290,7 @@ export default function AdminHomepage() {
         }
       } else {
         toast.success("Banner slide added");
+        notifyCmsUpdated();
         setBannerModal(false);
         setBannerFile(null);
         setBannerVideoCompression(null);
@@ -309,6 +312,7 @@ export default function AdminHomepage() {
         method: "DELETE",
       });
       toast.success("Slide removed");
+      notifyCmsUpdated();
       await loadBanners();
     } catch (e) {
       const err = e as { message?: string };
@@ -329,6 +333,7 @@ export default function AdminHomepage() {
         }),
       });
       toast.success("Postcards section saved");
+      notifyCmsUpdated();
       await loadPostcards();
     } catch (e) {
       const err = e as { message?: string };
@@ -352,6 +357,7 @@ export default function AdminHomepage() {
       }
       await apiUpload("/admin/home/location", fd);
       toast.success("Location section saved");
+      notifyCmsUpdated();
       setLandscapeFile(null);
       await loadLocation();
     } catch (e) {
@@ -434,6 +440,7 @@ export default function AdminHomepage() {
         );
         compression = res.video_compression;
         toast.success("Review video updated");
+        notifyCmsUpdated();
       } else {
         const res = await apiUpload<{ video_compression?: VideoCompressionInfo }>(
           "/admin/home/review-videos",
@@ -443,6 +450,7 @@ export default function AdminHomepage() {
         );
         compression = res.video_compression;
         toast.success("Review video added");
+        notifyCmsUpdated();
       }
       await loadReviews();
       if (videoFile && compression && isSuperAdmin) {
@@ -466,6 +474,7 @@ export default function AdminHomepage() {
         method: "DELETE",
       });
       toast.success("Removed");
+      notifyCmsUpdated();
       await loadReviews();
     } catch (e) {
       const err = e as { message?: string };

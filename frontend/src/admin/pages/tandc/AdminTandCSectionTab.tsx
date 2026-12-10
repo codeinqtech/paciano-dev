@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Plus,
   Trash2,
@@ -111,10 +112,37 @@ const iconMap: Record<string, React.ElementType> = {
   "scale": Scale,
 };
 
+const sectionKey = (id: number | string) => String(id);
+
 const AdminTandCSectionTab = ({
   sections,
   onChange,
 }: Props) => {
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      for (const section of sections) {
+        next.add(sectionKey(section.id));
+      }
+      return next;
+    });
+  }, [sections]);
+
+  const toggleExpanded = (id: number | string) => {
+    const key = sectionKey(id);
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
   const addSection = () => {
     const newSection: TandCSection = {
       id: `new-${Date.now()}`,
@@ -126,6 +154,11 @@ const AdminTandCSectionTab = ({
     };
 
     onChange([...sections, newSection]);
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      next.add(sectionKey(newSection.id));
+      return next;
+    });
   };
 
   const updateSection = (
@@ -224,6 +257,7 @@ const AdminTandCSectionTab = ({
         {sections.map((section, index) => {
           const SelectedIcon =
             iconMap[section.icon] || FileText;
+          const isExpanded = expandedKeys.has(sectionKey(section.id));
 
           return (
             <div
@@ -232,6 +266,19 @@ const AdminTandCSectionTab = ({
             >
               {/* Section Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDE4D8] bg-[#FAF7F2] px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => toggleExpanded(section.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E8DFD0] bg-white text-[#6E655C]">
+                    {isExpanded ? (
+                      <ChevronUp size={16} />
+                    ) : (
+                      <ChevronDown size={16} />
+                    )}
+                  </span>
+
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#718A38] shadow-sm">
                     <SelectedIcon size={19} />
@@ -243,12 +290,16 @@ const AdminTandCSectionTab = ({
                     </h4>
 
                     <p className="text-xs text-[#82776B]">
-                      Additional section
+                      Additional section · {isExpanded ? "Expanded" : "Collapsed"}
                     </p>
                   </div>
                 </div>
+                </button>
 
-                <div className="flex items-center gap-2">
+                <div
+                  className="flex items-center gap-2"
+                  onClick={(event) => event.stopPropagation()}
+                >
                   {/* Reorder */}
                   <button
                     type="button"
@@ -302,7 +353,7 @@ const AdminTandCSectionTab = ({
                 </div>
               </div>
 
-              {/* Section Form */}
+              {isExpanded ? (
               <div className="space-y-5 p-5">
                 {/* Icon Selection */}
                 <div className="space-y-2">
@@ -390,6 +441,7 @@ const AdminTandCSectionTab = ({
                   />
                 </div>
               </div>
+              ) : null}
             </div>
           );
         })}

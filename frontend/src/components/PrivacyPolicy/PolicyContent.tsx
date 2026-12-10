@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   UsersRound,
@@ -17,7 +16,7 @@ import {
 import pacianoBotanical from "@/images/privacy/privacy-leaf.png";
 import policyMountains from "@/images/privacy/privacy-mountain.png";
 
-import { getPrivacyPolicyData } from "@/components/PrivacyPolicy/PolicyHero";
+import type { PrivacyPolicyData } from "@/hooks/usePrivacyPolicyContent";
 
 const FOREST = "#244329";
 const GOLD = "#BDA36C";
@@ -30,17 +29,6 @@ interface PolicySection {
   description: string;
   is_active: boolean;
   sort_order: number;
-}
-
-interface PrivacyPolicyData {
-  id: number;
-  banner?: string | null;
-  banner_url?: string | null;
-  banner_description?: string | null;
-  introduction?: string | null;
-  last_updated?: string | null;
-  contact_email?: string | null;
-  sections?: PolicySection[];
 }
 
 interface PolicyItem {
@@ -687,41 +675,15 @@ function PolicyLandscape() {
    MAIN POLICY CONTENT
 ----------------------------------- */
 
-export default function PolicyContent() {
-  const [policyData, setPolicyData] =
-    useState<PrivacyPolicyData | null>(null);
+type PolicyContentProps = {
+  policyData: PrivacyPolicyData | null;
+  loading?: boolean;
+};
 
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const fetchPolicy = async () => {
-      try {
-        const data = await getPrivacyPolicyData();
-
-        console.log("PolicyContent API Data:", data);
-        console.log("PolicyContent API Sections:", data?.sections);
-
-        if (mounted) {
-          setPolicyData(data);
-        }
-      } catch (error) {
-        console.error("Policy Content Fetch Error:", error);
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchPolicy();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
+export default function PolicyContent({
+  policyData,
+  loading = false,
+}: PolicyContentProps) {
   // API sections: active only, sorted by sort_order.
   // If API fails, use the original static content.
   const dynamicPolicyItems: PolicyItem[] = policyData

@@ -9,6 +9,9 @@ class PrivacyPolicy extends Model
 {
     protected $fillable = [
         'banner',
+        'banner_slogan',
+        'hero_eyebrow',
+        'hero_title',
         'banner_description',
         'introduction',
         'last_updated',

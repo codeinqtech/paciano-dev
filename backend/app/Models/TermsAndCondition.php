@@ -10,6 +10,9 @@ class TermsAndCondition extends Model
     protected $fillable = [
         'banner',
         'content',
+        'last_updated',
+        'contact_help_text',
+        'contact_email',
     ];
 
     public function sections(): HasMany

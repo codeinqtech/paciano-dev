@@ -1,6 +1,12 @@
 import { useRef } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import TermsClosingEmblem from "@/images/termsconditions/terms-closing-emblem.png";
+import {
+  DEFAULT_TERMS_CONTACT_EMAIL,
+  DEFAULT_TERMS_CONTACT_HELP_TEXT,
+  DEFAULT_TERMS_INTRO,
+  DEFAULT_TERMS_LAST_UPDATED,
+} from "@/content/termsAndConditionsDefaults";
 
 import {
   BedDouble,
@@ -269,7 +275,15 @@ function PolicyRow({
   );
 }
 
-function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
+function TermsUpdateCard({
+  lastUpdated,
+  contactHelpText,
+  contactEmail,
+}: {
+  lastUpdated: string;
+  contactHelpText: string;
+  contactEmail: string;
+}) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -430,13 +444,11 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
               text-[#56564B]
             "
           >
-            For any questions or clarification regarding our bookings, payments,
-            cancellations, or terms of stay, our team will be happy to assist
-            you.
+            {contactHelpText}
           </p>
 
           <a
-            href="mailto:info@paciano.in"
+            href={`mailto:${contactEmail}`}
             className="
               group mt-2 inline-flex
               items-center gap-2
@@ -450,7 +462,7 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
               hover:text-[#8C7847]
             "
           >
-            info@paciano.in
+            {contactEmail}
             <span
               className="
                 h-px w-0
@@ -480,13 +492,17 @@ function TermsUpdateCard({ lastUpdated }: { lastUpdated: string }) {
 type TermsContentProps = {
   landscapeSrc?: string;
   lastUpdated?: string;
+  contactHelpText?: string;
+  contactEmail?: string;
   content?: string | null;
   sections?: TermsSection[];
 };
 
 export default function TermsContent({
   landscapeSrc,
-  lastUpdated = "19 November 2026",
+  lastUpdated = DEFAULT_TERMS_LAST_UPDATED,
+  contactHelpText = DEFAULT_TERMS_CONTACT_HELP_TEXT,
+  contactEmail = DEFAULT_TERMS_CONTACT_EMAIL,
   content,
   sections = [],
 }: TermsContentProps) {
@@ -587,8 +603,7 @@ export default function TermsContent({
               text-[#171B16]
             "
           >
-            {content?.trim() ||
-              "By using our website, services, or making a booking at Paciano, you agree to the following terms and conditions."}
+            {content?.trim() || DEFAULT_TERMS_INTRO}
           </p>
 
           <div className="mt-4 flex items-center justify-center gap-3 sm:mt-5">
@@ -659,7 +674,11 @@ export default function TermsContent({
           </motion.div>
         </div>
 
-        <TermsUpdateCard lastUpdated={lastUpdated} />
+        <TermsUpdateCard
+          lastUpdated={lastUpdated}
+          contactHelpText={contactHelpText}
+          contactEmail={contactEmail}
+        />
       </div>
 
       {landscapeSrc && (

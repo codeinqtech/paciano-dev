@@ -6,6 +6,7 @@ import {
 } from "react";
 import { LayoutGrid, ListTree, MapPin, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 import { apiRequest } from "../../api/client";
 import {
   AdminListSearchBar,
@@ -168,6 +169,7 @@ export default function AdminFooter() {
       );
       setSettings({ ...emptySettings(), ...res.data });
       toast.success("Saved");
+      notifyCmsUpdated();
     } catch (e) {
       const err = e as { message?: string };
       toast.error(err.message || "Save failed");
@@ -194,12 +196,14 @@ export default function AdminFooter() {
           body: JSON.stringify(payload),
         });
         toast.success("Social link updated");
+        notifyCmsUpdated();
       } else {
         await apiRequest("/admin/site-footer/social", {
           method: "POST",
           body: JSON.stringify(payload),
         });
         toast.success("Social link added");
+        notifyCmsUpdated();
       }
       setSocialModal(false);
       await load();
@@ -218,6 +222,7 @@ export default function AdminFooter() {
         method: "DELETE",
       });
       toast.success("Social link removed");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };
@@ -244,12 +249,14 @@ export default function AdminFooter() {
           body: JSON.stringify(payload),
         });
         toast.success("Map row updated");
+        notifyCmsUpdated();
       } else {
         await apiRequest("/admin/site-footer/location-info", {
           method: "POST",
           body: JSON.stringify(payload),
         });
         toast.success("Map row added");
+        notifyCmsUpdated();
       }
       setInfoModal(false);
       await load();
@@ -268,6 +275,7 @@ export default function AdminFooter() {
         method: "DELETE",
       });
       toast.success("Map row removed");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };

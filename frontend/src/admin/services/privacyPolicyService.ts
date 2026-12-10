@@ -13,6 +13,9 @@ export interface PrivacyPolicyData {
   id?: number;
   banner: string | null;
   banner_url: string | null;
+  banner_slogan: string | null;
+  hero_eyebrow: string | null;
+  hero_title: string | null;
   banner_description: string | null;
   introduction: string | null;
   last_updated: string | null;
