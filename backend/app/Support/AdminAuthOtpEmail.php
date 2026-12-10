@@ -45,7 +45,7 @@ class AdminAuthOtpEmail
     }
 
     /**
-     * Queue OTP mail after HTTP response (same transport as other app mail).
+     * Send OTP mail after the HTTP response without the queue (Hostinger has no worker).
      */
     public static function dispatchAfterResponse(
         string $view,
@@ -57,7 +57,15 @@ class AdminAuthOtpEmail
         $fromAddress = self::fromAddress();
         $fromName = self::fromName();
 
-        dispatch(function () use ($view, $mailData, $toEmail, $fromAddress, $fromName, $subject, $logContext): void {
+        app()->terminating(function () use (
+            $view,
+            $mailData,
+            $toEmail,
+            $fromAddress,
+            $fromName,
+            $subject,
+            $logContext,
+        ): void {
             try {
                 Mail::send($view, $mailData, function ($message) use ($toEmail, $fromAddress, $fromName, $subject): void {
                     $message
@@ -73,6 +81,6 @@ class AdminAuthOtpEmail
                     'error' => $e->getMessage(),
                 ]);
             }
-        })->afterResponse();
+        });
     }
 }

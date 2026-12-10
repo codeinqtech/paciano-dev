@@ -31,6 +31,14 @@ Use a [Google App Password](https://myaccount.google.com/apppasswords) (2FA requ
 
 After changing `.env`: `php artisan config:clear` and `php artisan config:cache` on the server.
 
+**Live checklist**
+
+- `MAIL_MAILER=smtp` (not `log` — `log` only writes to `storage/logs/laravel.log`)
+- Valid `MAIL_PASSWORD` (Google **App Password**, not the normal Gmail password)
+- OTP mail runs **synchronously** after the API response; a queue worker is **not** required
+
+If OTP still fails, check `storage/logs/laravel.log` for `Forgot password OTP mail failed` or `Change password OTP mail failed`.
+
 ## API
 
 | Action | Endpoint |
