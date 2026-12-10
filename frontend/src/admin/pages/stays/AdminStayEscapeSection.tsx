@@ -54,9 +54,7 @@ export function AdminStayEscapeSection({
         setTitle1(res.data.title1 ?? "");
         setTitle2(res.data.title2 ?? "");
         setDescription(res.data.description ?? "");
-        setExistingImageUrl(
-          res.data.background_image ?? null
-        );
+        setExistingImageUrl(res.data.background_image ?? null);
       }
     } catch (error) {
       console.error("Failed to load escape section:", error);
@@ -79,9 +77,8 @@ export function AdminStayEscapeSection({
         backgroundImage,
       });
 
-      // Reload saved data after successful save
+      // Reload saved data after successful save.
       await loadContent();
-
       setBackgroundImage(null);
     } catch (error) {
       console.error("Failed to save escape section:", error);

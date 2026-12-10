@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use App\Services\HomeMediaService;
 
 class PrivacyPolicyController extends Controller
 {
@@ -16,6 +17,10 @@ class PrivacyPolicyController extends Controller
      * GET: /api/privacy-policy
      * Fetch Privacy Policy
      */
+    public function __construct(
+        private HomeMediaService $homeMediaService
+    ) {}
+
     public function index()
     {
         $policy = PrivacyPolicy::with([
@@ -58,8 +63,15 @@ class PrivacyPolicyController extends Controller
 
         // Store uploaded image before database transaction.
         if ($request->hasFile('banner')) {
-            $newBanner = $request->file('banner')
-                ->store('privacy-policy', 'public');
+            $uploadedImages = $this->homeMediaService->uploadImages(
+                $request->file('banner'),
+                'privacy-policy',
+                '',
+                2400,
+                'privacy_policy_banner'
+            );
+
+            $newBanner = $uploadedImages[0]['file_path'] ?? null;
 
             if (!$newBanner) {
                 return response()->json([
@@ -174,9 +186,8 @@ class PrivacyPolicyController extends Controller
         } catch (\Throwable $exception) {
             // Remove newly uploaded image if database operation fails.
             if ($newBanner) {
-                Storage::disk('public')->delete($newBanner);
+                $this->homeMediaService->deletePublicFile($newBanner);
             }
-
             throw $exception;
         }
 
@@ -186,7 +197,12 @@ class PrivacyPolicyController extends Controller
             ($newBanner || $request->boolean('remove_banner')) &&
             $oldBanner !== $newBanner
         ) {
-            Storage::disk('public')->delete($oldBanner);
+            if (str_starts_with($oldBanner, 'uploads/')) {
+                $this->homeMediaService->deletePublicFile($oldBanner);
+            } else {
+                // Support previously uploaded legacy banners.
+                Storage::disk('public')->delete($oldBanner);
+            }
         }
 
         $policy->load([
@@ -260,7 +276,11 @@ class PrivacyPolicyController extends Controller
             'banner' => $policy->banner,
 
             'banner_url' => $policy->banner
-                ? Storage::disk('public')->url($policy->banner)
+                ? (
+                    str_starts_with($policy->banner, 'uploads/')
+                        ? $this->homeMediaService->publicUrl($policy->banner)
+                        : Storage::disk('public')->url($policy->banner)
+                )
                 : null,
 
             'banner_description' => $policy->banner_description,

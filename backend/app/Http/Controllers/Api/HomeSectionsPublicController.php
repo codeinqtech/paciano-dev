@@ -65,30 +65,55 @@ class HomeSectionsPublicController extends Controller
         }
     }
 
+    
     public function stays()
     {
-        if (! $this->hasTable('home_stays_sections')) {
-            return response()->json(['success' => true, 'data' => ['section' => null, 'items' => []]]);
+        if (
+            ! $this->hasTable('home_stays_sections') ||
+            ! $this->hasTable('home_stay_items')
+        ) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'section' => null,
+                    'items' => [],
+                ],
+            ]);
         }
 
         try {
             $section = HomeStaysSection::singleton()->toPublicArray();
+
             $items = HomeStayItem::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get()
-                ->map(fn (HomeStayItem $i) => $i->toPublicArray())
+                ->map(fn (HomeStayItem $item) => $item->toPublicArray())
                 ->values();
 
             return response()->json([
                 'success' => true,
-                'data' => ['section' => $section, 'items' => $items],
+                'data' => [
+                    'section' => $section,
+                    'items' => $items,
+                ],
             ]);
-        } catch (QueryException) {
-            return response()->json(['success' => true, 'data' => ['section' => null, 'items' => []]]);
+
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to load stay information.',
+                'data' => [
+                    'section' => null,
+                    'items' => [],
+                ],
+            ], 500);
         }
     }
+
 
     public function dining()
     {

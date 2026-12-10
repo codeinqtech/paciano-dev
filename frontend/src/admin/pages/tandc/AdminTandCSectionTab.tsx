@@ -11,6 +11,11 @@ import {
   HelpCircle,
   ChevronDown,
   ChevronUp,
+  Cookie,
+  FilePenLine,
+  FileSignature,
+  RefreshCw,
+  Share2,
 } from "lucide-react";
 
 export interface TandCSection {
@@ -36,6 +41,13 @@ const iconOptions = [
   { value: "alert-circle", label: "Alert", Icon: AlertCircle },
   { value: "info", label: "Information", Icon: Info },
   { value: "help-circle", label: "Help", Icon: HelpCircle },
+  { value: "chevron-down", label: "Chevron Down", Icon: ChevronDown },
+  { value: "chevron-up", label: "Chevron Up", Icon: ChevronUp },
+  { value: "cookie", label: "Cookie", Icon: Cookie },
+  { value: "file-pen-line", label: "Edit Document", Icon: FilePenLine },
+  { value: "file-signature", label: "Sign Document", Icon: FileSignature },
+  { value: "refresh-cw", label: "Refresh", Icon: RefreshCw },
+  { value: "share-2", label: "Share", Icon: Share2 },
 ];
 
 const iconMap: Record<string, React.ElementType> = {
@@ -47,6 +59,13 @@ const iconMap: Record<string, React.ElementType> = {
   "alert-circle": AlertCircle,
   info: Info,
   "help-circle": HelpCircle,
+  "chevron-down": ChevronDown,
+  "chevron-up": ChevronUp,
+  "cookie": Cookie,
+  "file-pen-line": FilePenLine,
+  "file-signature": FileSignature,
+  "refresh-cw": RefreshCw,
+  "share-2": Share2,
 };
 
 const AdminTandCSectionTab = ({
