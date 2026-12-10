@@ -1,210 +1,100 @@
+/// <reference types="vite/client" />
+
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 
-
-const deluxeBalcony = "/images/river-side-room.png";
-const deluxeDetail = "/images/river-view.png";
-const deluxeBathroom = "/images/river-view.png";
-const deluxeView = "/images/river-view.png";
-const deluxeRoom = "/images/river-side-room.png";
-const familyRoom = "/images/family-room.png";
-const familyBalcony = "/images/room1.png";
-const familyDetail = "/images/home-room-1.webp";
-const familyBathroom = "/images/home-room-1.webp";
-const familyView = "/images/stay/familyView.webp";
-const pacianoLeaf = "/images/paciano-leaf-transparent.png";
 
 interface StayRoomCollectionProps {
   onExperience: () => void;
 }
-const stays: Stay[] = [
-  {
-    id: "deluxe",
-    name: "Deluxe Rooms",
-    eyebrow: "Deluxe Rooms",
-    title: "Wake to Tranquility",
-    description:
-      "Wake to the gentle rhythm of the river, framed by the magnificent mountains beyond. The Deluxe Rooms offer a peaceful retreat where the beauty of the surrounding landscape becomes part of your stay, from mist-covered mornings to golden evenings overlooking the valley.",
 
-    details:
-      "Thoughtfully designed with refined interiors, warm natural textures and a private balcony, every detail invites relaxation. From the plush bedding to the elegantly appointed bathroom, enjoy a tranquil retreat where comfort and understated luxury come naturally.",
+interface StayApiItem {
+  id: number;
+  slug: string;
+  menu_label: string;
+  button_descriptor: string;
+  title: string;
+  photo_label: string;
+  description: string;
+  photo_1_url: string | null;
+  photo_2_url: string | null;
+  photo_3_url: string | null;
+  photo_4_url: string | null;
+  photo_5_url: string | null;
+  show_photo_1: boolean;
+  show_photo_2: boolean;
+  show_photo_3: boolean;
+  show_photo_4: boolean;
+  show_photo_5: boolean;
+  sort_order: number;
+}
 
-    images: [
-      deluxeRoom,
-      deluxeBalcony,
-      deluxeDetail,
-      deluxeBathroom,
-      deluxeView,
-    ],
+interface StayApiResponse {
+  success: boolean;
+  data?: {
+    section: {
+      heading_main: string;
+      heading_accent: string;
+      intro_text: string;
+    } | null;
+    items: StayApiItem[];
+  };
+  message?: string;
+}
 
-    amenities: [
-      {
-        label: "1 King Bed",
-        icon: "bed",
-      },
-      {
-        label: "2 + 1 Guests",
-        icon: "users",
-      },
-      {
-        label: "Private Balcony",
-        icon: "balcony",
-      },
-      {
-        label: "River & Mountain View",
-        icon: "view",
-      },
-      {
-        label: "Luxury Bathroom",
-        icon: "bath",
-      },
-    ],
-  },
-
-  {
-    id: "family",
-    name: "Family Sanctuary",
-    eyebrow: "FAMILY SANCTUARY",
-    title: "Space to Be Together",
-    description:
-      "Created for families who value space, comfort and meaningful time together, the Family Sanctuary offers a welcoming escape surrounded by the beauty of the natural landscape. Wake to the peaceful sight of the river and the majestic mountains, and enjoy a setting that brings everyone closer to nature.",
-
-    details:
-      "With generous interiors, comfortable sleeping arrangements and thoughtfully considered details, this retreat gives every member of the family room to relax and reconnect. Spend slow mornings taking in the river and mountain views, share unhurried conversations, and return to the comfort of a space designed to make every moment together memorable.",
-    images: [
-      familyRoom,
-      familyBalcony,
-      familyDetail,
-      familyBathroom,
-      familyView,
-    ],
-
-    amenities: [
-      {
-        label: "1 King Bed + 1 Single Bed",
-        icon: "bed",
-      },
-      {
-        label: "3 + 1 Guests",
-        icon: "users",
-      },
-      {
-        label: "Spacious Interior",
-        icon: "balcony",
-      },
-      {
-        label: "River & Mountain View",
-        icon: "view",
-      },
-      {
-        label: "Luxury Bathroom",
-        icon: "bath",
-      },
-    ],
-  },
-];
-
-type AmenityIconType = "bed" | "balcony" | "view" | "bath" | "users";
 type Stay = {
   id: string;
   name: string;
   eyebrow: string;
   title: string;
   description: string;
-  details: string; // ADD THIS
-
+  buttonDescriptor: string;
   images: string[];
-
-  amenities: {
-    label: string;
-    icon: AmenityIconType;
-  }[];
+  featureImageIndex: number;
 };
 
+// const pacianoLeaf = "/images/paciano-leaf-transparent.png";
+// const pacianoLeaf = `${import.meta.env.BASE_URL}images/paciano-leaf-transparent.png`;
+import pacianoLeaf from "@/images/stay/paciano-leaf-transparent.png";
 
+const DEFAULT_STAY_SECTION = {
+  heading_main: "Where Every Stay,",
+  heading_accent: "Feels Like Home in Nature.",
+  intro_text:
+    "Wake to misty mountains, unwind beside the river, and let nature set the pace. Our stays are crafted for quiet comfort, generous space and a deeper sense of belonging.",
+};
 
-function AmenityIcon({ type }: { type: AmenityIconType }) {
-  const className = "w-[18px] h-[18px] stroke-[1.2]";
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const STAYS_API_URL = API_BASE_URL
+  ? /\/api$/i.test(API_BASE_URL)
+    ? `${API_BASE_URL}/home/sections/stays`
+    : `${API_BASE_URL}/api/home/sections/stays`
+  : "/api/home/sections/stays";
 
-  if (type === "bed") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className={className}>
-        <path
-          d="M3 18v-7.5c0-.83.67-1.5 1.5-1.5h15c.83 0 1.5.67 1.5 1.5V18"
-          stroke="currentColor"
-        />
-        <path d="M3 14h18" stroke="currentColor" />
-        <path
-          d="M5 9V6.5A1.5 1.5 0 0 1 6.5 5h4A1.5 1.5 0 0 1 12 6.5V9"
-          stroke="currentColor"
-        />
-        <path d="M3 18v2M21 18v2" stroke="currentColor" />
-      </svg>
-    );
-  }
+function mapStayItem(item: StayApiItem): Stay {
+  const photoEntries = [
+    { url: item.photo_1_url, selected: item.show_photo_1 },
+    { url: item.photo_2_url, selected: item.show_photo_2 },
+    { url: item.photo_3_url, selected: item.show_photo_3 },
+    { url: item.photo_4_url, selected: item.show_photo_4 },
+    { url: item.photo_5_url, selected: item.show_photo_5 },
+  ].filter((photo): photo is { url: string; selected: boolean } => Boolean(photo.url));
 
-  if (type === "balcony") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className={className}>
-        <path d="M4 5h16M5 5v5h14V5M3 10h18" stroke="currentColor" />
-        <path d="M6 10v8M10 10v8M14 10v8M18 10v8" stroke="currentColor" />
-        <path d="M3 18h18" stroke="currentColor" />
-      </svg>
-    );
-  }
+  const selectedIndex = photoEntries.findIndex((photo) => photo.selected);
 
-  if (type === "view") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className={className}>
-        <path d="M3 19h18" stroke="currentColor" />
-        <path d="M4 18l6-7 3 3 4-6 3 10" stroke="currentColor" />
-      </svg>
-    );
-  }
-
-  if (type === "bath") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className={className}>
-        <path
-          d="M4 12h16v3.5A3.5 3.5 0 0 1 16.5 19h-9A3.5 3.5 0 0 1 4 15.5V12Z"
-          stroke="currentColor"
-        />
-        <path d="M6 12V7a2 2 0 0 1 4 0v1" stroke="currentColor" />
-        <path d="M10 8h5" stroke="currentColor" />
-      </svg>
-    );
-  }
-
-  if (type === "users") {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className={className}>
-        <circle cx="9" cy="8" r="3" stroke="currentColor" strokeWidth="1.4" />
-        <path
-          d="M3.5 19v-1.5A5.5 5.5 0 0 1 9 12a5.5 5.5 0 0 1 5.5 5.5V19H3.5Z"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M16 5.5a3 3 0 0 1 0 5.8M17 13a5.5 5.5 0 0 1 3.5 5.2V19h-3"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className}>
-      <path d="M4 10.5a10 10 0 0 1 16 0" stroke="currentColor" />
-      <path d="M7 13.5a6.5 6.5 0 0 1 10 0" stroke="currentColor" />
-      <path d="M10 16.5a3 3 0 0 1 4 0" stroke="currentColor" />
-      <circle cx="12" cy="20" r="1" fill="currentColor" />
-    </svg>
-  );
+  return {
+    id: item.slug,
+    name: item.menu_label,
+    eyebrow: item.photo_label,
+    title: item.title,
+    description: item.description,
+    buttonDescriptor: item.button_descriptor,
+    images: photoEntries.map((photo) => photo.url),
+    featureImageIndex: selectedIndex >= 0 ? selectedIndex : 0,
+  };
 }
 
-function RoomDescriptions() {
+function RoomDescriptions({ stays }: { stays: Stay[] }) {
   const roomSectionRef = useRef<HTMLElement | null>(null);
   const [revealedRooms, setRevealedRooms] = useState<Record<string, boolean>>(
     {},
@@ -266,7 +156,7 @@ function RoomDescriptions() {
 
   const [isZoomed, setIsZoomed] = useState(false);
 
-  const getImageIndex = (room: Stay) => galleryIndexes[room.id] ?? 0;
+  const getImageIndex = (room: Stay) => galleryIndexes[room.id] ?? room.featureImageIndex ?? 0;
 
   const changeGalleryImage = (room: Stay, nextIndex: number) => {
     const total = room.images.length;
@@ -351,7 +241,7 @@ function RoomDescriptions() {
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "";
     };
-  }, [lightbox]);
+  }, [lightbox, stays]);
 
   const thumbnailTrackRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -861,77 +751,6 @@ function RoomDescriptions() {
                   "
                   >
                     <p>{room.description}</p>
-
-                    <p>{room.details}</p>
-                  </div>
-
-                  {/* AMENITIES */}
-                  <div
-                    className="
-                      paciano-stay-step
-                      paciano-stay-step-5
-                      mt-6
-                      border-y
-                      border-[#D9D5C8]
-                      py-3
-                      sm:mt-7
-                      lg:mt-5
-                      xl:mt-6
-                      [@media(orientation:landscape)_and_(max-height:500px)]:mt-3
-                      [@media(orientation:landscape)_and_(max-height:500px)]:py-2
-                    "
-                  >
-                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
-                      {room.amenities.map((amenity, index) => (
-                        <div
-                          key={amenity.label}
-                          className={`
-                          flex
-                          min-w-0
-                          flex-col
-                          items-center
-                          justify-center
-                          gap-2
-                          px-2
-                          py-3
-                          text-center
-                          transition-colors
-                          duration-500
-                          hover:text-[#71864F]
-
-                          ${index % 2 === 0 ? "border-r border-[#D9D5C8]" : ""}
-
-                          ${index < 4 ? "border-b border-[#D9D5C8] sm:border-b-0" : ""}
-
-                          sm:border-r
-                          sm:last:border-r-0
-                          xl:border-b-0
-                          xl:border-r
-                          xl:last:border-r-0
-                        `}
-                        >
-                          <span className="flex h-5 items-center justify-center text-[#71864F]">
-                            <AmenityIcon type={amenity.icon} />
-                          </span>
-
-                          <span
-                            className="
-                              max-w-[105px]
-                              font-manrope
-                              text-[9px]
-                              leading-[1.5]
-                              text-[#596456]
-                              sm:text-[10px]
-                              lg:text-[9px]
-                              xl:text-[9px]
-                              2xl:text-[10px]
-                            "
-                          >
-                            {amenity.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
                   </div>
 
                   {/* =========================================
@@ -1377,6 +1196,46 @@ function RoomDescriptions() {
 
 export default function StayRoomCollection({ onExperience }: StayRoomCollectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const [stays, setStays] = useState<Stay[]>([]);
+  const [staySection, setStaySection] = useState(DEFAULT_STAY_SECTION);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadStays = async () => {
+      try {
+        const response = await fetch(STAYS_API_URL, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Stay API request failed: ${response.status}`);
+        }
+
+        const result: StayApiResponse = await response.json();
+
+        if (!result.success || !result.data) {
+          throw new Error(result.message || "Invalid Stay API response.");
+        }
+
+        setStaySection(result.data.section || DEFAULT_STAY_SECTION);
+        setStays(
+          (result.data.items || [])
+            .filter((item) => item.slug && item.menu_label)
+            .map(mapStayItem)
+            .filter((item) => item.images.length > 0),
+        );
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        console.error("Failed to load Stay page data:", error);
+      }
+    };
+
+    loadStays();
+    return () => controller.abort();
+  }, []);
   // Section reveal
   const [visible, setVisible] = useState(false);
   // Current room
@@ -1406,7 +1265,7 @@ export default function StayRoomCollection({ onExperience }: StayRoomCollectionP
     window.setTimeout(() => {
       setActiveStay(nextIndex);
 
-      setActiveImage(0);
+      setActiveImage(stays[nextIndex]?.featureImageIndex ?? 0);
 
       setIncomingStay(null);
 
@@ -1611,10 +1470,10 @@ export default function StayRoomCollection({ onExperience }: StayRoomCollectionP
             [@media(orientation:landscape)_and_(max-height:500px)]:text-[36px]
           "
           >
-            Where Every Stay,
+            {staySection.heading_main}
             <br />
             <span className="italic text-[#789541]">
-              Feels Like Home in Nature.
+              {staySection.heading_accent}
             </span>
           </h2>
 
@@ -1641,9 +1500,7 @@ export default function StayRoomCollection({ onExperience }: StayRoomCollectionP
               [@media(orientation:landscape)_and_(max-height:500px)]:leading-[1.6]
             "
           >
-            Wake to misty mountains, unwind beside the river, and let nature set
-            the pace. Our stays are crafted for quiet comfort, generous space
-            and a deeper sense of belonging.
+            {staySection.intro_text}
           </p>
         </div>
         {/* ======================================================
@@ -1695,21 +1552,9 @@ export default function StayRoomCollection({ onExperience }: StayRoomCollectionP
 
               "
             >
-              {[
-                {
-                  id: "deluxe",
-                  name: "Deluxe Rooms",
-                  descriptor: "RIVER & MOUNTAINS",
-                  icon: "water",
-                },
-                {
-                  id: "family",
-                  name: "Family Sanctuary",
-                  descriptor: "TOGETHER IN NATURE",
-                  icon: "leaf",
-                },
-              ].map((item, index) => {
+              {stays.map((item, index) => {
                 const active = index === activeStay;
+                const itemIcon = index === 0 ? "water" : "leaf";
 
                 return (
                   <button
@@ -1841,7 +1686,7 @@ export default function StayRoomCollection({ onExperience }: StayRoomCollectionP
                           }
                         `}
                       >
-                        {item.icon === "water" ? (
+                        {itemIcon === "water" ? (
                           <svg
                             viewBox="0 0 32 32"
                             fill="none"
@@ -1973,7 +1818,7 @@ export default function StayRoomCollection({ onExperience }: StayRoomCollectionP
                           }
                         `}
                       >
-                        {item.descriptor}
+                        {item.buttonDescriptor}
                       </span>
 
                       {/* Animated underline */}
@@ -2017,7 +1862,7 @@ export default function StayRoomCollection({ onExperience }: StayRoomCollectionP
           </div>
         </div>
       </div>
-      <RoomDescriptions />
+      <RoomDescriptions stays={stays} />
       {/* ========================================================
           ANIMATIONS
           Kept INSIDE component — no separate CSS file.

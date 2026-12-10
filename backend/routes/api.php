@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\EnquiryController;
 use App\Http\Controllers\Admin\WhatsAppSettingsController;
-use App\Http\Controllers\Api\Admin\TermsAndConditionController;
+use App\Http\Controllers\Api\TermsAndConditionController;
 use App\Http\Controllers\Admin\StayPageDayController;
 use App\Http\Controllers\Admin\StayPageEscapeController;
 use App\Http\Controllers\Admin\PrivacyPolicyController;

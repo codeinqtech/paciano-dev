@@ -674,7 +674,7 @@ class HomeMediaService
 
         $host = parse_url($base, PHP_URL_HOST) ?? '';
         $path = parse_url($base, PHP_URL_PATH) ?? '';
-        $isLocal = $host === '' || preg_match('#^(localhost|127\.0\.0\.1)$#i', $host);
+        $isLocal = $host === '' || preg_match('#^(localhost|127\.0\.0\.1)$#i', $host)|| preg_match('#\.paciano\.com$#i', $host);
 
         if (! $isLocal && ($path === '' || $path === '/')) {
             return $base.'/backend/public';
@@ -886,4 +886,84 @@ class HomeMediaService
             );
         }
     }
+
+    // new code by Moumita
+
+    /**
+     * Upload single or multiple images dynamically.
+     *
+     * @param UploadedFile|array<int, UploadedFile> $files
+     * @return array<int, array{file_name: string, file_path: string}>
+     */
+    public function uploadImages(
+        UploadedFile|array $files,
+        string $folder,
+        string $subFolder = '',
+        int $maxWidth = 2400,
+        string $prefix = ''
+    ): array {
+        // Convert single image into an array
+        $files = $files instanceof UploadedFile ? [$files] : $files;
+
+        $safeFolder = preg_replace(
+            '/[^a-z0-9_-]/',
+            '',
+            strtolower(trim($folder))
+        );
+
+        if ($safeFolder === '') {
+            throw new RuntimeException('Invalid upload folder.');
+        }
+
+        $safeSubFolder = preg_replace(
+            '/[^a-z0-9_-]/',
+            '',
+            strtolower(trim($subFolder))
+        );
+
+        $segments = array_filter([
+            $safeFolder,
+            $safeSubFolder,
+        ], fn ($value) => $value !== '');
+
+        $dir = $this->uploadDirectory(...$segments);
+
+        $maxWidth = max(1, $maxWidth);
+
+        $filePrefix = preg_replace(
+            '/[^a-z0-9_-]/',
+            '',
+            strtolower(trim($prefix))
+        ) ?: $safeFolder;
+
+        $uploadedImages = [];
+
+        foreach ($files as $file) {
+            if (! $file instanceof UploadedFile || ! $file->isValid()) {
+                throw new RuntimeException('Invalid image upload.');
+            }
+
+            $name = $this->uniqueName($filePrefix, 'webp');
+
+            $path = $dir . DIRECTORY_SEPARATOR . $name;
+
+            $this->convertImageToWebp(
+                $file->getPathname(),
+                $path,
+                $maxWidth
+            );
+
+            $uploadedImages[] = [
+                'file_name' => $name,
+                'file_path' => 'uploads/'
+                    . implode('/', $segments)
+                    . '/'
+                    . $name,
+            ];
+        }
+
+        return $uploadedImages;
+    }
+
+
 }

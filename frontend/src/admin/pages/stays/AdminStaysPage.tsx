@@ -13,7 +13,6 @@ import { apiRequest, apiUpload } from "../../../api/client";
 import {
   Field,
   TabbedPageShell,
-  cardGridTwoColClass,
   formTwoColPairedRowClass,
   inputClass,
   saveCardButtonClass,
@@ -21,7 +20,6 @@ import {
 
 import { AdminStayDaySection } from "./AdminStayDaySection";
 import { AdminStayEscapeSection } from "./AdminStayEscapeSection";
-
 
 type StayItem = {
   id: number;
@@ -45,7 +43,6 @@ type StayItem = {
   show_photo_5: boolean;
 };
 
-
 type StaysTabId = "home" | "items" | "day" | "escape";
 
 type DayGalleryItem = {
@@ -60,6 +57,28 @@ type DaySectionSaveData = {
   title_two: string;
   description: string;
   img_gallery: DayGalleryItem[];
+};
+
+// Ensure only one feature image is selected when data loads.
+const normalizeFeatureImage = (item: StayItem): StayItem => {
+  const selectedField = (
+    [
+      "show_photo_1",
+      "show_photo_2",
+      "show_photo_3",
+      "show_photo_4",
+      "show_photo_5",
+    ] as const
+  ).find((field) => item[field] === true);
+
+  return {
+    ...item,
+    show_photo_1: selectedField === "show_photo_1",
+    show_photo_2: selectedField === "show_photo_2",
+    show_photo_3: selectedField === "show_photo_3",
+    show_photo_4: selectedField === "show_photo_4",
+    show_photo_5: selectedField === "show_photo_5",
+  };
 };
 
 export function AdminStaysPage() {
@@ -78,7 +97,13 @@ export function AdminStaysPage() {
   const [photoFiles, setPhotoFiles] = useState<
     Record<
       number,
-      { p1?: File | null; p2?: File | null; p3?: File | null; p4?: File | null; p5?: File | null }
+      {
+        p1?: File | null;
+        p2?: File | null;
+        p3?: File | null;
+        p4?: File | null;
+        p5?: File | null;
+      }
     >
   >({});
 
@@ -101,12 +126,13 @@ export function AdminStaysPage() {
       setHeadingMain(res.data?.section?.heading_main ?? "");
       setHeadingAccent(res.data?.section?.heading_accent ?? "");
       setIntroText(res.data?.section?.intro_text ?? "");
-      setItems(res.data?.items ?? []);
 
+      setItems(
+        (res.data?.items ?? []).map(normalizeFeatureImage)
+      );
     } catch (e) {
       const err = e as { message?: string };
       toast.error(err.message || "Could not load content");
-
     } finally {
       setLoading(false);
     }
@@ -131,115 +157,63 @@ export function AdminStaysPage() {
       });
 
       toast.success("Intro saved");
-
     } catch (e) {
       const err = e as { message?: string };
       toast.error(err.message || "Save failed");
-
     } finally {
       setSectionSaving(false);
     }
   };
 
   // SAVE INDIVIDUAL STAY ITEM
-  // const saveItem = async (item: StayItem) => {
-  //   setItemSaving(item.id);
+  const saveItem = async (item: StayItem) => {
+    setItemSaving(item.id);
 
-  //   try {
-  //     const fd = new FormData();
+    try {
+      const formData = new FormData();
 
-  //     fd.append("menu_label", item.menu_label ?? "");
-  //     fd.append("button_descriptor", item.button_descriptor ?? "");
-  //     fd.append("title", item.title);
-  //     fd.append("photo_label", item.photo_label ?? "");
-  //     fd.append("description", item.description ?? "");
+      formData.append("menu_label", item.menu_label ?? "");
+      formData.append("button_descriptor", item.button_descriptor ?? "");
+      formData.append("photo_label", item.photo_label ?? "");
+      formData.append("title", item.title);
+      formData.append("description", item.description ?? "");
 
-  //     const pf = photoFiles[item.id] ?? {};
+      // Only one feature image can be selected.
+      formData.append("show_photo_1", String(!!item.show_photo_1));
+      formData.append("show_photo_2", String(!!item.show_photo_2));
+      formData.append("show_photo_3", String(!!item.show_photo_3));
+      formData.append("show_photo_4", String(!!item.show_photo_4));
+      formData.append("show_photo_5", String(!!item.show_photo_5));
 
-  //     if (pf.p1) fd.append("photo_1", pf.p1);
-  //     if (pf.p2) fd.append("photo_2", pf.p2);
-  //     if (pf.p3) fd.append("photo_3", pf.p3);
-  //     if (pf.p4) fd.append("photo_4", pf.p4);
-  //     if (pf.p5) fd.append("photo_5", pf.p5);
+      const files = photoFiles[item.id];
 
-  //     const res = await apiUpload<{ data: StayItem }>(
-  //       `/admin/home/sections/stays/items/${item.id}`,
-  //       fd
-  //     );
+      if (files?.p1) formData.append("photo_1", files.p1);
+      if (files?.p2) formData.append("photo_2", files.p2);
+      if (files?.p3) formData.append("photo_3", files.p3);
+      if (files?.p4) formData.append("photo_4", files.p4);
+      if (files?.p5) formData.append("photo_5", files.p5);
 
-  //     if (res.data) {
-  //       setItems((list) =>
-  //         list.map((i) =>
-  //           i.id === item.id ? res.data! : i
-  //         )
-  //       );
+      await apiUpload(
+        `/admin/home/sections/stays/items/${item.id}`,
+        formData
+      );
 
-  //       setPhotoFiles((f) => {
-  //         const next = { ...f };
-  //         delete next[item.id];
-  //         return next;
-  //       });
-  //     }
+      toast.success("Stay updated successfully!");
 
-  //     toast.success("Stay saved");
+      setPhotoFiles((previous) => {
+        const updated = { ...previous };
+        delete updated[item.id];
+        return updated;
+      });
 
-  //   } catch (e) {
-  //     const err = e as { message?: string };
-  //     toast.error(err.message || "Save failed");
-
-  //   } finally {
-  //     setItemSaving(null);
-  //   }
-  // };
-
-const saveItem = async (item: StayItem) => {
-  setItemSaving(item.id);
-
-  try {
-    const formData = new FormData();
-
-    formData.append("menu_label", item.menu_label ?? "");
-    formData.append("button_descriptor", item.button_descriptor ?? "");
-    formData.append("photo_label", item.photo_label ?? "");
-    formData.append("title", item.title);
-    formData.append("description", item.description ?? "");
-
-    formData.append("show_photo_1", String(!!item.show_photo_1));
-    formData.append("show_photo_2", String(!!item.show_photo_2));
-    formData.append("show_photo_3", String(!!item.show_photo_3));
-    formData.append("show_photo_4", String(!!item.show_photo_4));
-    formData.append("show_photo_5", String(!!item.show_photo_5));
-
-    const files = photoFiles[item.id];
-
-    if (files?.p1) formData.append("photo_1", files.p1);
-    if (files?.p2) formData.append("photo_2", files.p2);
-    if (files?.p3) formData.append("photo_3", files.p3);
-    if (files?.p4) formData.append("photo_4", files.p4);
-    if (files?.p5) formData.append("photo_5", files.p5);
-
-    await apiUpload(
-      `/admin/home/sections/stays/items/${item.id}`,
-      formData
-    );
-
-    toast.success("Stay updated successfully!");
-
-    setPhotoFiles((previous) => {
-      const updated = { ...previous };
-      delete updated[item.id];
-      return updated;
-    });
-
-    await load();
-  } catch (error) {
-    console.error("Stay update error:", error);
-    toast.error("Failed to update stay.");
-  } finally {
-    setItemSaving(null);
-  }
-};
-
+      await load();
+    } catch (error) {
+      console.error("Stay update error:", error);
+      toast.error("Failed to update stay.");
+    } finally {
+      setItemSaving(null);
+    }
+  };
 
   // ==========================================
   // A DAY AT PACIANO
@@ -253,12 +227,10 @@ const saveItem = async (item: StayItem) => {
     try {
       const fd = new FormData();
 
-      // Main section content
       fd.append("title", data.title);
       fd.append("title_two", data.title_two);
       fd.append("description", data.description);
 
-      // Time and description for all 4 image slots
       fd.append(
         "gallery_meta",
         JSON.stringify(
@@ -270,7 +242,6 @@ const saveItem = async (item: StayItem) => {
         )
       );
 
-      // Upload only newly selected or replaced images
       data.img_gallery.forEach((item) => {
         if (item.file) {
           fd.append(
@@ -280,16 +251,9 @@ const saveItem = async (item: StayItem) => {
         }
       });
 
-      await apiUpload(
-        "/admin/stay-page/day",
-        fd
-      );
-
-      // Success toast is handled by AdminStayDaySection.
-
+      await apiUpload("/admin/stay-page/day", fd);
     } catch (error) {
       throw error;
-
     } finally {
       setDaySaving(false);
     }
@@ -323,18 +287,28 @@ const saveItem = async (item: StayItem) => {
       await apiUpload("/admin/stay-page/escape", fd);
 
       toast.success("Your Escape Awaits saved successfully");
-
     } catch (error) {
       const err = error as { message?: string };
-
       toast.error(err.message || "Failed to save Your Escape Awaits");
-
       throw error;
-
     } finally {
       setEscapeSaving(false);
     }
   };
+
+  // Keep Riverside Stay and Family Stay at the top.
+  const orderedItems = [...items].sort((a, b) => {
+    const getPriority = (item: StayItem) => {
+      const text =
+        `${item.slug} ${item.menu_label ?? ""} ${item.title}`.toLowerCase();
+
+      if (text.includes("riverside")) return 0;
+      if (text.includes("family")) return 1;
+      return 2;
+    };
+
+    return getPriority(a) - getPriority(b);
+  });
 
   // LOADING
   if (loading) {
@@ -400,17 +374,14 @@ const saveItem = async (item: StayItem) => {
             ) : (
               <Save className="h-4 w-4" />
             )}
-
             Save intro
           </button>
         </div>
-
       ) : tab === "items" ? (
-
         /* TAB 2: EACH STAY */
         <>
-          <div className={cardGridTwoColClass}>
-            {items.map((item) => (
+          <div className="grid grid-cols-1 gap-6">
+            {orderedItems.map((item) => (
               <div
                 key={item.id}
                 className="admin-card rounded-2xl p-6"
@@ -512,19 +483,44 @@ const saveItem = async (item: StayItem) => {
                       Stay Gallery
                     </p>
                     <p className="mt-1 text-xs text-[#6E655C]">
-                      Upload up to 5 images. Select the checkbox under each image
-                      to display it on the home page.
+                      Upload up to 5 images. Select only one image as the
+                      Feature Image to display it on the homepage.
                     </p>
                   </div>
 
                   <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {(
                       [
-                        { key: "p1", url: item.photo_1_url, field: "show_photo_1", title: "Photo 1" },
-                        { key: "p2", url: item.photo_2_url, field: "show_photo_2", title: "Photo 2" },
-                        { key: "p3", url: item.photo_3_url, field: "show_photo_3", title: "Photo 3" },
-                        { key: "p4", url: item.photo_4_url, field: "show_photo_4", title: "Photo 4" },
-                        { key: "p5", url: item.photo_5_url, field: "show_photo_5", title: "Photo 5" },
+                        {
+                          key: "p1",
+                          url: item.photo_1_url,
+                          field: "show_photo_1",
+                          title: "Photo 1",
+                        },
+                        {
+                          key: "p2",
+                          url: item.photo_2_url,
+                          field: "show_photo_2",
+                          title: "Photo 2",
+                        },
+                        {
+                          key: "p3",
+                          url: item.photo_3_url,
+                          field: "show_photo_3",
+                          title: "Photo 3",
+                        },
+                        {
+                          key: "p4",
+                          url: item.photo_4_url,
+                          field: "show_photo_4",
+                          title: "Photo 4",
+                        },
+                        {
+                          key: "p5",
+                          url: item.photo_5_url,
+                          field: "show_photo_5",
+                          title: "Photo 5",
+                        },
                       ] as const
                     ).map((photo) => (
                       <div
@@ -551,21 +547,37 @@ const saveItem = async (item: StayItem) => {
                           <input
                             type="checkbox"
                             checked={Boolean(item[photo.field])}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              const checked = event.target.checked;
+
                               setItems((list) =>
                                 list.map((current) =>
                                   current.id === item.id
                                     ? {
                                         ...current,
-                                        [photo.field]: event.target.checked,
+                                        show_photo_1:
+                                          checked &&
+                                          photo.field === "show_photo_1",
+                                        show_photo_2:
+                                          checked &&
+                                          photo.field === "show_photo_2",
+                                        show_photo_3:
+                                          checked &&
+                                          photo.field === "show_photo_3",
+                                        show_photo_4:
+                                          checked &&
+                                          photo.field === "show_photo_4",
+                                        show_photo_5:
+                                          checked &&
+                                          photo.field === "show_photo_5",
                                       }
                                     : current
                                 )
-                              )
-                            }
+                              );
+                            }}
                             className="h-4 w-4 shrink-0 accent-[#68704D]"
                           />
-                          <span>Show this image on homepage</span>
+                          <span>Set as Feature Image</span>
                         </label>
                       </div>
                     ))}
@@ -583,14 +595,12 @@ const saveItem = async (item: StayItem) => {
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-
                   Save this stay
                 </button>
               </div>
             ))}
           </div>
         </>
-
       ) : null}
 
       {/* TAB 3: A DAY AT PACIANO */}
@@ -608,7 +618,6 @@ const saveItem = async (item: StayItem) => {
           saving={escapeSaving}
         />
       </div>
-
     </TabbedPageShell>
   );
 }
