@@ -72,7 +72,11 @@ export default function ChangePasswordModal({
     }
 
     setSaving(true);
-    const result = await sendChangePasswordOtp(form.current, form.next);
+    const result = await sendChangePasswordOtp(
+      form.current,
+      form.next,
+      form.confirm,
+    );
     setSaving(false);
 
     if (!result.success || !result.verificationToken) {
