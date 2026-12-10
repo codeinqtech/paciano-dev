@@ -16,6 +16,22 @@ import {
   FileSignature,
   RefreshCw,
   Share2,
+  Clock3,
+  BedDouble,
+  LogOut,
+  UsersRound,
+  IdCard,
+  CarFront,
+  Cigarette,
+  WalletCards,
+  UtensilsCrossed,
+  ForkKnifeCrossed,
+  UserRoundCheck,
+  UserCheck,
+  PawPrint,
+  Waves,
+  Trees,
+  Scale,
 } from "lucide-react";
 
 export interface TandCSection {
@@ -48,6 +64,17 @@ const iconOptions = [
   { value: "file-signature", label: "Sign Document", Icon: FileSignature },
   { value: "refresh-cw", label: "Refresh", Icon: RefreshCw },
   { value: "share-2", label: "Share", Icon: Share2 },
+  { value: "clock-3", label: "Clock", Icon: Clock3 },
+  { value: "bed-double", label: "Bed", Icon: BedDouble },
+  { value: "log-out", label: "Logout", Icon: LogOut },
+  { value: "users-round", label: "Users", Icon: UsersRound },
+  { value: "id-card", label: "ID Card", Icon: IdCard },
+  { value: "car-front", label: "Car", Icon: CarFront },
+  { value: "cigarette", label: "Cigarette", Icon: Cigarette },
+  { value: "wallet-cards", label: "Wallet", Icon: WalletCards },
+  { value: "fork-knife-crossed", label: "Fork & Knife", Icon: ForkKnifeCrossed },
+  { value: "user-round-check", label: "User Check", Icon: UserRoundCheck },
+  { value: "user-check", label: "User Check (Alt)", Icon: UserCheck },
 ];
 
 const iconMap: Record<string, React.ElementType> = {
@@ -66,6 +93,22 @@ const iconMap: Record<string, React.ElementType> = {
   "file-signature": FileSignature,
   "refresh-cw": RefreshCw,
   "share-2": Share2,
+  "clock-3": Clock3,
+  "bed-double": BedDouble,
+  "log-out": LogOut,
+  "users-round": UsersRound,
+  "id-card": IdCard,
+  "car-front": CarFront,
+  "cigarette": Cigarette,
+  "wallet-cards": WalletCards,
+  "utensils-crossed": UtensilsCrossed,
+  "fork-knife-crossed": ForkKnifeCrossed,
+  "user-round-check": UserRoundCheck,
+  "user-check": UserCheck,
+  "paw-print": PawPrint,
+  "waves": Waves,
+  "trees": Trees,
+  "scale": Scale,
 };
 
 const AdminTandCSectionTab = ({
