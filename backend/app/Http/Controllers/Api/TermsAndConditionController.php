@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\Admin;
+namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\TermsAndCondition;
@@ -8,12 +8,17 @@ use App\Models\TermsAndConditionSection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Services\HomeMediaService;
 
 class TermsAndConditionController extends Controller
 {
     /**
      * Get Terms & Conditions content
      */
+    public function __construct(
+        private HomeMediaService $homeMediaService
+    ) {}
+
     public function index()
     {
         $terms = TermsAndCondition::with([
@@ -33,7 +38,11 @@ class TermsAndConditionController extends Controller
         $data = $terms->toArray();
 
         $data['banner_url'] = $terms->banner
-            ? Storage::disk('public')->url($terms->banner)
+            ? (
+                str_starts_with($terms->banner, 'uploads/')
+                    ? $this->homeMediaService->publicUrl($terms->banner)
+                    : Storage::disk('public')->url($terms->banner)
+            )
             : null;
 
         return response()->json([
@@ -110,10 +119,21 @@ class TermsAndConditionController extends Controller
             $oldBanner = $terms?->banner;
             $newBanner = null;
 
-            // Upload new banner
+            // Upload new banner using HomeMediaService
             if ($request->hasFile('banner')) {
-                $newBanner = $request->file('banner')
-                    ->store('terms-and-conditions', 'public');
+                $uploadedImages = $this->homeMediaService->uploadImages(
+                    $request->file('banner'),
+                    'terms-and-conditions',
+                    '',
+                    2400,
+                    'terms_conditions_banner'
+                );
+
+                $newBanner = $uploadedImages[0]['file_path'] ?? null;
+
+                if (!$newBanner) {
+                    throw new \RuntimeException('Unable to upload Terms & Conditions banner.');
+                }
             }
 
             DB::transaction(function () use (
@@ -174,12 +194,15 @@ class TermsAndConditionController extends Controller
             });
 
             // Delete previous banner after successful database update
-            if (
-                ($newBanner || !empty($validated['remove_banner'])) &&
+            if (($newBanner || !empty($validated['remove_banner'])) &&
                 $oldBanner &&
-                Storage::disk('public')->exists($oldBanner)
+                $oldBanner !== $newBanner
             ) {
-                Storage::disk('public')->delete($oldBanner);
+                if (str_starts_with($oldBanner, 'uploads/')) {
+                    $this->homeMediaService->deletePublicFile($oldBanner);
+                } else {
+                    Storage::disk('public')->delete($oldBanner);
+                }
             }
 
             return response()->json([
@@ -188,6 +211,10 @@ class TermsAndConditionController extends Controller
             ], 200);
 
         } catch (\Throwable $e) {
+            if (!empty($newBanner)) {
+                $this->homeMediaService->deletePublicFile($newBanner);
+            }
+
             report($e);
 
             return response()->json([

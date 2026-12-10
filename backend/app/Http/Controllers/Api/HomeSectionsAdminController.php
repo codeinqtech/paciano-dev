@@ -277,11 +277,49 @@ class HomeSectionsAdminController extends Controller
         return response()->json(['success' => true, 'data' => $row->fresh()]);
     }
 
+    // public function stayItemUpdate(Request $request, int $id)
+    // {
+    //     $this->ensurePermission($request, 'stays');
+
+    //     $item = HomeStayItem::query()->where('is_active', true)->findOrFail($id);
+    //     $data = $request->validate([
+    //         'menu_label' => ['nullable', 'string', 'max:120'],
+    //         'button_descriptor' => ['nullable', 'string', 'max:120'],
+    //         'title' => ['sometimes', 'string', 'max:200'],
+    //         'photo_label' => ['nullable', 'string', 'max:120'],
+    //         'description' => ['nullable', 'string', 'max:5000'],
+    //         'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+    //         'photo_1' => MediaUploadLimits::imageFileRules(),
+    //         'photo_2' => MediaUploadLimits::imageFileRules(),
+    //         'photo_3' => MediaUploadLimits::imageFileRules(),
+    //     ]);
+
+    //     foreach (['photo_1', 'photo_2', 'photo_3'] as $slot) {
+    //         if ($request->hasFile($slot)) {
+    //             $pathKey = $slot.'_path';
+    //             $nameKey = $slot.'_name';
+    //             $this->media->deletePublicFile($item->{$pathKey});
+    //             $stored = $this->media->storeHomeSectionImage($request->file($slot), 'stays');
+    //             $item->{$nameKey} = $stored['file_name'];
+    //             $item->{$pathKey} = $stored['file_path'];
+    //         }
+    //     }
+
+    //     $item->fill($data);
+    //     $item->save();
+
+    //     return response()->json(['success' => true, 'data' => $item->fresh()->toPublicArray()]);
+    // }
+
+
     public function stayItemUpdate(Request $request, int $id)
     {
         $this->ensurePermission($request, 'stays');
 
-        $item = HomeStayItem::query()->where('is_active', true)->findOrFail($id);
+        $item = HomeStayItem::query()
+            ->where('is_active', true)
+            ->findOrFail($id);
+
         $data = $request->validate([
             'menu_label' => ['nullable', 'string', 'max:120'],
             'button_descriptor' => ['nullable', 'string', 'max:120'],
@@ -289,27 +327,71 @@ class HomeSectionsAdminController extends Controller
             'photo_label' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:5000'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+
             'photo_1' => MediaUploadLimits::imageFileRules(),
             'photo_2' => MediaUploadLimits::imageFileRules(),
             'photo_3' => MediaUploadLimits::imageFileRules(),
+            'photo_4' => MediaUploadLimits::imageFileRules(),
+            'photo_5' => MediaUploadLimits::imageFileRules(),
         ]);
 
-        foreach (['photo_1', 'photo_2', 'photo_3'] as $slot) {
+        // Upload all 5 gallery images
+        foreach (['photo_1', 'photo_2', 'photo_3', 'photo_4', 'photo_5'] as $slot) {
+
             if ($request->hasFile($slot)) {
-                $pathKey = $slot.'_path';
-                $nameKey = $slot.'_name';
+
+                $pathKey = $slot . '_path';
+                $nameKey = $slot . '_name';
+
+                // Delete previous image
                 $this->media->deletePublicFile($item->{$pathKey});
-                $stored = $this->media->storeHomeSectionImage($request->file($slot), 'stays');
+
+                // Store new image
+                $stored = $this->media->storeHomeSectionImage(
+                    $request->file($slot),
+                    'stays'
+                );
+
                 $item->{$nameKey} = $stored['file_name'];
                 $item->{$pathKey} = $stored['file_path'];
             }
         }
 
+        // Remove uploaded files from mass assignment data
+        foreach (['photo_1', 'photo_2', 'photo_3', 'photo_4', 'photo_5'] as $slot) {
+            unset($data[$slot]);
+        }
+
+        // Update text fields
         $item->fill($data);
+
+        // Handle Feature Image selection
+        // Only one image can be true at a time.
+        $selectedPhoto = null;
+
+        for ($i = 1; $i <= 5; $i++) {
+            if ($request->boolean("show_photo_{$i}")) {
+                $selectedPhoto = $i;
+                break;
+            }
+        }
+
+        // Save all five boolean fields
+        for ($i = 1; $i <= 5; $i++) {
+            $field = "show_photo_{$i}";
+
+            $item->{$field} = ($selectedPhoto === $i);
+        }
+
         $item->save();
 
-        return response()->json(['success' => true, 'data' => $item->fresh()->toPublicArray()]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Stay updated successfully.',
+            'data' => $item->fresh()->toPublicArray(),
+        ]);
     }
+
 
     public function diningShow(Request $request)
     {

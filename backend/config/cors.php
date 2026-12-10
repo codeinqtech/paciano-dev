@@ -28,6 +28,10 @@ return [
                 'http://127.0.0.1:5173',
                 'http://localhost:3000',
                 'http://127.0.0.1:3000',
+                'http://paciano.com',
+                'http://www.paciano.com',
+                'https://paciano.com',
+                'https://www.paciano.com',
 
                 rtrim((string) config('app.frontend_url', ''), '/'),
             ]
