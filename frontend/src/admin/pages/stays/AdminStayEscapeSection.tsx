@@ -138,7 +138,7 @@ export function AdminStayEscapeSection({
         </div>
       </div>
 
-      <div className="admin-card rounded-2xl p-6">
+      {/* <div className="admin-card rounded-2xl p-6">
         <div className="mb-5">
           <h3 className="text-base font-bold text-[#3D4A22]">
             Background Image
@@ -155,7 +155,7 @@ export function AdminStayEscapeSection({
           optional
           onFileChange={setBackgroundImage}
         />
-      </div>
+      </div> */}
 
       <div className="flex justify-end">
         <button

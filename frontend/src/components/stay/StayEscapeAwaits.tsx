@@ -1,7 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { apiRequest } from "@/api/client";
-const bookingRiverSunrise = new URL("../../images/booking-river-sunrise.jpg", import.meta.url).href;
-const leafWhisper = new URL("../../images/leaf-whisper.png", import.meta.url).href;
+import { Link } from "react-router-dom";
+
+import bookingRiverSunrise from "@/images/stay/booking-river-sunrise.png";
+// const bookingRiverSunrise = new URL("../../images/booking-river-sunrise.jpg", import.meta.url).href;
+import leafWhisper from "@/images/button-leaf.png";
+import { requestPacianoBookingPlanner } from "@/lib/pacianoBooking";
+// const leafWhisper = new URL("../../images/leaf-whisper.png", import.meta.url).href;
 
 type EscapeSectionData = {
   id?: number;
@@ -24,10 +29,12 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
   const [backgroundImageFailed, setBackgroundImageFailed] = useState(false);
 
   const FOOTER_DARK = "#09160F";
-  const backgroundImage =
-    !backgroundImageFailed && escapeContent?.background_image
-      ? escapeContent.background_image
-      : bookingRiverSunrise;
+  // const backgroundImage =
+  //   !backgroundImageFailed && escapeContent?.background_image
+  //     ? escapeContent.background_image
+  //     : bookingRiverSunrise;
+  
+  const backgroundImage = bookingRiverSunrise;
 
   // Fetch content saved from the admin panel.
   useEffect(() => {
@@ -54,10 +61,6 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
         setEscapeContent(response.data);
         setBackgroundImageFailed(false);
 
-        console.log("Title 1:", response.data.title1);
-        console.log("Title 2:", response.data.title2);
-        console.log("Description:", response.data.description);
-        console.log("Background image:", response.data.background_image);
       } catch (error) {
         console.error("Failed to load Your Escape Awaits:", error);
 
@@ -537,8 +540,9 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
               {/* ===================================================
               TEXT
           ==================================================== */}
-
+            
               <span
+                onClick={() => requestPacianoBookingPlanner()}
                 className="
               relative
               z-30
@@ -567,6 +571,7 @@ export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps
               >
                 Plan Your Stay
               </span>
+            
 
               {/* ===================================================
               SEPARATOR
