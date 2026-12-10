@@ -9,6 +9,7 @@ type OtpSendResponse = {
   message?: string;
 };
 
+
 export async function sendForgotPasswordOtp(
   username: string,
   password: string,
