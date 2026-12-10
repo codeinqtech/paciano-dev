@@ -535,7 +535,7 @@ function ContactForm() {
                     delay: 0.64,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:self-start"
+                  className="lg:col-span-3 lg:col-start-1 lg:row-start-2 lg:self-start"
                 >
                   <FormField
                     id="contact-message"
@@ -547,7 +547,7 @@ function ContactForm() {
                     value={form.message}
                     onChange={handleChange}
                     compactLabel
-                    className="lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:self-start"
+                    className="lg:col-span-3 lg:col-start-1 lg:row-start-2 lg:self-start w-full"
                     inputClassName="luxury-input luxury-input-compact"
                   />
                 </motion.div>

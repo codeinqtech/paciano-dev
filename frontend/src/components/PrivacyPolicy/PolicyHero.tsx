@@ -7,78 +7,27 @@ import {
 } from "framer-motion";
 
 import policyBanner from "@/images/privacy/policy-hero.png";
+import { fetchPrivacyPolicyData } from "@/hooks/usePrivacyPolicyContent";
 
 const CREAM = "#F8F3E9";
 const GOLD = "#D9B66E";
 const LIGHT_GOLD = "#F8DFA5";
 
-const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
+const DEFAULT_HERO_EYEBROW = "Privacy & Data Protection";
+const DEFAULT_HERO_TITLE = "Privacy Policy";
+const DEFAULT_BANNER_SLOGAN = "Your privacy matters to us.";
 
-export interface PrivacyPolicyData {
-  id: number;
-  banner: string | null;
-  banner_url: string | null;
-  banner_description: string | null;
-  introduction: string | null;
-  last_updated: string | null;
-  contact_email: string | null;
-  sections: {
-    id: number;
-    icon: string;
-    title: string;
-    description: string;
-    is_active: boolean;
-    sort_order: number;
-  }[];
-}
+/** Public hero uses static artwork; CMS banner upload is reserved for later. */
+const USE_STATIC_HERO_BANNER = true;
+
+export type { PrivacyPolicyData } from "@/hooks/usePrivacyPolicyContent";
 
 /* ----------------------------------
    SHARED PRIVACY POLICY API REQUEST
 ----------------------------------- */
 
-let privacyPolicyRequest: Promise<PrivacyPolicyData | null> | null = null;
-
-export function getPrivacyPolicyData(): Promise<PrivacyPolicyData | null> {
-  if (!privacyPolicyRequest) {
-    privacyPolicyRequest = (async () => {
-      try {
-        if (!API_URL) {
-          throw new Error("VITE_API_URL is not configured.");
-        }
-
-        const response = await fetch(`${API_URL}/privacy-policy`, {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            `Privacy Policy API failed: ${response.status}`
-          );
-        }
-
-        const result = await response.json();
-
-        if (!result.success || !result.data) {
-          throw new Error("Invalid Privacy Policy API response.");
-        }
-
-        console.log("Privacy Policy API Data:", result.data);
-
-        return result.data as PrivacyPolicyData;
-      } catch (error) {
-        console.error("Privacy Policy Fetch Error:", error);
-
-        privacyPolicyRequest = null;
-
-        return null;
-      }
-    })();
-  }
-
-  return privacyPolicyRequest;
+export async function getPrivacyPolicyData(): Promise<PrivacyPolicyData | null> {
+  return fetchPrivacyPolicyData();
 }
 
 /* ----------------------------------
@@ -464,35 +413,67 @@ function PolicyWave() {
 ----------------------------------- */
 
 interface PolicyHeroProps {
-  bannerUrl?: string | null;
+  heroEyebrow?: string | null;
+  heroTitle?: string | null;
+  bannerSlogan?: string | null;
 }
 
-export default function PolicyHero({ bannerUrl }: PolicyHeroProps) {
+export default function PolicyHero({
+  heroEyebrow,
+  heroTitle,
+  bannerSlogan,
+}: PolicyHeroProps) {
   const ref = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotion();
 
-  const [apiBanner, setApiBanner] = useState<string | null>(
-    bannerUrl || null
+  const [heroEyebrowText, setHeroEyebrowText] = useState(
+    heroEyebrow?.trim() || DEFAULT_HERO_EYEBROW,
+  );
+  const [heroTitleText, setHeroTitleText] = useState(
+    heroTitle?.trim() || DEFAULT_HERO_TITLE,
+  );
+  const [heroSlogan, setHeroSlogan] = useState(
+    bannerSlogan?.trim() || DEFAULT_BANNER_SLOGAN,
   );
 
   useEffect(() => {
-    if (bannerUrl !== undefined) {
-      setApiBanner(bannerUrl || null);
+    const hasEyebrow = heroEyebrow !== undefined;
+    const hasTitle = heroTitle !== undefined;
+    const hasSlogan = bannerSlogan !== undefined;
+
+    if (hasEyebrow && hasTitle && hasSlogan) {
+      setHeroEyebrowText(heroEyebrow?.trim() || DEFAULT_HERO_EYEBROW);
+      setHeroTitleText(heroTitle?.trim() || DEFAULT_HERO_TITLE);
+      setHeroSlogan(bannerSlogan?.trim() || DEFAULT_BANNER_SLOGAN);
       return;
     }
 
     let mounted = true;
 
-    getPrivacyPolicyData().then((data) => {
-      if (mounted) {
-        setApiBanner(data?.banner_url || null);
+    fetchPrivacyPolicyData().then((data) => {
+      if (!mounted) return;
+
+      if (!hasEyebrow) {
+        setHeroEyebrowText(
+          data?.hero_eyebrow?.trim() || DEFAULT_HERO_EYEBROW,
+        );
+      }
+
+      if (!hasTitle) {
+        setHeroTitleText(data?.hero_title?.trim() || DEFAULT_HERO_TITLE);
+      }
+
+      if (!hasSlogan) {
+        setHeroSlogan(
+          data?.banner_slogan?.trim() || DEFAULT_BANNER_SLOGAN,
+        );
       }
     });
 
     return () => {
       mounted = false;
     };
-  }, [bannerUrl]);
+  }, [heroEyebrow, heroTitle, bannerSlogan]);
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -530,8 +511,9 @@ export default function PolicyHero({ bannerUrl }: PolicyHeroProps) {
           scale: reduceMotion ? 1 : imageScale,
         }}
       >
+        {/* USE_STATIC_HERO_BANNER: ignore CMS banner_url until re-enabled */}
         <img
-          src={apiBanner || policyBanner}
+          src={USE_STATIC_HERO_BANNER ? policyBanner : policyBanner}
           alt=""
           fetchPriority="high"
           className="
@@ -620,7 +602,7 @@ export default function PolicyHero({ bannerUrl }: PolicyHeroProps) {
                 text-[#F5E5BC]
               "
             >
-              Privacy & Data Protection
+              {heroEyebrowText}
             </span>
 
             <span className="h-px w-8 sm:w-12 md:w-16 bg-[#D9B66E]" />
@@ -641,7 +623,7 @@ export default function PolicyHero({ bannerUrl }: PolicyHeroProps) {
               textShadow: "0 3px 16px rgba(0,0,0,.48)",
             }}
           >
-            Privacy Policy
+            {heroTitleText}
           </motion.h1>
 
           {/* SUBTITLE */}
@@ -655,13 +637,12 @@ export default function PolicyHero({ bannerUrl }: PolicyHeroProps) {
               font-medium italic
               leading-tight
               text-[#F6E9CF]
-              whitespace-nowrap
             "
             style={{
               textShadow: "0 2px 12px rgba(0,0,0,.55)",
             }}
           >
-            Your privacy matters to us.
+            {heroSlogan}
           </motion.p>
 
           {/* DECORATIVE LEAF DIVIDER */}

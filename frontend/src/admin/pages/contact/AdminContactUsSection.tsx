@@ -6,6 +6,7 @@ import {
   updateContactPage,
   type ContactPageData,
 } from "@/admin/services/contactPageService";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 
 import ContactPageTabs from "./ContactPageTabs";
 import ContactBannerSection from "./ContactBannerSection";
@@ -143,6 +144,7 @@ const AdminContactUsSection = () => {
       setImageFiles(initialContactImageFiles);
       setVideoFile(null);
       setSuccessMessage("Contact Us content updated successfully.");
+      notifyCmsUpdated();
     } catch (error: unknown) {
       console.error("Contact page update error:", error);
       setErrorMessage(

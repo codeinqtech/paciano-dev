@@ -23,11 +23,19 @@ import {
   type PrivacyPolicyData,
   type PrivacyPolicySection,
 } from "@/admin/services/privacyPolicyService";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 
 type TabType = "banner" | "general" | "sections";
 
+const DEFAULT_HERO_EYEBROW = "Privacy & Data Protection";
+const DEFAULT_HERO_TITLE = "Privacy Policy";
+const DEFAULT_BANNER_SLOGAN = "Your privacy matters to us.";
+
 const DEFAULT_BANNER_DESCRIPTION =
-  "By using our website, services, or making a booking at Paciano, you agree to the following terms and conditions.";
+  "At Paciano Hospitality, we are committed to protecting your personal information and respecting your privacy. This Privacy Policy explains how we collect, use and safeguard your data when you visit our website.";
+
+const DEFAULT_POLICY_INTRODUCTION =
+  "For any questions or concerns regarding your privacy, we are always here to assist you.";
 
 const iconOptions = [
   { value: "UsersRound", label: "Users Round", Icon: UsersRound },
@@ -40,14 +48,85 @@ const iconOptions = [
 ];
 
 const defaultSections: PrivacyPolicySection[] = [
-  { icon: "UsersRound", title: "Information We Collect", description: "", is_active: true, sort_order: 0 },
-  { icon: "Laptop", title: "How We Use Your Information", description: "", is_active: true, sort_order: 1 },
-  { icon: "ShieldCheck", title: "Data Protection", description: "", is_active: true, sort_order: 2 },
-  { icon: "Share2", title: "Sharing of Information", description: "", is_active: true, sort_order: 3 },
-  { icon: "Cookie", title: "Cookies", description: "", is_active: true, sort_order: 4 },
-  { icon: "FilePenLine", title: "Your Choices", description: "", is_active: true, sort_order: 5 },
-  { icon: "RefreshCw", title: "Policy Updates", description: "", is_active: true, sort_order: 6 },
+  {
+    icon: "UsersRound",
+    title: "Information We Collect",
+    description:
+      "We may collect personal details such as your name, email address, phone number, booking details and any other information you share with us through forms, inquiries or bookings.",
+    is_active: true,
+    sort_order: 0,
+  },
+  {
+    icon: "Laptop",
+    title: "How We Use Your Information",
+    description:
+      "Your information helps us process bookings, respond to your inquiries, provide a better experience, share important updates and improve our services.",
+    is_active: true,
+    sort_order: 1,
+  },
+  {
+    icon: "ShieldCheck",
+    title: "Data Protection",
+    description:
+      "We take appropriate security measures to protect your personal information from unauthorized access, alteration, disclosure or misuse.",
+    is_active: true,
+    sort_order: 2,
+  },
+  {
+    icon: "Share2",
+    title: "Sharing of Information",
+    description:
+      "We do not sell or rent your personal data. We may share relevant information with trusted service providers (e.g., payment gateways, booking partners) only to the extent necessary to deliver our services.",
+    is_active: true,
+    sort_order: 3,
+  },
+  {
+    icon: "Cookie",
+    title: "Cookies",
+    description:
+      "Our website uses cookies to enhance your browsing experience, understand website usage and improve performance. You can choose to disable cookies through your browser settings.",
+    is_active: true,
+    sort_order: 4,
+  },
+  {
+    icon: "FilePenLine",
+    title: "Your Choices",
+    description:
+      "You may contact us at any time to update, correct or request the deletion of your personal information stored with us.",
+    is_active: true,
+    sort_order: 5,
+  },
+  {
+    icon: "RefreshCw",
+    title: "Policy Updates",
+    description:
+      'We may update this Privacy Policy from time to time. Any changes will be posted on this page with a revised “Last Updated” date.',
+    is_active: true,
+    sort_order: 6,
+  },
 ];
+
+const defaultSectionDescriptionsByTitle = Object.fromEntries(
+  defaultSections.map((section) => [section.title, section.description]),
+) as Record<string, string>;
+
+function hydratePolicySectionDescriptions(
+  sections: PrivacyPolicySection[],
+): PrivacyPolicySection[] {
+  return sections.map((section, index) => {
+    const title = section.title.trim();
+    const description = section.description?.trim();
+
+    return {
+      ...section,
+      sort_order: section.sort_order ?? index,
+      description:
+        description ||
+        (title ? defaultSectionDescriptionsByTitle[title] : "") ||
+        "",
+    };
+  });
+}
 
 const AdminPrivacyPolicy = () => {
   const [activeTab, setActiveTab] = useState<TabType>("banner");
@@ -56,10 +135,13 @@ const AdminPrivacyPolicy = () => {
   const [banner, setBanner] = useState<File | null>(null);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
   const [removeBanner, setRemoveBanner] = useState(false);
+  const [heroEyebrow, setHeroEyebrow] = useState(DEFAULT_HERO_EYEBROW);
+  const [heroTitle, setHeroTitle] = useState(DEFAULT_HERO_TITLE);
+  const [bannerSlogan, setBannerSlogan] = useState(DEFAULT_BANNER_SLOGAN);
   const [bannerDescription, setBannerDescription] = useState(DEFAULT_BANNER_DESCRIPTION);
 
   const [generalData, setGeneralData] = useState({
-    introduction: "",
+    introduction: DEFAULT_POLICY_INTRODUCTION,
     last_updated: "",
     contact_email: "info@paciano.in",
   });
@@ -89,10 +171,14 @@ const AdminPrivacyPolicy = () => {
         if (!data) return;
 
         setBannerUrl(data.banner_url ?? null);
+        setHeroEyebrow(data.hero_eyebrow ?? DEFAULT_HERO_EYEBROW);
+        setHeroTitle(data.hero_title ?? DEFAULT_HERO_TITLE);
+        setBannerSlogan(data.banner_slogan ?? DEFAULT_BANNER_SLOGAN);
         setBannerDescription(data.banner_description ?? DEFAULT_BANNER_DESCRIPTION);
 
         setGeneralData({
-          introduction: data.introduction ?? "",
+          introduction:
+            data.introduction?.trim() || DEFAULT_POLICY_INTRODUCTION,
           last_updated: data.last_updated ?? "",
           contact_email: data.contact_email ?? "info@paciano.in",
         });
@@ -108,8 +194,11 @@ const AdminPrivacyPolicy = () => {
             }))
           : defaultSections;
 
-        setSections(loadedSections);
-        setExpandedSection(loadedSections.length > 0 ? 0 : null);
+        const hydratedSections =
+          hydratePolicySectionDescriptions(loadedSections);
+
+        setSections(hydratedSections);
+        setExpandedSection(hydratedSections.length > 0 ? 0 : null);
       } catch (error) {
         console.error("Privacy Policy loading error:", error);
         setErrorMessage(getErrorMessage(error, "Failed to load Privacy Policy."));
@@ -261,11 +350,8 @@ const AdminPrivacyPolicy = () => {
       setErrorMessage("");
       setSuccessMessage("");
 
-      if (!generalData.introduction.trim()) {
-        setActiveTab("general");
-        setErrorMessage("Please enter the Privacy Policy introduction.");
-        return;
-      }
+      const introductionForSave =
+        generalData.introduction.trim() || DEFAULT_POLICY_INTRODUCTION;
 
       if (!generalData.contact_email.trim()) {
         setActiveTab("general");
@@ -273,9 +359,17 @@ const AdminPrivacyPolicy = () => {
         return;
       }
 
-      if (sections.some((section) => !section.title.trim() || !section.description.trim())) {
+      const sectionsForSave = hydratePolicySectionDescriptions(sections);
+
+      const incompleteSection = sectionsForSave.find(
+        (section) => !section.title.trim() || !section.description.trim(),
+      );
+
+      if (incompleteSection) {
         setActiveTab("sections");
-        setErrorMessage("Every section must have a title and description.");
+        setErrorMessage(
+          "Complete every policy section with a title and description, or remove empty sections.",
+        );
         return;
       }
 
@@ -284,15 +378,18 @@ const AdminPrivacyPolicy = () => {
       if (banner) payload.append("banner", banner);
 
       payload.append("remove_banner", removeBanner ? "1" : "0");
+      payload.append("hero_eyebrow", heroEyebrow);
+      payload.append("hero_title", heroTitle);
+      payload.append("banner_slogan", bannerSlogan);
       payload.append("banner_description", bannerDescription);
 
-      payload.append("introduction", generalData.introduction);
+      payload.append("introduction", introductionForSave);
       payload.append("last_updated", generalData.last_updated);
       payload.append("contact_email", generalData.contact_email);
 
       payload.append("sections_present", "1");
 
-      sections.forEach((section, index) => {
+      sectionsForSave.forEach((section, index) => {
         if (typeof section.id === "number") {
           payload.append(`sections[${index}][id]`, String(section.id));
         }
@@ -310,12 +407,16 @@ const AdminPrivacyPolicy = () => {
       setBannerUrl(updatedData.banner_url ?? null);
       setRemoveBanner(false);
 
+      setHeroEyebrow(updatedData.hero_eyebrow ?? DEFAULT_HERO_EYEBROW);
+      setHeroTitle(updatedData.hero_title ?? DEFAULT_HERO_TITLE);
+      setBannerSlogan(updatedData.banner_slogan ?? DEFAULT_BANNER_SLOGAN);
       setBannerDescription(
         updatedData.banner_description ?? DEFAULT_BANNER_DESCRIPTION
       );
 
       setGeneralData({
-        introduction: updatedData.introduction ?? "",
+        introduction:
+          updatedData.introduction?.trim() || DEFAULT_POLICY_INTRODUCTION,
         last_updated: updatedData.last_updated ?? "",
         contact_email: updatedData.contact_email ?? "info@paciano.in",
       });
@@ -325,6 +426,7 @@ const AdminPrivacyPolicy = () => {
       setExpandedSection(savedSections.length > 0 ? 0 : null);
 
       setSuccessMessage("Privacy Policy updated successfully.");
+      notifyCmsUpdated();
     } catch (error) {
       console.error("Privacy Policy update error:", error);
       setErrorMessage(getErrorMessage(error, "Failed to update Privacy Policy."));
@@ -412,55 +514,76 @@ const AdminPrivacyPolicy = () => {
                 <div className="space-y-6">
                   <div>
                     <h2 className="text-lg font-semibold text-[#3D4A22]">
-                      Privacy Policy Hero Banner
+                      Privacy Policy hero
                     </h2>
                     <p className="mt-1 text-sm text-[#82776B]">
-                      Upload or replace your Privacy Policy banner image.
+                      Hero headline copy (the background image on the live site
+                      stays static for now).
                     </p>
                   </div>
 
-                  {currentBannerPreview ? (
-                    <div className="overflow-hidden rounded-xl border border-[#E8DFD0]">
-                      <img
-                        src={currentBannerPreview}
-                        alt="Privacy Policy banner preview"
-                        className="h-52 w-full object-cover md:h-72"
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#DCCFB9] bg-[#FAF8F3]">
-                      <ImageIcon size={38} className="mb-3 text-[#9A8D78]" />
-                      <p className="text-sm font-medium text-[#62594E]">
-                        No hero banner uploaded
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-3">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#3D4A22] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#536832]">
-                      <Upload size={17} />
-                      {currentBannerPreview ? "Replace Banner" : "Upload Banner"}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          handleBannerChange(e.target.files?.[0] ?? null);
-                          e.currentTarget.value = "";
-                        }}
-                      />
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-[#3D4A22]">
+                      Hero small uppercase line
                     </label>
+                    <input
+                      type="text"
+                      value={heroEyebrow}
+                      onChange={(e) => {
+                        setHeroEyebrow(e.target.value);
+                        setErrorMessage("");
+                        setSuccessMessage("");
+                      }}
+                      placeholder={DEFAULT_HERO_EYEBROW}
+                      maxLength={190}
+                      className="w-full max-w-xl rounded-xl border border-[#E8DFD0] px-4 py-3 text-sm outline-none transition focus:border-[#8FAA42]"
+                    />
+                    <p className="mt-2 text-xs text-[#948879]">
+                      Small uppercase line above the main heading (e.g. Privacy
+                      &amp; Data Protection).
+                    </p>
+                  </div>
 
-                    {currentBannerPreview && (
-                      <button
-                        type="button"
-                        onClick={handleRemoveBanner}
-                        className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-5 py-3 text-sm font-medium text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 size={17} />
-                        Remove Banner
-                      </button>
-                    )}
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-[#3D4A22]">
+                      Hero title
+                    </label>
+                    <input
+                      type="text"
+                      value={heroTitle}
+                      onChange={(e) => {
+                        setHeroTitle(e.target.value);
+                        setErrorMessage("");
+                        setSuccessMessage("");
+                      }}
+                      placeholder={DEFAULT_HERO_TITLE}
+                      maxLength={190}
+                      className="w-full max-w-xl rounded-xl border border-[#E8DFD0] px-4 py-3 text-sm outline-none transition focus:border-[#8FAA42]"
+                    />
+                    <p className="mt-2 text-xs text-[#948879]">
+                      Main heading on the hero (e.g. Privacy Policy).
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-[#3D4A22]">
+                      Banner slogan
+                    </label>
+                    <input
+                      type="text"
+                      value={bannerSlogan}
+                      onChange={(e) => {
+                        setBannerSlogan(e.target.value);
+                        setErrorMessage("");
+                        setSuccessMessage("");
+                      }}
+                      placeholder="Your privacy matters to us."
+                      maxLength={255}
+                      className="w-full max-w-xl rounded-xl border border-[#E8DFD0] px-4 py-3 text-sm outline-none transition focus:border-[#8FAA42]"
+                    />
+                    <p className="mt-2 text-xs text-[#948879]">
+                      Short line shown in the hero, directly under the Privacy Policy heading.
+                    </p>
                   </div>
 
                   <div>
@@ -479,9 +602,14 @@ const AdminPrivacyPolicy = () => {
                       className="w-full rounded-xl border border-[#E8DFD0] px-4 py-3 text-sm outline-none transition focus:border-[#8FAA42]"
                     />
                     <p className="mt-2 text-xs text-[#948879]">
-                      This text will appear below the Privacy Policy heading.
+                      Intro paragraph below the hero on the public page.
                     </p>
                   </div>
+
+                  {/*
+                    Privacy Policy hero banner image upload — saved in admin/DB
+                    when re-enabled; the live site currently uses a static image.
+                  */}
                 </div>
               )}
 
@@ -495,7 +623,7 @@ const AdminPrivacyPolicy = () => {
                       rows={5}
                       value={generalData.introduction}
                       onChange={(e) => handleGeneralChange("introduction", e.target.value)}
-                      placeholder="Enter Privacy Policy introduction..."
+                      placeholder={DEFAULT_POLICY_INTRODUCTION}
                       className="w-full rounded-xl border border-[#E8DFD0] px-4 py-3 text-sm outline-none focus:border-[#8FAA42]"
                     />
                   </div>

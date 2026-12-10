@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/lib/apiBase";
-import { cmsFetchInit, withCmsCacheBust } from "@/lib/cmsAutoRefresh";
+import {
+  cmsFetchInit,
+  useCmsAutoRefresh,
+  withCmsCacheBust,
+} from "@/lib/cmsAutoRefresh";
 
 /** Gate stay route until stay CMS (home stays section) has been fetched. */
 export function useStayPageContent() {
@@ -28,6 +32,8 @@ export function useStayPageContent() {
     refetch();
     return () => abortRef.current?.abort();
   }, [refetch]);
+
+  useCmsAutoRefresh(refetch);
 
   return { loading };
 }

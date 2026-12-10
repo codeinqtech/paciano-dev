@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Menu, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 import { apiRequest } from "../../api/client";
 import {
   AdminListSearchBar,
@@ -136,12 +137,14 @@ export default function AdminNavbarMenus() {
           body: JSON.stringify(payload),
         });
         toast.success("Menu updated");
+        notifyCmsUpdated();
       } else {
         await apiRequest("/admin/navigation-menus", {
           method: "POST",
           body: JSON.stringify(payload),
         });
         toast.success("Menu added");
+        notifyCmsUpdated();
       }
       setModalOpen(false);
       await load();
@@ -160,6 +163,7 @@ export default function AdminNavbarMenus() {
         method: "DELETE",
       });
       toast.success("Menu removed");
+      notifyCmsUpdated();
       await load();
     } catch (e) {
       const err = e as { message?: string };

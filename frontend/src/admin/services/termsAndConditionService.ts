@@ -14,6 +14,9 @@ export interface TermsAndConditionData {
   banner: string | null;
   banner_url: string | null;
   content: string | null;
+  last_updated?: string | null;
+  contact_help_text?: string | null;
+  contact_email?: string | null;
   sections: TandCSection[];
 }
 

@@ -740,7 +740,9 @@ export default function EventsType({
             CORPORATE EVENTS
         ========================================== */}
         <div
+          id="corporate-events"
           className="
+            scroll-mt-28
             grid
             grid-cols-1
             min-w-0

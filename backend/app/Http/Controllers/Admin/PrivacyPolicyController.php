@@ -42,6 +42,9 @@ class PrivacyPolicyController extends Controller
         $validated = $request->validate([
             'banner' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'remove_banner' => 'nullable|boolean',
+            'banner_slogan' => 'nullable|string|max:255',
+            'hero_eyebrow' => 'nullable|string|max:190',
+            'hero_title' => 'nullable|string|max:190',
             'banner_description' => 'nullable|string|max:500',
 
             'introduction' => 'required|string',
@@ -105,6 +108,18 @@ class PrivacyPolicyController extends Controller
                 } elseif ($request->boolean('remove_banner')) {
                     $policy->banner = null;
                     $policy->banner_description = null;
+                }
+
+                if ($request->has('banner_slogan')) {
+                    $policy->banner_slogan = $validated['banner_slogan'];
+                }
+
+                if ($request->has('hero_eyebrow')) {
+                    $policy->hero_eyebrow = $validated['hero_eyebrow'];
+                }
+
+                if ($request->has('hero_title')) {
+                    $policy->hero_title = $validated['hero_title'];
                 }
 
                 // General information
@@ -283,6 +298,9 @@ class PrivacyPolicyController extends Controller
                 )
                 : null,
 
+            'banner_slogan' => $policy->banner_slogan,
+            'hero_eyebrow' => $policy->hero_eyebrow,
+            'hero_title' => $policy->hero_title,
             'banner_description' => $policy->banner_description,
             'introduction' => $policy->introduction,
 

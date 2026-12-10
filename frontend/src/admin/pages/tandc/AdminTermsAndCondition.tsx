@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Save } from "@/components/common/icons";
-import { FileText, ListPlus } from "lucide-react";
+import { FileText, ImageIcon, ListPlus } from "lucide-react";
 
 import {
   getTermsAndCondition,
@@ -8,25 +8,39 @@ import {
   type TermsAndConditionData,
 } from "@/admin/services/termsAndConditionService";
 
+import AdminTandCHeroBannerTab, {
+  type TandCHeroBannerData,
+} from "./AdminTandCHeroBannerTab";
+
 import AdminTandCGeneralTab, {
-  type TandCGeneralData,
+  type TandCPageGeneralData,
 } from "./AdminTandCGeneralTab";
 
 import AdminTandCSectionTab, {
   type TandCSection,
 } from "./AdminTandCSectionTab";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 
-type TabType = "general" | "sections";
+type TabType = "hero" | "general" | "sections";
+
+const defaultPageGeneral: TandCPageGeneralData = {
+  last_updated: "",
+  contact_help_text: "",
+  contact_email: "",
+};
 
 const AdminTermsAndCondition = () => {
-  const [activeTab, setActiveTab] = useState<TabType>("general");
+  const [activeTab, setActiveTab] = useState<TabType>("hero");
 
-  const [generalData, setGeneralData] = useState<TandCGeneralData>({
+  const [heroData, setHeroData] = useState<TandCHeroBannerData>({
+    content: "",
     banner: null,
     bannerUrl: null,
     removeBanner: false,
-    content: "",
   });
+
+  const [pageGeneral, setPageGeneral] =
+    useState<TandCPageGeneralData>(defaultPageGeneral);
 
   const [sections, setSections] = useState<TandCSection[]>([]);
 
@@ -36,6 +50,11 @@ const AdminTermsAndCondition = () => {
   const [successMessage, setSuccessMessage] = useState("");
 
   const tandcTabs = [
+    {
+      id: "hero" as const,
+      label: "Hero Banner",
+      icon: ImageIcon,
+    },
     {
       id: "general" as const,
       label: "General",
@@ -48,7 +67,6 @@ const AdminTermsAndCondition = () => {
     },
   ];
 
-  // Load Terms & Conditions data
   useEffect(() => {
     const loadTermsAndCondition = async () => {
       try {
@@ -59,21 +77,28 @@ const AdminTermsAndCondition = () => {
           await getTermsAndCondition();
 
         if (!data) {
-          setGeneralData({
+          setHeroData({
+            content: "",
             banner: null,
             bannerUrl: null,
             removeBanner: false,
-            content: "",
           });
+          setPageGeneral(defaultPageGeneral);
           setSections([]);
           return;
         }
 
-        setGeneralData({
+        setHeroData({
+          content: data.content ?? "",
           banner: null,
           bannerUrl: data.banner_url ?? null,
           removeBanner: false,
-          content: data.content ?? "",
+        });
+
+        setPageGeneral({
+          last_updated: data.last_updated ?? "",
+          contact_help_text: data.contact_help_text ?? "",
+          contact_email: data.contact_email ?? "",
         });
 
         setSections(data.sections ?? []);
@@ -82,8 +107,8 @@ const AdminTermsAndCondition = () => {
         setErrorMessage(
           getErrorMessage(
             error,
-            "Failed to load Terms & Conditions content."
-          )
+            "Failed to load Terms & Conditions content.",
+          ),
         );
       } finally {
         setLoading(false);
@@ -93,12 +118,11 @@ const AdminTermsAndCondition = () => {
     loadTermsAndCondition();
   }, []);
 
-  // Handle General tab changes
-  const handleGeneralChange = (
-    field: keyof TandCGeneralData,
-    value: File | string | null
+  const handleHeroChange = (
+    field: keyof TandCHeroBannerData,
+    value: File | string | boolean | null,
   ) => {
-    setGeneralData((prev) => ({
+    setHeroData((prev) => ({
       ...prev,
       [field]: value,
       ...(field === "banner" ? { removeBanner: false } : {}),
@@ -108,7 +132,15 @@ const AdminTermsAndCondition = () => {
     setSuccessMessage("");
   };
 
-  // Handle Save
+  const handlePageGeneralChange = (
+    field: keyof TandCPageGeneralData,
+    value: string,
+  ) => {
+    setPageGeneral((prev) => ({ ...prev, [field]: value }));
+    setErrorMessage("");
+    setSuccessMessage("");
+  };
+
   const handleSave = async () => {
     try {
       setUploading(true);
@@ -117,83 +149,86 @@ const AdminTermsAndCondition = () => {
 
       const payload = new FormData();
 
-      payload.append("content", generalData.content);
+      payload.append("content", heroData.content);
+      payload.append("last_updated", pageGeneral.last_updated);
+      payload.append("contact_help_text", pageGeneral.contact_help_text);
+      payload.append("contact_email", pageGeneral.contact_email);
 
-      // Banner upload
-      if (generalData.banner) {
-        payload.append("banner", generalData.banner);
+      if (heroData.banner) {
+        payload.append("banner", heroData.banner);
       }
 
-      // Banner removal
       payload.append(
         "remove_banner",
-        generalData.removeBanner ? "1" : "0"
+        heroData.removeBanner ? "1" : "0",
       );
 
-      // Tell backend that sections are being synchronized,
-      // including when the submitted list is empty.
       payload.append("sections_present", "1");
 
-      // Submit all sections
       sections.forEach((section, index) => {
-        // Only send actual database IDs.
-        // Temporary frontend IDs must not be sent as database IDs.
         if (typeof section.id === "number") {
           payload.append(
             `sections[${index}][id]`,
-            String(section.id)
+            String(section.id),
           );
         }
 
         payload.append(
           `sections[${index}][icon]`,
-          section.icon ?? ""
+          section.icon ?? "",
         );
 
         payload.append(
           `sections[${index}][label]`,
-          section.label
+          section.label,
         );
 
         payload.append(
           `sections[${index}][content]`,
-          section.content ?? ""
+          section.content ?? "",
         );
 
         payload.append(
           `sections[${index}][is_active]`,
-          section.is_active ? "1" : "0"
+          section.is_active ? "1" : "0",
         );
 
         payload.append(
           `sections[${index}][sort_order]`,
-          String(section.sort_order ?? index)
+          String(section.sort_order ?? index),
         );
       });
 
       const updatedData: TermsAndConditionData =
         await updateTermsAndCondition(payload);
 
-      setGeneralData({
+      setHeroData({
+        content: updatedData.content ?? "",
         banner: null,
         bannerUrl: updatedData.banner_url ?? null,
         removeBanner: false,
-        content: updatedData.content ?? "",
+      });
+
+      setPageGeneral({
+        last_updated: updatedData.last_updated ?? "",
+        contact_help_text: updatedData.contact_help_text ?? "",
+        contact_email: updatedData.contact_email ?? "",
       });
 
       setSections(updatedData.sections ?? []);
 
       setSuccessMessage(
-        "Terms & Conditions updated successfully."
+        "Terms & Conditions updated successfully.",
       );
+      notifyCmsUpdated();
     } catch (error: unknown) {
       console.error("Terms & Conditions update error:", error);
 
       setErrorMessage(
         getErrorMessage(
           error,
-          "Failed to update Terms & Conditions."
-        )
+          "Failed to update Terms & Conditions.",
+        ),
       );
     } finally {
       setUploading(false);
@@ -202,7 +237,7 @@ const AdminTermsAndCondition = () => {
 
   function getErrorMessage(
     error: unknown,
-    fallback: string
+    fallback: string,
   ): string {
     const axiosError = error as {
       response?: {
@@ -215,9 +250,6 @@ const AdminTermsAndCondition = () => {
     };
 
     const responseData = axiosError.response?.data;
-
-    console.log("Status:", axiosError.response?.status);
-  console.log("Validation Response:", axiosError.response?.data);
 
     if (responseData?.errors) {
       const firstError = Object.values(responseData.errors)[0];
@@ -236,11 +268,19 @@ const AdminTermsAndCondition = () => {
 
   const renderTabContent = () => {
     switch (activeTab) {
+      case "hero":
+        return (
+          <AdminTandCHeroBannerTab
+            formData={heroData}
+            onChange={handleHeroChange}
+          />
+        );
+
       case "general":
         return (
           <AdminTandCGeneralTab
-            formData={generalData}
-            onChange={handleGeneralChange}
+            formData={pageGeneral}
+            onChange={handlePageGeneralChange}
           />
         );
 
@@ -276,7 +316,6 @@ const AdminTermsAndCondition = () => {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-[#E8DFD0] bg-white">
-        {/* Tabs */}
         <div className="flex gap-1 overflow-x-auto border-b border-[#EDE4D8] bg-[#FAF7F2] px-3 pt-3">
           {tandcTabs.map((tab) => {
             const Icon = tab.icon;
