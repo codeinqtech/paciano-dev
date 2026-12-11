@@ -13,6 +13,7 @@ import familyView from "@/images/home-room-1.webp";
 import mistMountains from "@/images/paciano-mist-mountains.png";
 import leafCta from "@/images/leaf-cta.png";
 import belowleafCta from "@/images/paciano-leaf-transparent.png";
+import { Link } from "./common/icons";
 
 // ============================================================
 // TYPES
@@ -1519,9 +1520,12 @@ export default function Accommodation() {
                     className="absolute inset-y-0 left-0 w-[32%] -translate-x-[140%] skew-x-[-18deg] bg-white/20 transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[390%]"
                   />
 
-                  <span className="relative z-10 whitespace-nowrap">
-                    Explore This Room
-                  </span>
+                  <span
+  onClick={() => (window.location.href = "/stay")}
+  className="relative z-10 whitespace-nowrap cursor-pointer"
+>
+  Explore This Room
+</span>
 
                   <span className="relative z-10 flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full border border-white/55 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:border-[#24382D]/30 group-hover:bg-[#24382D] group-hover:text-white group-hover:scale-[1.04]">
                     <svg
