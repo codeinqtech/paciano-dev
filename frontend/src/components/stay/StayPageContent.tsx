@@ -29,7 +29,7 @@ import natureWalks from "@/images/stay/nature-walks.png";
 import slowDaysMoments from "@/images/stay/slow-days-moments.png";
 import bonfire from "@/images/stay/bonfire.png";
 
-import StayBotanicalBackdrop from "@/components/Stay/StayBotanicalBackdrop";
+import StayBotanicalBackdrop from "@/components/stay/StayBotanicalBackdrop";
 import Footer from "@/components/Footer";
 
 import StayHero from "./StayHero";

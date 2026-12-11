@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
-import { useStayPageCms } from "@/components/Stay/StayPageCmsContext";
+import { useStayPageCms } from "@/components/stay/StayPageCmsContext";
 
 import slowDaysMoments from "@/images/stay/slow-days-moments.png";
 import resortDeck from "@/images/stay/resort-deck.png";
