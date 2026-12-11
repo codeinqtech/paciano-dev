@@ -285,15 +285,15 @@ class HomeSectionsAdminController extends Controller
         $row = HomeStaysSection::singleton();
 
         if ($request->hasFile('hero_img')) {
-            $uploaded = $this->media->uploadImages(
-                $request->file('hero_img'),
-                'home',
-                'stays',
-                2400,
-                'hero'
-            );
+            if ($row->hero_img) {
+                $this->media->deletePublicFile($row->hero_img);
+            }
 
-            $data['hero_img'] = $uploaded[0]['file_path'];
+            $stored = $this->media->storeHomeSectionImage(
+                $request->file('hero_img'),
+                'stays'
+            );
+            $data['hero_img'] = $stored['file_path'];
         }
 
         // DEBUG 2: Before saving
@@ -383,7 +383,9 @@ class HomeSectionsAdminController extends Controller
             'button_descriptor' => ['nullable', 'string', 'max:120'],
             'title' => ['sometimes', 'string', 'max:200'],
             'photo_label' => ['nullable', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:200'],
+            'detail_paragraph_1' => ['nullable', 'string', 'max:5000'],
+            'detail_paragraph_2' => ['nullable', 'string', 'max:5000'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
 
             'photo_1' => MediaUploadLimits::imageFileRules(),

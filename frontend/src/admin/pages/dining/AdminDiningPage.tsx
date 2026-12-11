@@ -144,7 +144,7 @@ export function AdminDiningPage() {
         { id: "page-highlights", label: "Highlights", icon: LayoutGrid },
         { id: "page-spaces", label: "Dining spaces", icon: Images },
         // { id: "home", label: "Home section", icon: UtensilsCrossed },
-        { id: "slides", label: "Home slides", icon: Images },
+        // { id: "slides", label: "Home slides", icon: Images },
       ]}
       activeTab={tab}
       onTabChange={(id) => setTab(id as DiningTabId)}

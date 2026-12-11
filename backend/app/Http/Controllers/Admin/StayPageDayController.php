@@ -4,21 +4,21 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\StayPageDay;
+use App\Services\HomeMediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class StayPageDayController extends Controller
 {
-    /**
-     * Get A Day at Paciano content
-     * Used by both Admin and Public APIs.
-     */
+    public function __construct(
+        private HomeMediaService $media,
+    ) {}
+
     public function index()
     {
         $section = StayPageDay::with('images')->first();
 
-        if (!$section) {
+        if (! $section) {
             return response()->json([
                 'data' => null,
                 'message' => 'Content not found',
@@ -26,28 +26,10 @@ class StayPageDayController extends Controller
         }
 
         return response()->json([
-            'data' => [
-                'id' => $section->id,
-                'title' => $section->title,
-                'title_two' => $section->title_two,
-                'description' => $section->description,
-
-                'img_gallery' => $section->images->map(function ($image) {
-                    return [
-                        'id' => $image->id,
-                        'url' => Storage::disk('public')->url($image->image),
-                        'sort_order' => $image->sort_order,
-                        'time' => $image->time,
-                        'description' => $image->description,
-                    ];
-                })->values(),
-            ],
+            'data' => $this->sectionPayload($section),
         ]);
     }
 
-    /**
-     * Create / Update A Day at Paciano content
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -71,7 +53,7 @@ class StayPageDayController extends Controller
             true
         );
 
-        if (!is_array($galleryMeta)) {
+        if (! is_array($galleryMeta)) {
             return response()->json([
                 'message' => 'Invalid gallery metadata.',
             ], 422);
@@ -84,7 +66,7 @@ class StayPageDayController extends Controller
         ) {
             $section = StayPageDay::first();
 
-            if (!$section) {
+            if (! $section) {
                 $section = StayPageDay::create([
                     'title' => $validated['title'] ?? null,
                     'title_two' => $validated['title_two'] ?? null,
@@ -98,15 +80,13 @@ class StayPageDayController extends Controller
                 ]);
             }
 
-            // Update the four fixed image slots
             for ($slot = 1; $slot <= 4; $slot++) {
-
                 $meta = collect($galleryMeta)->firstWhere(
                     'sort_order',
                     $slot
                 );
 
-                if (!$meta) {
+                if (! $meta) {
                     continue;
                 }
 
@@ -116,9 +96,7 @@ class StayPageDayController extends Controller
 
                 $file = $request->file("img_gallery.$slot");
 
-                // No existing image and no new file:
-                // Nothing to save for this slot.
-                if (!$image && !$file) {
+                if (! $image && ! $file) {
                     continue;
                 }
 
@@ -127,20 +105,15 @@ class StayPageDayController extends Controller
                     'description' => $meta['description'] ?? null,
                 ];
 
-                // Replace existing physical image if a new file is uploaded.
                 if ($file) {
-                    $path = $file->store(
-                        'stay-page/day',
-                        'public'
-                    );
-
-                    if ($image && $image->image) {
-                        Storage::disk('public')->delete(
-                            $image->image
+                    if ($image?->image) {
+                        $this->media->deletePublicFile(
+                            $this->normalizeImagePath($image->image)
                         );
                     }
 
-                    $imageData['image'] = $path;
+                    $stored = $this->media->storeStayPageImage($file, 'day');
+                    $imageData['image'] = $stored['file_path'];
                 }
 
                 $section->images()->updateOrCreate(
@@ -156,23 +129,46 @@ class StayPageDayController extends Controller
 
         return response()->json([
             'message' => 'A Day at Paciano saved successfully',
-
-            'data' => [
-                'id' => $section->id,
-                'title' => $section->title,
-                'title_two' => $section->title_two,
-                'description' => $section->description,
-
-                'img_gallery' => $section->images->map(function ($image) {
-                    return [
-                        'id' => $image->id,
-                        'url' => Storage::disk('public')->url($image->image),
-                        'sort_order' => $image->sort_order,
-                        'time' => $image->time,
-                        'description' => $image->description,
-                    ];
-                })->values(),
-            ],
+            'data' => $this->sectionPayload($section),
         ], 200);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sectionPayload(StayPageDay $section): array
+    {
+        return [
+            'id' => $section->id,
+            'title' => $section->title,
+            'title_two' => $section->title_two,
+            'description' => $section->description,
+            'img_gallery' => $section->images->map(function ($image) {
+                return [
+                    'id' => $image->id,
+                    'url' => $this->media->publicUrl(
+                        $this->normalizeImagePath($image->image)
+                    ),
+                    'sort_order' => $image->sort_order,
+                    'time' => $image->time,
+                    'description' => $image->description,
+                ];
+            })->values(),
+        ];
+    }
+
+    private function normalizeImagePath(string $path): string
+    {
+        $path = str_replace('\\', '/', trim($path));
+
+        if (str_starts_with($path, 'uploads/')) {
+            return $path;
+        }
+
+        if (str_starts_with($path, 'stay-page/')) {
+            return 'uploads/'.$path;
+        }
+
+        return $path;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\HomeMediaService;
 use Illuminate\Database\Eloquent\Model;
 
 class HomeStaysSection extends Model
@@ -29,6 +30,8 @@ class HomeStaysSection extends Model
      */
     public function toPublicArray(): array
     {
+        $media = app(HomeMediaService::class);
+
         return [
             'heading_main' => $this->heading_main,
             'heading_accent' => $this->heading_accent,
@@ -38,13 +41,8 @@ class HomeStaysSection extends Model
             'hero_title_2' => $this->hero_title_2,
             'hero_description' => $this->hero_description,
 
-            // Original database path
             'hero_img' => $this->hero_img,
-
-            // Full image URL for frontend
-            'hero_img_url' => $this->hero_img
-                ? url('/' . ltrim($this->hero_img, '/'))
-                : null,
+            'hero_img_url' => $media->publicUrl($this->hero_img),
         ];
     }
 }

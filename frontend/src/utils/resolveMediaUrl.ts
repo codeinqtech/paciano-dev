@@ -12,6 +12,11 @@ function extractUploadPath(url: string): string | null {
   return match ? match[1] : null;
 }
 
+function extractStoragePath(url: string): string | null {
+  const match = url.match(/\/storage\/(.+)$/i);
+  return match ? match[1] : null;
+}
+
 function extractBundledMediaPath(url: string): string | null {
   const match = url.match(BUNDLED_MEDIA_RE);
   if (!match) {
@@ -58,6 +63,11 @@ export function resolveMediaUrl(
       return `${base}/uploads/${uploadPath}`;
     }
 
+    const storagePath = extractStoragePath(url);
+    if (storagePath) {
+      return `${base}/storage/${storagePath}`;
+    }
+
     return url.replace(
       /^(https?:\/\/[^/]+)\/api\/uploads\//i,
       `${base}/uploads/`,
@@ -71,5 +81,10 @@ export function resolveMediaUrl(
     return playUrlForBundledMedia(bundledRelative);
   }
 
-  return `${base}/${url.replace(/^\//, "")}`;
+  const trimmed = url.replace(/^\//, "");
+  if (trimmed.startsWith("uploads/") || trimmed.startsWith("storage/")) {
+    return `${base}/${trimmed}`;
+  }
+
+  return `${base}/${trimmed}`;
 }

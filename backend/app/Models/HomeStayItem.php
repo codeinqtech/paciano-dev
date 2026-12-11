@@ -16,6 +16,8 @@ class HomeStayItem extends Model
         'title',
         'photo_label',
         'description',
+        'detail_paragraph_1',
+        'detail_paragraph_2',
 
         'photo_1_name',
         'photo_1_path',
@@ -67,6 +69,8 @@ class HomeStayItem extends Model
             'title' => $this->title,
             'photo_label' => $this->photo_label,
             'description' => $this->description,
+            'detail_paragraph_1' => $this->detail_paragraph_1,
+            'detail_paragraph_2' => $this->detail_paragraph_2,
 
             'photo_1_url' => $media->publicUrl($this->photo_1_path),
             'photo_2_url' => $media->publicUrl($this->photo_2_path),

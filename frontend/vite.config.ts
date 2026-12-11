@@ -23,7 +23,9 @@ export default defineConfig(({ mode }) => {
   // Docker: Leave VITE_PROXY_TARGET empty.
   // Laragon: Set VITE_PROXY_TARGET to Laravel backend URL.
   // Production: Vite development proxy is not used.
-  const proxyTarget = env.VITE_PROXY_TARGET?.trim();
+  const proxyTarget =
+    env.VITE_PROXY_TARGET?.trim() ||
+    (mode === "development" ? "http://127.0.0.1:8000" : "");
 
   // Docker HMR client port (usually 80).
   const hmrClientPort = env.VITE_HMR_CLIENT_PORT

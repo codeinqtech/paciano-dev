@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 
 
@@ -16,6 +16,8 @@ interface StayApiItem {
   title: string;
   photo_label: string;
   description: string;
+  detail_paragraph_1: string | null;
+  detail_paragraph_2: string | null;
   photo_1_url: string | null;
   photo_2_url: string | null;
   photo_3_url: string | null;
@@ -48,6 +50,8 @@ type Stay = {
   eyebrow: string;
   title: string;
   description: string;
+  detailParagraph1: string;
+  detailParagraph2: string;
   buttonDescriptor: string;
   images: string[];
   featureImageIndex: number;
@@ -57,6 +61,8 @@ type Stay = {
 // const pacianoLeaf = "/images/paciano-leaf-transparent.png";
 // const pacianoLeaf = `${import.meta.env.BASE_URL}images/paciano-leaf-transparent.png`;
 import pacianoLeaf from "@/images/stay/paciano-leaf-transparent.png";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
+import { useHomeContent } from "@/hooks/useHomeContent";
 
 type AmenityIconType =
   | "bed"
@@ -172,20 +178,13 @@ const DEFAULT_STAY_SECTION = {
     "Wake to misty mountains, unwind beside the river, and let nature set the pace. Our stays are crafted for quiet comfort, generous space and a deeper sense of belonging.",
 };
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
-const STAYS_API_URL = API_BASE_URL
-  ? /\/api$/i.test(API_BASE_URL)
-    ? `${API_BASE_URL}/home/sections/stays`
-    : `${API_BASE_URL}/api/home/sections/stays`
-  : "/api/home/sections/stays";
-
 function mapStayItem(item: StayApiItem): Stay {
   const photoEntries = [
-    { url: item.photo_1_url, selected: item.show_photo_1 },
-    { url: item.photo_2_url, selected: item.show_photo_2 },
-    { url: item.photo_3_url, selected: item.show_photo_3 },
-    { url: item.photo_4_url, selected: item.show_photo_4 },
-    { url: item.photo_5_url, selected: item.show_photo_5 },
+    { url: item.photo_1_url, selected: !!item.show_photo_1 },
+    { url: item.photo_2_url, selected: !!item.show_photo_2 },
+    { url: item.photo_3_url, selected: !!item.show_photo_3 },
+    { url: item.photo_4_url, selected: !!item.show_photo_4 },
+    { url: item.photo_5_url, selected: !!item.show_photo_5 },
   ].filter((photo): photo is { url: string; selected: boolean } => Boolean(photo.url));
 
   const selectedIndex = photoEntries.findIndex((photo) => photo.selected);
@@ -195,9 +194,13 @@ function mapStayItem(item: StayApiItem): Stay {
     name: item.menu_label,
     eyebrow: item.photo_label,
     title: item.title,
-    description: item.description,
+    description: item.description ?? "",
+    detailParagraph1: item.detail_paragraph_1?.trim() ?? "",
+    detailParagraph2: item.detail_paragraph_2?.trim() ?? "",
     buttonDescriptor: item.button_descriptor,
-    images: photoEntries.map((photo) => photo.url),
+    images: photoEntries.map(
+      (photo) => resolveMediaUrl(photo.url) ?? photo.url,
+    ),
     featureImageIndex: selectedIndex >= 0 ? selectedIndex : 0,
     amenities: (() => {
       const roomKey = `${item.slug} ${item.menu_label} ${item.title}`.toLowerCase();
@@ -871,7 +874,14 @@ function RoomDescriptions({ stays }: { stays: Stay[] }) {
                     [@media(orientation:landscape)_and_(max-height:500px)]:space-y-2
                   "
                   >
-                    <p>{room.description}</p>
+                    {[
+                      room.detailParagraph1,
+                      room.detailParagraph2,
+                    ]
+                      .filter((text) => text.length > 0)
+                      .map((text, paragraphIndex) => (
+                        <p key={`${room.id}-p-${paragraphIndex}`}>{text}</p>
+                      ))}
                   </div>
 
                   {/* ROOM AMENITIES */}
@@ -1335,46 +1345,29 @@ function RoomDescriptions({ stays }: { stays: Stay[] }) {
 
 export default function StayRoomCollection({ onExperience }: StayRoomCollectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [stays, setStays] = useState<Stay[]>([]);
-  const [staySection, setStaySection] = useState(DEFAULT_STAY_SECTION);
+  const { stays: staysCms } = useHomeContent();
+  const section = staysCms?.section;
+  const items = staysCms?.items ?? [];
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const staySection = useMemo(
+    () => ({
+      heading_main:
+        section?.heading_main ?? DEFAULT_STAY_SECTION.heading_main,
+      heading_accent:
+        section?.heading_accent ?? DEFAULT_STAY_SECTION.heading_accent,
+      intro_text: section?.intro_text ?? DEFAULT_STAY_SECTION.intro_text,
+    }),
+    [section],
+  );
 
-    const loadStays = async () => {
-      try {
-        const response = await fetch(STAYS_API_URL, {
-          method: "GET",
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error(`Stay API request failed: ${response.status}`);
-        }
-
-        const result: StayApiResponse = await response.json();
-
-        if (!result.success || !result.data) {
-          throw new Error(result.message || "Invalid Stay API response.");
-        }
-
-        setStaySection(result.data.section || DEFAULT_STAY_SECTION);
-        setStays(
-          (result.data.items || [])
-            .filter((item) => item.slug && item.menu_label)
-            .map(mapStayItem)
-            .filter((item) => item.images.length > 0),
-        );
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        console.error("Failed to load Stay page data:", error);
-      }
-    };
-
-    loadStays();
-    return () => controller.abort();
-  }, []);
+  const stays = useMemo(
+    () =>
+      items
+        .filter((item) => item.slug && item.menu_label)
+        .map((item) => mapStayItem(item as StayApiItem))
+        .filter((item) => item.images.length > 0),
+    [items],
+  );
   // Section reveal
   const [visible, setVisible] = useState(false);
   // Current room

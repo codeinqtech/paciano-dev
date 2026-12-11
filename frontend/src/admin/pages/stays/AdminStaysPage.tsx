@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { notifyCmsUpdated } from "@/lib/cmsAutoRefresh";
 import { AdminImageUpload } from "../../components/MediaFileUploadZone";
 import { apiRequest, apiUpload } from "../../../api/client";
 import {
@@ -30,6 +31,8 @@ type StayItem = {
   photo_label: string | null;
   title: string;
   description: string | null;
+  detail_paragraph_1: string | null;
+  detail_paragraph_2: string | null;
 
   photo_1_url: string | null;
   photo_2_url: string | null;
@@ -53,6 +56,9 @@ type HeroSectionData = {
 };
 
 type StaysTabId = "home" | "hero" | "items" | "day" | "escape";
+
+/** Short caption on the home page image — longer text breaks the layout. */
+const HOME_STAY_CAPTION_MAX = 180;
 
 type DayGalleryItem = {
   file: File | null;
@@ -201,6 +207,7 @@ export function AdminStaysPage() {
       });
 
       toast.success("Intro saved");
+      notifyCmsUpdated();
     } catch (e) {
       const err = e as { message?: string };
       toast.error(err.message || "Save failed");
@@ -214,49 +221,31 @@ export function AdminStaysPage() {
   // ==========================================
 
   const saveHero = async () => {
-  console.log("1. saveHero function called");
+    setHeroSaving(true);
 
-  setHeroSaving(true);
+    try {
+      const fd = new FormData();
 
-  try {
-    const fd = new FormData();
+      fd.append("hero_title_1", heroTitle1);
+      fd.append("hero_title_2", heroTitle2);
+      fd.append("hero_description", heroDescription);
 
-    fd.append("hero_title_1", heroTitle1);
-    fd.append("hero_title_2", heroTitle2);
-    fd.append("hero_description", heroDescription);
+      if (heroImageFile) {
+        fd.append("hero_img", heroImageFile);
+      }
 
-    if (heroImageFile) {
-      fd.append("hero_img", heroImageFile);
+      await apiUpload("/admin/home/sections/stays/intro", fd);
+
+      toast.success("Hero section saved successfully!");
+      notifyCmsUpdated();
+      await load();
+    } catch (e) {
+      const err = e as { message?: string };
+      toast.error(err.message || "Failed to save Hero Section");
+    } finally {
+      setHeroSaving(false);
     }
-
-    console.log("2. FormData prepared:", {
-      hero_title_1: heroTitle1,
-      hero_title_2: heroTitle2,
-      hero_description: heroDescription,
-      hero_img: heroImageFile,
-    });
-
-    console.log("3. Calling API...");
-
-    const response = await apiUpload(
-      "/admin/home/sections/stays/intro",
-      fd
-    );
-
-    console.log("4. API Response:", response);
-
-    toast.success("Hero section saved successfully!");
-
-    await load();
-  } catch (e) {
-    console.error("Hero Save Error:", e);
-
-    const err = e as { message?: string };
-    toast.error(err.message || "Failed to save Hero Section");
-  } finally {
-    setHeroSaving(false);
-  }
-};
+  };
 
   // ==========================================
   // SAVE INDIVIDUAL STAY ITEM
@@ -273,6 +262,8 @@ export function AdminStaysPage() {
       formData.append("photo_label", item.photo_label ?? "");
       formData.append("title", item.title);
       formData.append("description", item.description ?? "");
+      formData.append("detail_paragraph_1", item.detail_paragraph_1 ?? "");
+      formData.append("detail_paragraph_2", item.detail_paragraph_2 ?? "");
 
       formData.append("show_photo_1", String(!!item.show_photo_1));
       formData.append("show_photo_2", String(!!item.show_photo_2));
@@ -294,6 +285,7 @@ export function AdminStaysPage() {
       );
 
       toast.success("Stay updated successfully!");
+      notifyCmsUpdated();
 
       setPhotoFiles((previous) => {
         const updated = { ...previous };
@@ -347,6 +339,7 @@ export function AdminStaysPage() {
       });
 
       await apiUpload("/admin/stay-page/day", fd);
+      notifyCmsUpdated();
     } catch (error) {
       throw error;
     } finally {
@@ -380,6 +373,7 @@ export function AdminStaysPage() {
       }
 
       await apiUpload("/admin/stay-page/escape", fd);
+      notifyCmsUpdated();
 
       toast.success("Your Escape Awaits saved successfully");
     } catch (error) {
@@ -628,15 +622,53 @@ export function AdminStaysPage() {
                   </Field>
                 </div>
 
-                <Field label="Description on the photo">
+                <Field
+                  label={`Home page caption (short line on the photo, max ${HOME_STAY_CAPTION_MAX} characters)`}
+                >
                   <textarea
-                    className={`${inputClass} min-h-[88px]`}
+                    className={`${inputClass} min-h-[72px]`}
+                    maxLength={HOME_STAY_CAPTION_MAX}
                     value={item.description ?? ""}
                     onChange={(e) =>
                       setItems((list) =>
                         list.map((i) =>
                           i.id === item.id
                             ? { ...i, description: e.target.value }
+                            : i
+                        )
+                      )
+                    }
+                  />
+                  <p className="mt-1 text-right text-xs text-[#8A8177]">
+                    {(item.description ?? "").length}/{HOME_STAY_CAPTION_MAX}
+                  </p>
+                </Field>
+
+                <Field label="Stay page — first paragraph (Deluxe / Family section)">
+                  <textarea
+                    className={`${inputClass} min-h-[88px]`}
+                    value={item.detail_paragraph_1 ?? ""}
+                    onChange={(e) =>
+                      setItems((list) =>
+                        list.map((i) =>
+                          i.id === item.id
+                            ? { ...i, detail_paragraph_1: e.target.value }
+                            : i
+                        )
+                      )
+                    }
+                  />
+                </Field>
+
+                <Field label="Stay page — second paragraph">
+                  <textarea
+                    className={`${inputClass} min-h-[88px]`}
+                    value={item.detail_paragraph_2 ?? ""}
+                    onChange={(e) =>
+                      setItems((list) =>
+                        list.map((i) =>
+                          i.id === item.id
+                            ? { ...i, detail_paragraph_2: e.target.value }
                             : i
                         )
                       )

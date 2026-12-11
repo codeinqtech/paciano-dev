@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { apiRequest } from "@/api/client";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
+import { useStayPageCms } from "@/components/Stay/StayPageCmsContext";
 import { Link } from "react-router-dom";
 
 import bookingRiverSunrise from "@/images/stay/booking-river-sunrise.png";
@@ -25,65 +26,16 @@ interface StayEscapeAwaitsProps {
 export default function StayEscapeAwaits({ onExperience }: StayEscapeAwaitsProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [sectionVisible, setSectionVisible] = useState(false);
-  const [escapeContent, setEscapeContent] = useState<EscapeSectionData | null>(null);
+  const { escape: escapeContent } = useStayPageCms();
   const [backgroundImageFailed, setBackgroundImageFailed] = useState(false);
 
   const FOOTER_DARK = "#09160F";
-  // const backgroundImage =
-  //   !backgroundImageFailed && escapeContent?.background_image
-  //     ? escapeContent.background_image
-  //     : bookingRiverSunrise;
-  
-  const backgroundImage = bookingRiverSunrise;
 
-  // Fetch content saved from the admin panel.
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadEscapeSection = async () => {
-      console.group("🌿 YOUR ESCAPE AWAITS API");
-
-      try {
-        console.log("Requesting:", "/stay-page/escape");
-
-        const response = await apiRequest<{
-          data: EscapeSectionData | null;
-        }>("/stay-page/escape");
-
-        console.log("Complete API response:", response);
-        console.log("Escape section data:", response?.data);
-
-        if (!isMounted || !response?.data) {
-          console.warn("No escape section data returned.");
-          return;
-        }
-
-        setEscapeContent(response.data);
-        setBackgroundImageFailed(false);
-
-      } catch (error) {
-        console.error("Failed to load Your Escape Awaits:", error);
-
-        const apiError = error as {
-          response?: { status?: number; data?: unknown };
-          config?: { url?: string; baseURL?: string };
-        };
-
-        console.error("HTTP status:", apiError.response?.status);
-        console.error("Backend response:", apiError.response?.data);
-        console.error("Request URL:", apiError.config?.url);
-        console.error("API base URL:", apiError.config?.baseURL);
-      } finally {
-        console.groupEnd();
-      }
-    };
-
-    loadEscapeSection();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const backgroundImage =
+    !backgroundImageFailed && escapeContent?.background_image
+      ? resolveMediaUrl(escapeContent.background_image) ??
+        escapeContent.background_image
+      : bookingRiverSunrise;
 
   // Reveal section when it enters the viewport.
   useEffect(() => {

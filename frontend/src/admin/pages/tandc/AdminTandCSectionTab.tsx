@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Plus,
+  Minus,
   Trash2,
   FileText,
   ShieldCheck,
@@ -34,6 +35,8 @@ import {
   Trees,
   Scale,
 } from "lucide-react";
+import { ListPagination } from "../../components/ListPagination";
+import { useClientPagination } from "../../hooks/useClientPagination";
 
 export interface TandCSection {
   id: number | string;
@@ -120,11 +123,20 @@ const AdminTandCSectionTab = ({
 }: Props) => {
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
 
+  const { paginatedItems, paginationProps } = useClientPagination(sections, {
+    pageSize: 10,
+    pageSizeOptions: [10],
+  });
+
+  // Drop expand state for removed sections only — do not auto-expand on list changes.
   useEffect(() => {
+    const ids = new Set(sections.map((section) => sectionKey(section.id)));
     setExpandedKeys((prev) => {
-      const next = new Set(prev);
-      for (const section of sections) {
-        next.add(sectionKey(section.id));
+      const next = new Set<string>();
+      for (const key of prev) {
+        if (ids.has(key)) {
+          next.add(key);
+        }
       }
       return next;
     });
@@ -150,10 +162,16 @@ const AdminTandCSectionTab = ({
       label: "",
       content: "",
       is_active: true,
-      sort_order: sections.length,
+      sort_order: 0,
     };
 
-    onChange([...sections, newSection]);
+    onChange(
+      [newSection, ...sections].map((section, position) => ({
+        ...section,
+        sort_order: position,
+      })),
+    );
+    paginationProps.onPageChange(1);
     setExpandedKeys((prev) => {
       const next = new Set(prev);
       next.add(sectionKey(newSection.id));
@@ -254,7 +272,8 @@ const AdminTandCSectionTab = ({
 
       {/* Section List */}
       <div className="space-y-5">
-        {sections.map((section, index) => {
+        {paginatedItems.map((section) => {
+          const index = sections.findIndex((row) => row.id === section.id);
           const SelectedIcon =
             iconMap[section.icon] || FileText;
           const isExpanded = expandedKeys.has(sectionKey(section.id));
@@ -273,9 +292,9 @@ const AdminTandCSectionTab = ({
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E8DFD0] bg-white text-[#6E655C]">
                     {isExpanded ? (
-                      <ChevronUp size={16} />
+                      <Minus size={16} strokeWidth={2} />
                     ) : (
-                      <ChevronDown size={16} />
+                      <Plus size={16} strokeWidth={2} />
                     )}
                   </span>
 
@@ -446,6 +465,10 @@ const AdminTandCSectionTab = ({
           );
         })}
       </div>
+
+      {sections.length > 10 ? (
+        <ListPagination {...paginationProps} itemLabel="sections" />
+      ) : null}
 
       {sections.length > 0 && (
         <p className="text-xs text-[#82776B]">
