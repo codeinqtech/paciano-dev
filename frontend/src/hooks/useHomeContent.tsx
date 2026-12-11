@@ -97,9 +97,18 @@ export type HomeStayItemContent = {
   title: string;
   photo_label: string | null;
   description: string | null;
+  detail_paragraph_1?: string | null;
+  detail_paragraph_2?: string | null;
   photo_1_url: string | null;
   photo_2_url: string | null;
   photo_3_url: string | null;
+  photo_4_url?: string | null;
+  photo_5_url?: string | null;
+  show_photo_1?: boolean;
+  show_photo_2?: boolean;
+  show_photo_3?: boolean;
+  show_photo_4?: boolean;
+  show_photo_5?: boolean;
   sort_order: number;
 };
 
@@ -108,6 +117,11 @@ export type HomeStaysContent = {
     heading_main: string | null;
     heading_accent: string | null;
     intro_text: string | null;
+    hero_img?: string | null;
+    hero_img_url?: string | null;
+    hero_title_1?: string | null;
+    hero_title_2?: string | null;
+    hero_description?: string | null;
   } | null;
   items: HomeStayItemContent[];
 };

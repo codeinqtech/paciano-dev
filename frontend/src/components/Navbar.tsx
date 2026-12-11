@@ -3641,7 +3641,7 @@ function MobileMenu({
     gap-3
 
     font-lora
-    text-[14px]
+    text-[17px]
     font-medium
     tracking-[0.015em]
     text-[#173321]
@@ -3659,7 +3659,7 @@ function MobileMenu({
       group-hover:text-[#b5ca67]
     "
             >
-              Book Your Stay
+              Plan Your Stay
               <span
                 className="
         absolute
@@ -3753,7 +3753,7 @@ function MobileNavItem({
         ${className}
         py-[17px]
         font-serif
-        text-[24px]
+        text-[17px]
         transition-colors
         duration-300
         hover:text-[#789f3b]

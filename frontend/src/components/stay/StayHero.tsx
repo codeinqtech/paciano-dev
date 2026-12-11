@@ -1,16 +1,8 @@
-import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { apiRequest } from "@/api/client";
+﻿import { motion, useReducedMotion } from "framer-motion";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
 import heroBanner from "@/images/stay/stay-banner.png";
 import leafWhisper from "@/images/button-leaf.png";
-
-type StayHeroData = {
-  hero_img: string | null;
-  hero_img_url: string | null;
-  hero_title_1: string | null;
-  hero_title_2: string | null;
-  hero_description: string | null;
-};
+import { useHomeContent } from "@/hooks/useHomeContent";
 
 function Wave({ flip = false }: { flip?: boolean }) {
   return (
@@ -33,40 +25,18 @@ interface StayHeroProps {
 }
 
 export default function StayHero({ onExperience }: StayHeroProps) {
-  const [heroData, setHeroData] = useState<StayHeroData | null>(null);
+  const { stays, ready } = useHomeContent();
+  const section = stays?.section;
 
-  useEffect(() => {
-    let isMounted = true;
+  const cmsHeroUrl = ready
+    ? resolveMediaUrl(section?.hero_img ?? section?.hero_img_url)
+    : undefined;
 
-    const loadHero = async () => {
-      try {
-        const response = await apiRequest<{
-          success: boolean;
-          data: {
-            section: StayHeroData | null;
-          };
-        }>("/home/sections/stays");
-
-        if (isMounted) {
-          setHeroData(response.data?.section ?? null);
-        }
-      } catch (error) {
-        console.error("Stay Hero API Error:", error);
-      }
-    };
-
-    loadHero();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const heroImage = heroData?.hero_img_url || heroBanner;
-  const heroTitle1 = heroData?.hero_title_1 || "Where Every Stay";
-  const heroTitle2 = heroData?.hero_title_2 || "Feels Like a Story.";
+  const heroImage = ready ? (cmsHeroUrl ?? heroBanner) : heroBanner;
+  const heroTitle1 = section?.hero_title_1 || "Where Every Stay";
+  const heroTitle2 = section?.hero_title_2 || "Feels Like a Story.";
   const heroDescription =
-    heroData?.hero_description ||
+    section?.hero_description ||
     "Spacious rooms, timeless views and thoughtful details — designed for your comfort, surrounded by nature’s beauty.";
 
   const reduceMotion = useReducedMotion();
@@ -100,9 +70,9 @@ export default function StayHero({ onExperience }: StayHeroProps) {
       "
       aria-labelledby="hero-title"
     >
-      {/* BACKGROUND IMAGE */}
       <img
-        src={heroImage}
+        key={section?.hero_img ?? section?.hero_img_url ?? "default-hero"}
+        src={heroImage ?? heroBanner}
         alt="Luxury Paciano suite with a private balcony overlooking the valley"
         loading="eager"
         fetchPriority="high"
@@ -150,11 +120,37 @@ export default function StayHero({ onExperience }: StayHeroProps) {
             w-full
             max-w-[580px]
             min-w-0
-            
-            [@media(min-width:1200px)_and_(max-width:1599px)]:max-w-[640px]
             [@media(orientation:landscape)_and_(max-height:600px)]:max-w-[460px]
           "
         >
+          {/* SOFT IVORY GLOW - BEHIND TEXT ONLY */}
+          {/* <div
+            aria-hidden="true"
+            className="
+            pointer-events-none
+            absolute
+            -left-24
+            -top-24
+            z-0
+            h-[780px]
+            w-[820px]
+            max-w-[110vw]
+            "
+            style={{
+              background: `
+              radial-gradient(
+                ellipse 75% 85% at 36% 48%,
+                rgba(250,248,242,0.94) 0%,
+                rgba(250,248,242,0.88) 38%,
+                rgba(250,248,242,0.72) 58%,
+                rgba(250,248,242,0.42) 76%,
+                rgba(250,248,242,0.14) 90%,
+                transparent 100%
+              )
+            `,
+              filter: "blur(20px)",
+            }}
+          /> */}
           {/* RESPONSIVE STAY HERO – LOCALIZED IVORY GLOW */}
           <div
             aria-hidden="true"
@@ -315,7 +311,6 @@ export default function StayHero({ onExperience }: StayHeroProps) {
               md:text-[60px]
               lg:text-[68px]
               xl:text-[76px]
-              [@media(min-width:1200px)_and_(max-width:1599px)]:text-[60px]
               max-w-[760px]
 
               
@@ -346,12 +341,33 @@ export default function StayHero({ onExperience }: StayHeroProps) {
               lg:text-[15px]
 
               [@media(orientation:landscape)_and_(max-height:600px)]:mt-4
-              [@media(orientation:landscape)_and_(max-height:600px)]:text-[14px]
+              [@media(orientation:landscape)_and_(max-height:600px)]:text-[12px]
             "
             >
               {heroDescription}
             </motion.p>
 
+            {/* CTA BUTTONS */}
+            {/* <motion.div
+              {...reveal(0.9)}
+              className="
+              mt-7
+              flex
+              flex-wrap
+              items-center
+              gap-3
+
+              sm:mt-8
+
+              [@media(orientation:landscape)_and_(max-height:600px)]:mt-5
+            "
+            >
+              <PillLink href="#rooms">Explore Rooms</PillLink>
+
+              <PillLink href="#booking" outlined>
+                Check Availability
+              </PillLink>
+            </motion.div> */}
             <motion.div
               initial={instant ? false : { opacity: 0, y: 28, scale: 0.98 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -361,10 +377,11 @@ export default function StayHero({ onExperience }: StayHeroProps) {
                 delay: instant ? 0 : 0.45,
                 ease: [0.16, 1, 0.3, 1],
               }}
-              className="mt-[35px] will-change-transform [@media(min-width:1200px)_and_(max-width:1599px)]:mt-[24px]"
+              className="mt-[35px] will-change-transform"
             >
-              <a
-                href="#location-details"
+              <button
+                type="button"
+                onClick={onExperience}
                 className="
                 group
                 relative
@@ -687,7 +704,7 @@ export default function StayHero({ onExperience }: StayHeroProps) {
                     →
                   </span>
                 </span>
-              </a>
+              </button>
             </motion.div>
           </div>
         </div>

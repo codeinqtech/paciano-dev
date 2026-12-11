@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { apiRequest } from "@/api/client";
+import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
+import { useStayPageCms } from "@/components/Stay/StayPageCmsContext";
 
 import slowDaysMoments from "@/images/stay/slow-days-moments.png";
 import resortDeck from "@/images/stay/resort-deck.png";
@@ -13,6 +14,8 @@ type DayGalleryImage = {
   id: number;
   url: string;
   sort_order: number;
+  time: string | null;
+  description: string | null;
 };
 
 type DaySectionData = {
@@ -88,131 +91,30 @@ export default function StayAtPaciano() {
 
   const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(0);
-  const [sectionContent, setSectionContent] = useState<DaySectionData | null>(null);
-  const [gallery, setGallery] = useState<DayGalleryImage[]>([]);
+  const { day: sectionContent } = useStayPageCms();
 
-  // Always exactly 4 moments. No map or loop.
-  const moments: Moment[] = [
-    {
-      id: 1,
-      time: fallbackMoments[0].time,
-      title: fallbackMoments[0].title,
-      image: gallery[0]?.url || fallbackMoments[0].image,
-    },
-    {
-      id: 2,
-      time: fallbackMoments[1].time,
-      title: fallbackMoments[1].title,
-      image: gallery[1]?.url || fallbackMoments[1].image,
-    },
-    {
-      id: 3,
-      time: fallbackMoments[2].time,
-      title: fallbackMoments[2].title,
-      image: gallery[2]?.url || fallbackMoments[2].image,
-    },
-    {
-      id: 4,
-      time: fallbackMoments[3].time,
-      title: fallbackMoments[3].title,
-      image: gallery[3]?.url || fallbackMoments[3].image,
-    },
-  ];
+  const gallery: DayGalleryImage[] = sectionContent?.img_gallery ?? [];
+
+  const moments: Moment[] = [0, 1, 2, 3].map((index) => {
+    const slot = index + 1;
+    const fromApi = gallery.find((image) => image.sort_order === slot);
+    const fallback = fallbackMoments[index];
+
+    return {
+      id: slot,
+      time: (fromApi?.time ?? "").trim() || fallback.time,
+      title: (fromApi?.description ?? "").trim() || fallback.title,
+      image:
+        resolveMediaUrl(fromApi?.url) ??
+        (fromApi?.url || fallback.image),
+    };
+  });
 
   const move = (step: number) => {
     setActive((current) => (current + step + 4) % 4);
   };
 
   const activeImage = moments[active].image;
-
-  // Load content managed from the admin panel.
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadDaySection = async () => {
-      console.group("🌿 A DAY AT PACIANO API");
-
-      try {
-        console.log("1. Starting API request...");
-        console.log("2. Endpoint:", "/stay-page/day");
-
-        const response = await apiRequest<{
-          data: DaySectionData | null;
-        }>("/stay-page/day");
-
-        console.log("3. Complete API response:", response);
-        console.log("4. Response data:", response?.data);
-
-        if (!response) {
-          console.warn("API returned an empty response.");
-          return;
-        }
-
-        if (!response.data) {
-          console.warn("Response does not contain response.data");
-          return;
-        }
-
-        console.log("5. Title:", response.data.title);
-        console.log("6. Title Two:", response.data.title_two);
-        console.log("7. Description:", response.data.description);
-        console.log("8. Image Gallery:", response.data.img_gallery);
-
-        if (!isMounted) {
-          console.warn("Component already unmounted.");
-          return;
-        }
-
-        setSectionContent(response.data);
-
-        const images = Array.isArray(response.data.img_gallery)
-          ? response.data.img_gallery
-              .filter((image) => Boolean(image.url))
-              .slice(0, 4)
-          : [];
-
-        console.log("9. Valid gallery images:", images);
-        console.log("10. Gallery image count:", images.length);
-
-        setGallery(images);
-
-        console.log("✅ API data successfully assigned to state.");
-
-      } catch (error) {
-        console.error("❌ API REQUEST FAILED:", error);
-
-        if (error instanceof Error) {
-          console.error("Error message:", error.message);
-          console.error("Error stack:", error.stack);
-        }
-
-        const apiError = error as {
-          response?: {
-            status?: number;
-            data?: unknown;
-          };
-          config?: {
-            url?: string;
-            baseURL?: string;
-          };
-        };
-
-        console.error("HTTP Status:", apiError.response?.status);
-        console.error("Backend Error Response:", apiError.response?.data);
-        console.error("Request URL:", apiError.config?.url);
-        console.error("Base URL:", apiError.config?.baseURL);
-
-      } finally {
-        console.groupEnd();
-      }
-    };
-
-    loadDaySection();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   // Section visibility observer
   useEffect(() => {

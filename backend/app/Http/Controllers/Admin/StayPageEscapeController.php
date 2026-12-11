@@ -4,16 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\StayPageEscape;
+use App\Services\HomeMediaService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class StayPageEscapeController extends Controller
 {
+    public function __construct(
+        private HomeMediaService $media,
+    ) {}
+
     public function index()
     {
         $escape = StayPageEscape::first();
 
-        if (!$escape) {
+        if (! $escape) {
             return response()->json([
                 'data' => null,
                 'message' => 'Content not found',
@@ -21,15 +25,7 @@ class StayPageEscapeController extends Controller
         }
 
         return response()->json([
-            'data' => [
-                'id' => $escape->id,
-                'title1' => $escape->title_one,
-                'title2' => $escape->title_two,
-                'description' => $escape->description,
-                'background_image' => $escape->background_image
-                    ? Storage::disk('public')->url($escape->background_image)
-                    : null,
-            ],
+            'data' => $this->escapePayload($escape),
         ]);
     }
 
@@ -49,32 +45,57 @@ class StayPageEscapeController extends Controller
         $escape->description = $validated['description'] ?? null;
 
         if ($request->hasFile('backgroundImage')) {
-            // Delete previous image when replacing it
-            if (
-                $escape->background_image &&
-                Storage::disk('public')->exists($escape->background_image)
-            ) {
-                Storage::disk('public')->delete($escape->background_image);
+            if ($escape->background_image) {
+                $this->media->deletePublicFile(
+                    $this->normalizeImagePath($escape->background_image)
+                );
             }
 
-            $escape->background_image = $request
-                ->file('backgroundImage')
-                ->store('stay-page/escape', 'public');
+            $stored = $this->media->storeStayPageImage(
+                $request->file('backgroundImage'),
+                'escape'
+            );
+            $escape->background_image = $stored['file_path'];
         }
 
         $escape->save();
 
         return response()->json([
             'message' => 'Your Escape Awaits saved successfully',
-            'data' => [
-                'id' => $escape->id,
-                'title1' => $escape->title_one,
-                'title2' => $escape->title_two,
-                'description' => $escape->description,
-                'background_image' => $escape->background_image
-                    ? Storage::disk('public')->url($escape->background_image)
-                    : null,
-            ],
+            'data' => $this->escapePayload($escape->fresh()),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function escapePayload(StayPageEscape $escape): array
+    {
+        return [
+            'id' => $escape->id,
+            'title1' => $escape->title_one,
+            'title2' => $escape->title_two,
+            'description' => $escape->description,
+            'background_image' => $escape->background_image
+                ? $this->media->publicUrl(
+                    $this->normalizeImagePath($escape->background_image)
+                )
+                : null,
+        ];
+    }
+
+    private function normalizeImagePath(string $path): string
+    {
+        $path = str_replace('\\', '/', trim($path));
+
+        if (str_starts_with($path, 'uploads/')) {
+            return $path;
+        }
+
+        if (str_starts_with($path, 'stay-page/')) {
+            return 'uploads/'.$path;
+        }
+
+        return $path;
     }
 }

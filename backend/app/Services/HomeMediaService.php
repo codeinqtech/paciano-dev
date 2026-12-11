@@ -405,6 +405,23 @@ class HomeMediaService
         ];
     }
 
+    /** Stay page sections (A Day at Paciano, Your Escape Awaits) — same public/uploads layout as events. */
+    public function storeStayPageImage(UploadedFile $file, string $folder): array
+    {
+        $safe = preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc';
+        $dir = $this->uploadDirectory('stay-page', $safe);
+
+        $name = $this->uniqueName('stay_'.$safe, 'webp');
+        $path = $dir.DIRECTORY_SEPARATOR.$name;
+
+        $this->convertImageToWebp($file->getPathname(), $path, 2400);
+
+        return [
+            'file_name' => $name,
+            'file_path' => 'uploads/stay-page/'.$safe.'/'.$name,
+        ];
+    }
+
     /**
      * Import a reference asset from disk (e.g. legacy PACIANO static site) into uploads.
      *
