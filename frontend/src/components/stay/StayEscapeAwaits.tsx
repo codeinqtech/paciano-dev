@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { resolveMediaUrl } from "@/utils/resolveMediaUrl";
-import { useStayPageCms } from "@/components/Stay/StayPageCmsContext";
+import { useStayPageCms } from "@/components/stay/StayPageCmsContext";
 import { Link } from "react-router-dom";
 
 import bookingRiverSunrise from "@/images/stay/booking-river-sunrise.png";

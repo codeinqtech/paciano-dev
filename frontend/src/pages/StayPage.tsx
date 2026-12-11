@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
-import StayPageContent from "@/components/Stay/StayPageContent";
-import { StayPageCmsProvider } from "@/components/Stay/StayPageCmsContext";
+import StayPageContent from "@/components/stay/StayPageContent";
+import { StayPageCmsProvider } from "@/components/stay/StayPageCmsContext";
 import {
   HomeContentProvider,
   useHomeContent,
