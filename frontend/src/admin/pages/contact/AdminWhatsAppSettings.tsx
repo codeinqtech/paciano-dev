@@ -417,7 +417,7 @@ export default function AdminWhatsAppSettings() {
                     <th className="px-5 py-4">Customer</th>
                     <th className="px-5 py-4">Phone</th>
                     <th className="px-5 py-4">Date</th>
-                    <th className="px-5 py-4">WhatsApp Status</th>
+                    {/* <th className="px-5 py-4">WhatsApp Status</th> */}
                     <th className="px-5 py-4">Action</th>
                   </tr>
                 </thead>
@@ -448,7 +448,7 @@ export default function AdminWhatsAppSettings() {
                           {new Date(enquiry.created_at).toLocaleString()}
                         </td>
 
-                        <td className="px-5 py-4">
+                        {/* <td className="px-5 py-4">
                           <span
                             className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
                               status === "failed"
@@ -460,7 +460,7 @@ export default function AdminWhatsAppSettings() {
                           >
                             {status.charAt(0).toUpperCase() + status.slice(1)}
                           </span>
-                        </td>
+                        </td> */}
 
                         <td className="px-5 py-4">
                           <button
@@ -777,12 +777,12 @@ export default function AdminWhatsAppSettings() {
                 </div>
               </div>
 
-              <div>
+              {/* <div>
                 <p className={labelClass}>Preferred Dates</p>
                 <p className="text-sm text-[#332C26]">
                   {selectedEnquiry.preferred_dates || "Not provided"}
                 </p>
-              </div>
+              </div> */}
 
               <div>
                 <p className={labelClass}>Enquiry Message</p>
@@ -791,12 +791,12 @@ export default function AdminWhatsAppSettings() {
                 </div>
               </div>
 
-              <div>
+              {/* <div>
                 <p className={labelClass}>WhatsApp Status</p>
                 <p className="text-sm text-[#332C26]">
                   {selectedEnquiry.whatsapp_status || "Pending"}
                 </p>
-              </div>
+              </div> */}
 
               {selectedEnquiry.whatsapp_message_sid && (
                 <div>
@@ -807,14 +807,14 @@ export default function AdminWhatsAppSettings() {
                 </div>
               )}
 
-              {selectedEnquiry.whatsapp_error && (
+              {/* {selectedEnquiry.whatsapp_error && (
                 <div>
                   <p className={labelClass}>WhatsApp Error</p>
                   <div className="whitespace-pre-wrap rounded-lg bg-red-50 p-4 text-sm text-red-700">
                     {selectedEnquiry.whatsapp_error}
                   </div>
                 </div>
-              )}
+              )} */}
 
               <div>
                 <p className={labelClass}>Submitted At</p>
