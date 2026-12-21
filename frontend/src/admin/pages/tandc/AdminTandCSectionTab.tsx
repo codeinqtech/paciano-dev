@@ -76,9 +76,14 @@ const iconOptions = [
   { value: "car-front", label: "Car", Icon: CarFront },
   { value: "cigarette", label: "Cigarette", Icon: Cigarette },
   { value: "wallet-cards", label: "Wallet", Icon: WalletCards },
+  { value: "utensils-crossed", label: "Utensils", Icon: UtensilsCrossed },
   { value: "fork-knife-crossed", label: "Fork & Knife", Icon: ForkKnifeCrossed },
   { value: "user-round-check", label: "User Check", Icon: UserRoundCheck },
   { value: "user-check", label: "User Check (Alt)", Icon: UserCheck },
+  { value: "paw-print", label: "Pets", Icon: PawPrint },
+  { value: "waves", label: "Waves", Icon: Waves },
+  { value: "trees", label: "Nature / Trees", Icon: Trees },
+  { value: "scale", label: "Scale / Legal", Icon: Scale },
 ];
 
 const iconMap: Record<string, React.ElementType> = {
